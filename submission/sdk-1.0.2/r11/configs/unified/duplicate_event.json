@@ -1,0 +1,27 @@
+{
+  "schema": "zxe-unified-run-config/1.0",
+  "config_id": "unified-synthetic-duplicate-event",
+  "task_key": "A",
+  "mode": "local_stream",
+  "description": "重复事件投递（gas-dev-01 投递两次）：到达/封存/评分/训练/门控/发布只发生一次，重复投递仅记幂等审计。SYNTHETIC_ONLY。",
+  "core": {"seed": 42, "operator": "lead"},
+  "fixture": {
+    "fixture_id": "controlled-duplicate-A",
+    "source": "synthetic",
+    "adapter_kind": "controlled",
+    "n_events": 4,
+    "samples_per_event": {"A": 120},
+    "init_fit_samples": {"A": 240},
+    "fit_eligible_from_round_base": 1,
+    "trigger_rule": {"kind": "event_orders", "orders": [1]},
+    "duplicate_deliveries": {"gas-dev-01": 1},
+    "controlled": {
+      "A": {
+        "initial_policy": {"accuracy_base": 0.55},
+        "candidate_policies": [{"accuracy_base": 0.30, "accuracy_gate": 0.45}],
+        "gate_marker_orders": [2],
+        "effect_marker_orders": [3]
+      }
+    }
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "schema": "zxe-drift-stream-config/1.0",
+  "config_id": "gas-stream-r1",
+  "task_key": "A",
+  "evidence_class": "A_SIMULATED",
+  "evidence_scope": "DEV_REPLAY_OBSERVED_BATCHES",
+  "description": "气体任务真实漂移数据流：batch3-8 六个真实事件；E0 冻结官方 MLP 全程静态，E2 同起点、由 Harness 自主决定是否更新；每事件先封存（E0/E2/候选影子）后读标签；候选只用 init_fit(batch1+2 获准行) 与已评分事件样本；门控在下一事件前向影子，晋升只从再下一事件生效；晋升后逐批监测与回滚。",
+  "preregistered": true,
+  "source": {
+    "kind": "gas_two_phase",
+    "plan_config": "configs/data_splits/gas_e0e2_mlp_full.json",
+    "locked_units": ["gas.batch9", "gas.batch10"]
+  },
+  "baseline_claim": {
+    "maintain": {
+      "rule": "E2 每事件固定六类 Macro-F1 >= E0_同批 - 0.02，且 E2 聚合 Macro-F1 >= E0 聚合 - 0.005",
+      "worst_batch_guard": "E2 最差批 Macro-F1 >= E0 最差批 - 0.02"
+    },
+    "improve": {
+      "rule": "E2 聚合 Macro-F1 >= E0 聚合 + 0.02；且至少 2 个事件 E2-E0 >= +0.02；且最差批不低于 E0 最差批；且乙醛精确率 >= 0.25 或乙醛无支持时记不可判"
+    },
+    "cost_guard": "训练步数、Token、墙钟与内存随证据登记；不因成本放宽质量门槛"
+  },
+  "budget": {
+    "max_total_candidates": 3,
+    "max_promotions": 2,
+    "max_rollbacks": 1,
+    "max_qwen_calls": 0,
+    "max_qwen_tokens": 0
+  },
+  "trigger_rule": {
+    "rule_id": "gas-trigger-r2-compatible",
+    "min_scored_events_before_train": 1,
+    "clauses": [
+      {"id": "class4_recall_low", "metric": "recall_c4", "op": "<=",
+       "value": 0.50, "min_support": 20,
+       "note": "r1/r2 冻结：乙醛支持>=20 且召回<=0.50"},
+      {"id": "macro_f1_low", "metric": "macro_f1_fixed6", "op": "<=",
+       "value": 0.62, "note": "r1/r2 冻结：固定六类 Macro-F1<=0.62"},
+      {"id": "class1_precision_low", "metric": "precision_c1", "op": "<=",
+       "value": 0.60, "note": "r1/r2 冻结：乙醇精确率<=0.60"}
+    ],
+    "source": "configs/data_splits/gas_e0e2_mlp_full.json trigger_rule（r1/r2 冻结）"
+  },
+  "gate_rule": {
+    "rule_id": "gas-gate-r2-frozen",
+    "min_support": 100,
+    "min_support_c4": 20,
+    "min_support_c1": 20,
+    "min_delta_macro_f1": 0.02,
+    "min_delta_class4_recall": 0.05,
+    "min_class4_precision": 0.25,
+    "max_class1_recall_drop": 0.10,
+    "note": "逐字沿用 r1/r2 冻结阈值；气体 PASS=STAGE、REJECT=REJECT，不产生 DEFER"
+  },
+  "monitoring": {
+    "rule_id": "gas-monitor-r1",
+    "metrics": ["support_share_c4", "precision_c4", "false_alarm_rate_c4", "class1_recall", "macro_f1"],
+    "min_support": 100,
+    "alert_when_any": {
+      "precision_c4": {"op": "<", "value": 0.25},
+      "false_alarm_rate_c4": {"op": ">", "value": 0.10},
+      "class1_recall_drop": {"op": ">", "value": 0.10},
+      "macro_f1_below_static": {"op": ">", "value": 0.02}
+    },
+    "rollback_when_alert_and": [
+      "macro_f1 < max(static_same_batch, pre_promotion_champion) - 0.02",
+      "or 2 consecutive ALERT events"
+    ],
+    "missing_label_policy": "UNJUDGEABLE（不伪造、不因缺标签回滚）",
+    "gate_decision_untouched": true
+  },
+  "rollback_rule": {
+    "rule_id": "gas-rollback-r1",
+    "max_rollbacks": 1,
+    "restore": ["weights", "preprocessing", "optimizer"],
+    "effective_from": "next_event"
+  },
+  "fit_rule": {
+    "init_fit_allowed": true,
+    "released_events_allowed": true,
+    "fit_eligible_from_round": 1,
+    "max_samples": 8000,
+    "sample_policy": "r2 语义：全层续训；init_fit + 已评分事件；不含门控/未来事件",
+    "presets": [
+      {
+        "preset_id": "full-layer-r2",
+        "description": "r2 语义全层续训：5 epoch、lr=0.003、bs=128、seed=42、mean/scale 冻结",
+        "epochs": 5,
+        "learning_rate": 0.003,
+        "batch_size": 128,
+        "seed": 42,
+        "freeze": "mean_scale_only"
+      }
+    ]
+  },
+  "decision": {
+    "policy": "rule",
+    "menu_actions": ["KEEP", "TRAIN"],
+    "menu_presets": ["full-layer-r2"],
+    "qwen_default": false
+  },
+  "qwen": {
+    "enabled": false,
+    "note": "真实 Qwen 决策路径由单独联调证据验证；本配置规则路径预注册、运行期间不变"
+  }
+}

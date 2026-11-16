@@ -1,0 +1,144 @@
+{
+  "schema": "zxe-drift-stream-config/1.0",
+  "config_id": "gas-stream-r4",
+  "task_key": "A",
+  "evidence_class": "A_SIMULATED",
+  "evidence_scope": "DEV_REPLAY_OBSERVED_BATCHES",
+  "description": "气体任务第四轮（r4）：batch3-8 六个真实事件，E0 冻结官方 MLP 全程静态，E2 同起点、由 Harness 自主决定是否更新；每事件先封存（E0/E2/候选影子）后读标签；候选只用 init_fit(batch1+2 获准行) 与已评分事件样本。r4 只改 fit_rule 的候选训练/推理预设（类权重加权交叉熵 / 焦距 / label smoothing + 逐类先验校准），E0/E2 同起点、触发规则、门控阈值、监测、回滚与预算语义与 r1 逐字一致；预注册后运行期不变。batch9/10 锁定未读。",
+  "preregistered": true,
+  "source": {
+    "kind": "gas_two_phase",
+    "plan_config": "configs/data_splits/gas_e0e2_mlp_full.json",
+    "locked_units": ["gas.batch9", "gas.batch10"]
+  },
+  "baseline_claim": {
+    "maintain": {
+      "rule": "E2 每事件固定六类 Macro-F1 >= E0_同批 - 0.02，且 E2 聚合 Macro-F1 >= E0 聚合 - 0.005",
+      "worst_batch_guard": "E2 最差批 Macro-F1 >= E0 最差批 - 0.02"
+    },
+    "improve": {
+      "rule": "E2 聚合 Macro-F1 >= E0 聚合 + 0.02；且至少 2 个事件 E2-E0 >= +0.02；且最差批不低于 E0 最差批；且乙醛精确率 >= 0.25 或乙醛无支持时记不可判",
+      "note": "r4 与 r1 同口径；r4 的对照基线是 r1 冻结运行 outputs/experiments/d4-stream/gas-stream-r1-20261112T143000Z（E2 均值 0.5688）"
+    },
+    "cost_guard": "训练步数、Token、墙钟与内存随证据登记；不因成本放宽质量门槛"
+  },
+  "budget": {
+    "max_total_candidates": 3,
+    "max_promotions": 2,
+    "max_rollbacks": 1,
+    "max_qwen_calls": 0,
+    "max_qwen_tokens": 0
+  },
+  "trigger_rule": {
+    "rule_id": "gas-trigger-r2-compatible",
+    "min_scored_events_before_train": 1,
+    "clauses": [
+      {"id": "class4_recall_low", "metric": "recall_c4", "op": "<=",
+       "value": 0.50, "min_support": 20,
+       "note": "r1/r2 冻结：乙醛支持>=20 且召回<=0.50"},
+      {"id": "macro_f1_low", "metric": "macro_f1_fixed6", "op": "<=",
+       "value": 0.62, "note": "r1/r2 冻结：固定六类 Macro-F1<=0.62"},
+      {"id": "class1_precision_low", "metric": "precision_c1", "op": "<=",
+       "value": 0.60, "note": "r1/r2 冻结：乙醇精确率<=0.60"}
+    ],
+    "source": "configs/data_splits/gas_e0e2_mlp_full.json trigger_rule（r1/r2 冻结，r4 不改）"
+  },
+  "gate_rule": {
+    "rule_id": "gas-gate-r2-frozen",
+    "min_support": 100,
+    "min_support_c4": 20,
+    "min_support_c1": 20,
+    "min_delta_macro_f1": 0.02,
+    "min_delta_class4_recall": 0.05,
+    "min_class4_precision": 0.25,
+    "max_class1_recall_drop": 0.10,
+    "note": "逐字沿用 r1/r2 冻结阈值；气体 PASS=STAGE、REJECT=REJECT，不产生 DEFER；r4 不改门控"
+  },
+  "monitoring": {
+    "rule_id": "gas-monitor-r1",
+    "metrics": ["support_share_c4", "precision_c4", "false_alarm_rate_c4", "class1_recall", "macro_f1"],
+    "min_support": 100,
+    "alert_when_any": {
+      "precision_c4": {"op": "<", "value": 0.25},
+      "false_alarm_rate_c4": {"op": ">", "value": 0.10},
+      "class1_recall_drop": {"op": ">", "value": 0.10},
+      "macro_f1_below_static": {"op": ">", "value": 0.02}
+    },
+    "rollback_when_alert_and": [
+      "macro_f1 < max(static_same_batch, pre_promotion_champion) - 0.02",
+      "or 2 consecutive ALERT events"
+    ],
+    "missing_label_policy": "UNJUDGEABLE（不伪造、不因缺标签回滚）",
+    "gate_decision_untouched": true
+  },
+  "rollback_rule": {
+    "rule_id": "gas-rollback-r1",
+    "max_rollbacks": 1,
+    "restore": ["weights", "preprocessing", "optimizer"],
+    "effective_from": "next_event"
+  },
+  "fit_rule": {
+    "init_fit_allowed": true,
+    "released_events_allowed": true,
+    "fit_eligible_from_round": 1,
+    "max_samples": 8000,
+    "sample_policy": "r4：与 r2 相同（init_fit + 已评分事件、不含门控/未来事件）；preset 只改损失权重与推理校准，不改样本集合（回放变体通过逐类权重表达，样本数/步数预算不变）",
+    "presets": [
+      {
+        "preset_id": "ls-invsqrt-calibrated",
+        "description": "label smoothing(0.05)+逆 sqrt 类权重 + 逐类先验校准（甲苯额外增益、乙醛温和提升）：同时抑制甲苯→乙醛误报与乙醛漏报（r4 默认路径）",
+        "epochs": 5,
+        "learning_rate": 0.003,
+        "batch_size": 128,
+        "seed": 42,
+        "class_weights": {"formula": "inverse_sqrt"},
+        "loss_variant": {"label_smoothing": 0.05},
+        "predict_calibration": {
+          "kind": "prior_boost",
+          "tau": 0.3,
+          "per_class_tau": {"4": 0.15},
+          "extra_boost": {"6": 1.5}
+        }
+      },
+      {
+        "preset_id": "wce-invsqrt-calibrated",
+        "description": "逆 sqrt 类权重加权交叉熵 + 逐类先验校准（乙醛不额外提升、甲苯额外增益）：保守校准的加权损失对照",
+        "epochs": 5,
+        "learning_rate": 0.003,
+        "batch_size": 128,
+        "seed": 42,
+        "class_weights": {"formula": "inverse_sqrt"},
+        "predict_calibration": {
+          "kind": "prior_boost",
+          "tau": 0.45,
+          "per_class_tau": {"4": 0.05},
+          "extra_boost": {"6": 2.0}
+        }
+      },
+      {
+        "preset_id": "full-layer-calibrated",
+        "description": "r2 语义全层续训（无类权重、无平滑）+ 相同逐类先验校准：校准对照",
+        "epochs": 5,
+        "learning_rate": 0.003,
+        "batch_size": 128,
+        "seed": 42,
+        "predict_calibration": {
+          "kind": "prior_boost",
+          "tau": 0.3,
+          "per_class_tau": {"4": 0.15},
+          "extra_boost": {"6": 1.5}
+        }
+      }
+    ]
+  },
+  "decision": {
+    "policy": "rule",
+    "menu_actions": ["KEEP", "TRAIN"],
+    "menu_presets": ["ls-invsqrt-calibrated", "wce-invsqrt-calibrated", "full-layer-calibrated"],
+    "qwen_default": false
+  },
+  "qwen": {
+    "enabled": false,
+    "note": "真实 Qwen 决策路径由单独联调证据验证；本配置规则路径预注册、运行期间不变"
+  }
+}

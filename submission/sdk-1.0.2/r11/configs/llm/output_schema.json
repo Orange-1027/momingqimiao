@@ -1,0 +1,63 @@
+{
+  "schema_id": "zxe-llm-proposal/2026-11-12-r1",
+  "title": "受限策略建议（结构化输出）",
+  "description": "大模型唯一允许的输出结构。additionalProperties=false 禁止额外字段；语义规则（KEEP 不得夹带训练/回滚目标、UPDATE 不得指定任意制品、ROLLBACK 只能引用已验证稳定制品）由 decision_policy 的语义校验与权限校验执行，不由 schema 单独放行。",
+  "x-max-bytes": 8192,
+  "x-strict-types": true,
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "action",
+    "preset_id",
+    "target_artifact",
+    "evidence_ids",
+    "reason"
+  ],
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "KEEP",
+        "UPDATE",
+        "ROLLBACK"
+      ]
+    },
+    "preset_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "target_artifact": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 128,
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "evidence_ids": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "string",
+        "maxLength": 64,
+        "pattern": "^ev-[A-Za-z0-9._-]{1,60}$"
+      }
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    }
+  },
+  "x-semantic_rules": {
+    "KEEP": "preset_id 与 target_artifact 必须为 null",
+    "UPDATE": "preset_id 必须来自菜单白名单；target_artifact 必须为 null",
+    "ROLLBACK": "target_artifact 必须属于已验证稳定制品；preset_id 必须为 null",
+    "evidence_ids": "必须全部属于本次提供给模型的可见证据 ID 集合"
+  },
+  "not_official_contract": true
+}

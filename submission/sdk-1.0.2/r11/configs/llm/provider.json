@@ -1,0 +1,96 @@
+{
+  "provider_contract_id": "zxe-llm-provider/2026-11-12-r1",
+  "schema_version": "1.0",
+  "purpose": "LLM Provider 契约：模型 ID、endpoint、凭据全部运行时注入；本文件只登记注入变量名、校验规则、超时/重试/降级策略，不包含任何真实凭据或真实模型 ID。",
+  "default_route": "MOCK_PROVIDER",
+  "routes": {
+    "MOCK_PROVIDER": {
+      "route_id": "mock-qwen-local",
+      "kind": "MOCK_PROVIDER",
+      "model_id": "mock-qwen3.8-27b",
+      "network": false,
+      "scenario_contract": "覆盖正常建议、超时、不可用、非法动作、非法预设、未验证回滚、非法JSON、超大输出、修复后仍非法；预算耗尽由 decision_policy 预算守卫在调用前拦截。",
+      "evidence_class": "SYNTHETIC_ONLY",
+      "registration_status": "local_mock_verified"
+    },
+    "PYTRIO": {
+      "route_id": "pytrio-runtime-injected",
+      "kind": "PYTRIO",
+      "model_role": "qwen3.8-27b",
+      "mode": "runtime_injection_only",
+      "live_enable_env": "ZHIXUN_LLM_ENABLE_LIVE",
+      "live_enable_required_value": "1",
+      "env": {
+        "base_url": "PYTRIO_BASE_URL",
+        "api_key": "PYTRIO_API_KEY",
+        "secret_file": "PYTRIO_SECRET_FILE",
+        "model_id": "PYTRIO_MODEL_ID",
+        "approved_endpoints": "PYTRIO_APPROVED_ENDPOINTS",
+        "approved_models": "PYTRIO_APPROVED_MODELS",
+        "timeout_seconds": "PYTRIO_TIMEOUT_S",
+        "max_retries": "PYTRIO_MAX_RETRIES",
+        "max_output_tokens": "PYTRIO_MAX_OUTPUT_TOKENS"
+      },
+      "approval_semantics": "endpoint 必须与 approved_endpoints 完全一致（规范化尾部斜杠后），model_id 必须与 approved_models 完全一致；缺任一注入或未在批准清单内即 ProviderConfigError，禁止回退到任何默认 URL/模型。",
+      "timeout_seconds": 20.0,
+      "connect_timeout_seconds": 5.0,
+      "max_retries": 1,
+      "retry_backoff_seconds": 0.5,
+      "retry_on_http_status": [
+        429,
+        500,
+        502,
+        503,
+        504
+      ],
+      "max_output_tokens": 150,
+      "temperature": 0.0,
+      "max_calls_per_decision": 1,
+      "repair_attempts": 1,
+      "degrade_policy": "RULE_KEEP",
+      "invalid_output_policy": "先做至多一次短格式修复；仍失败回落规则 KEEP，不无限对话、不切换外部 API/小模型。",
+      "network_policy": "本轮授权仅本地模拟：live_calls 默认关闭。正式评测环境断网且仅允许 PyTRiO；禁止联网搜索与其他外部模型 API。是否允许真实调用由 ZHIXUN_LLM_ENABLE_LIVE 与赛题授权共同决定。",
+      "registration_status": "pending_live_verification",
+      "registration_blockers": [
+        "Q05：PyTRiO 精确模型 ID/批准 URL/额度未取得",
+        "真实凭据、模型 ID 由队长在运行时注入，不写入仓库、日志、SQLite 或 SwanLab"
+      ]
+    }
+  },
+  "credential_handling": {
+    "injection_only": true,
+    "never_in_repo": true,
+    "never_in_logs": true,
+    "never_in_experiment_records": true,
+    "mask_fields": [
+      "api_key",
+      "authorization",
+      "base_url_query"
+    ],
+    "env_var_names_are_not_secrets": true
+  },
+  "usage_accounting": {
+    "fields_expected": [
+      "prompt_tokens",
+      "completion_tokens",
+      "total_tokens"
+    ],
+    "unknown_policy": "缺失 usage 或字段时记录 usage=UNKNOWN，并按估算值预扣/结算 Token；不把未知当 0。",
+    "token_estimator": "ceil(utf8_bytes/4)"
+  },
+  "degradation_order": [
+    "单次有效提案",
+    "至多一次短格式修复",
+    "规则策略 KEEP",
+    "记录原因码与 provider 元数据（脱敏）"
+  ],
+  "provenance": {
+    "source": [
+      "《完整技术实施手册》4.2 PyTRiO Provider 与请求控制：OpenAI 兼容客户端、仅接受批准 URL 与精确模型 ID、timeout/max_retries 显式控制",
+      "《完整技术实施手册》5.3 Token 与异常路径：一次短修复、越权拒绝、超时/限流/鉴权失败按批准策略 KEEP 或终止",
+      "交接书 §三.4：模型 ID/凭据运行时注入；模拟 Provider 覆盖超时/非法/预算/降级"
+    ],
+    "not_official_sdk": true,
+    "external_verification_required": "Q05 与 2026-11-13 实际部署联调"
+  }
+}

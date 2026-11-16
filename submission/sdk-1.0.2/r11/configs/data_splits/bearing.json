@@ -1,0 +1,578 @@
+{
+  "schema_version": "1.0",
+  "protocol_version": "zxe-data-split/2026-11-11-r3",
+  "task": "bearing",
+  "title": "轴承退化识别——数据使用与切分（推荐方案 P1，active）",
+  "status": "frozen_for_development",
+  "data_source": {
+    "dataset_key": "xjtu_sy_bearing",
+    "display_name": "XJTU-SY 滚动轴承加速退化数据集（3工况×5台，共15台）",
+    "provenance_class": "official_A_package_local_copy",
+    "official_package_identity": "confirmed_official_A_package",
+    "official_package_note": "A包身份已确认（队长2026-11-11，来源r3）：本地文件是组委会发放A包的本地副本；本地模拟实验标A_SIMULATED。SDK字段/预处理/批次下发/标签解释仍待核实，不把本地格式直接当官方契约。",
+    "source_subdir": "XJTU-SY_Bearing_Datasets",
+    "condition_dirs": {
+      "35Hz12kN": "35Hz12kN",
+      "37.5Hz11kN": "37.5Hz11kN",
+      "40Hz10kN": "40Hz10kN"
+    },
+    "file_pattern": "{condition}/{bearing}/{n}.csv",
+    "file_format": "CSV：1行表头 Horizontal_vibration_signals,Vertical_vibration_signals；32768行×2通道浮点振动信号；文件按1..N连续编号、无缺号",
+    "sampling": {
+      "fs_hz": 25600,
+      "points_per_file": 32768,
+      "duration_s": 1.28,
+      "file_interval_min": 1,
+      "file_index_is_time_order": true
+    },
+    "path_policy": "所有路径相对 ZHIXUN_DATA_ROOT；禁止写死本机绝对路径",
+    "license_note": "XJTU-SY为公开发布数据集，官方说明要求使用须引用Wang et al. 2018 IEEE TR论文（DOI: 10.1109/TR.2018.2882682），未提供独立许可文本。本项目按“科研使用+强制引用”理解，不再分发原始数据；正式交付前核实许可。",
+    "citation": "B. Wang, Y. Lei, N. Li, N. Li, A Hybrid Prognostics Approach for Estimating Remaining Useful Life of Rolling Element Bearings, IEEE Transactions on Reliability, 2018, DOI: 10.1109/TR.2018.2882682",
+    "source_kind": "A_SIMULATED",
+    "identity_confirmation": {
+      "status": "confirmed",
+      "confirmed_by": "team_lead_user",
+      "date": "2026-11-11",
+      "evidence_type": "direct_user_statement",
+      "statement": "现在的数据集就是组委会发的A包",
+      "scope": "当前本地三套数据包的比赛来源身份；不自动确认其他SDK和提交权限"
+    },
+    "source_registration": "r3",
+    "local_experiment_label": "A_SIMULATED"
+  },
+  "unit_model": {
+    "unit_kind": "bearing",
+    "unit_id_format": "bearing.{condition}.{bearing_code}",
+    "unit_id_example": "bearing.35Hz12kN.Bearing1_1",
+    "order_basis": "condition_order_then_bearing_index",
+    "natural_time_available": false,
+    "time_note": "同一台轴承内：文件编号1..N即采样时刻（1分钟/文件），可作时间前向。不同轴承来自不同加速退化试验，无共享真实时间戳；跨轴承/跨工况的到达顺序是人为模拟流，不得宣称天然时间漂移。",
+    "file_is_sample": true,
+    "file_note": "每个文件=一次采样（1.28s，32768点×2通道），采样周期1分钟；末文件对应试验判定失效时刻（公开说明：振幅超过正常阶段最大振幅10倍即判失效）。"
+  },
+  "label_model": {
+    "label_status": "pending_official",
+    "target": "unknown_pending_official",
+    "label_note": "XJTU-SY原始说明只给出每台轴承的最终失效部位与寿命，不提供逐时间窗的退化阶段标签；官方A包的状态目标定义尚未确认。在官方确认前：不自行划分退化阶段并称官方标签，不将“最终失效部位”当作逐窗标签，不将寿命比例自行定义为官方类别。",
+    "allowed_audit_labels": [
+      "final_fault_element",
+      "lifetime_minutes",
+      "file_index"
+    ],
+    "label_release_default": "after_seal_ack",
+    "label_use_note": "官方目标确认前，本任务只完成结构审计、分组、特征与无监督健康指标；监督训练与门控需待官方标签定义。",
+    "metric_policy": {
+      "status": "pending_official",
+      "planned_classification_keys": [
+        "eval/current/macro_f1",
+        "eval/current/accuracy"
+      ],
+      "planned_regression_keys": [
+        "eval/current/rmse",
+        "eval/current/mae"
+      ],
+      "note": "官方目标确认后按分类或回归之一冻结，并登记labels/average/zero_division或单位；不得两套指标混报。"
+    }
+  },
+  "roles": {
+    "init_fit": {
+      "purpose": "初始化拟合（首批前，获准公开数据）",
+      "unit_ids": [
+        "bearing.35Hz12kN.Bearing1_1",
+        "bearing.35Hz12kN.Bearing1_2"
+      ],
+      "row_selection": {
+        "mode": "all_rows"
+      },
+      "expected_files": 284,
+      "label_access": "pending_official",
+      "fit_eligible": true,
+      "replay_eligible": true,
+      "tunable_for_strategy": true,
+      "notes": "工况1两台完整run-to-failure轨迹（123+161文件）；官方目标确认前用于无监督/自监督健康指标与特征流水线的初始化拟合，不伪造监督标签。"
+    },
+    "init_valid": {
+      "purpose": "初始化拟合的独立验证（首批前）",
+      "unit_ids": [
+        "bearing.35Hz12kN.Bearing1_3"
+      ],
+      "row_selection": {
+        "mode": "all_rows"
+      },
+      "expected_files": 158,
+      "label_access": "pending_official",
+      "fit_eligible": false,
+      "replay_eligible": false,
+      "tunable_for_strategy": true,
+      "notes": "独立设备（工况1第三台，158文件），用于初始模型/特征流水线的独立验证；不得进入后续FIT/REPLAY。"
+    },
+    "dev_stream": {
+      "purpose": "开发模拟流（E0–E3对照与开发期策略标定）",
+      "unit_ids": [
+        "bearing.37.5Hz11kN.Bearing2_1",
+        "bearing.37.5Hz11kN.Bearing2_2",
+        "bearing.37.5Hz11kN.Bearing2_3"
+      ],
+      "row_selection": {
+        "mode": "all_rows"
+      },
+      "expected_files": 1185,
+      "label_access": "after_seal_ack",
+      "fit_eligible": true,
+      "fit_eligibility_note": "仅当该事件已评分且轮次≥fit_eligible_from_round时，该轴承文件才可进入后续候选FIT/REPLAY。",
+      "replay_eligible": true,
+      "tunable_for_strategy": true,
+      "notes": "工况2的三台独立设备（491/161/533文件），作为“工况切换+新设备到达”的人为模拟流；工况切换不是天然时间漂移。",
+      "fit_eligible_condition": "该事件已评分 AND round >= event.fit_eligible_from_round"
+    },
+    "candidate_gate": {
+      "purpose": "候选独立门控（固定保留，不与FIT/开发流重叠）",
+      "unit_ids": [
+        "bearing.37.5Hz11kN.Bearing2_4",
+        "bearing.37.5Hz11kN.Bearing2_5"
+      ],
+      "row_selection": {
+        "mode": "all_rows"
+      },
+      "expected_files": 381,
+      "label_access": "after_candidate_freeze",
+      "fit_eligible": false,
+      "replay_eligible": false,
+      "tunable_for_strategy": false,
+      "notes": "工况2的两台独立设备（2_4仅42文件/42分钟，统计稳定性弱）；门控需报告设备数与文件支持数，支持不足判DEFER而不是放行；门控数据不得参与FIT/REPLAY/策略调参。 2_4仅42文件，是本任务最薄门控设备；门控判定须按设备分层并优先报告支持数。 门控块已到达时序绑定（2_4在bearing-gate-01后、2_5在bearing-gate-02后可用）。",
+      "gate_availability": {
+        "rule": "门控块只能在其 arrival_order 之前提事件完成后用于门控评估/晋升；到达前请求必须拒绝",
+        "blocks": [
+          {
+            "block_id": "bearing-gate-block-01",
+            "unit_ids": [
+              "bearing.37.5Hz11kN.Bearing2_4"
+            ],
+            "arrival_order": 4
+          },
+          {
+            "block_id": "bearing-gate-block-02",
+            "unit_ids": [
+              "bearing.37.5Hz11kN.Bearing2_5"
+            ],
+            "arrival_order": 5
+          }
+        ],
+        "pending_policy": "候选可先STAGED，门控块到达前不得晋升；门控结论不得跨臂共享"
+      }
+    },
+    "locked_final": {
+      "purpose": "锁定终测流（只做最终评价，不供开发反复迭代）",
+      "unit_ids": [
+        "bearing.40Hz10kN.Bearing3_1",
+        "bearing.40Hz10kN.Bearing3_2",
+        "bearing.40Hz10kN.Bearing3_3",
+        "bearing.40Hz10kN.Bearing3_4",
+        "bearing.40Hz10kN.Bearing3_5"
+      ],
+      "row_selection": {
+        "mode": "all_rows"
+      },
+      "expected_files": 7034,
+      "label_access": "after_final_scoring_only",
+      "fit_eligible": false,
+      "replay_eligible": false,
+      "tunable_for_strategy": false,
+      "notes": "工况3全部5台独立设备（含最长2538/2496分钟轨迹），覆盖外圈/内圈/保持架/多故障；终测成绩出来后不得回头调整切分、特征或阈值。 3_5仅114文件、为终测中最薄的独立设备，终测报告须按设备分层并标注小样本方差，不得只报总体均值。 本角色只回答静态泛化/外推成绩；在线系统终测另见data_protocol.final_evaluation.SYSTEM_ONLINE_FINAL。",
+      "evaluation_mode": "PERMANENT_HOLDOUT_STATIC"
+    },
+    "old_domain_audit": {
+      "purpose": "旧域审计（遗忘度量，永不训练）",
+      "unit_ids": [
+        "bearing.35Hz12kN.Bearing1_4",
+        "bearing.35Hz12kN.Bearing1_5"
+      ],
+      "row_selection": {
+        "mode": "all_rows"
+      },
+      "expected_files": 174,
+      "label_access": "audit_only",
+      "fit_eligible": false,
+      "replay_eligible": false,
+      "tunable_for_strategy": false,
+      "notes": "工况1的两台保留设备（1_4笼故障122文件、1_5内圈+外圈52文件），只用于旧域保持率/遗忘报告；不进入训练、回放、诊断建议或策略选择。 1_5仅52文件、为旧域审计中最薄设备，遗忘幅度须逐台报告并标注小样本不确定性。"
+    }
+  },
+  "holdout_rules": [],
+  "streams": {
+    "dev": {
+      "purpose": "开发模拟流（E0–E3对照）",
+      "simulated": true,
+      "simulated_note": "15台轴承来自不同加速退化试验，无跨设备真实时间戳；这里把“工况2新设备到达”组织为批次流，属于人为模拟。",
+      "events": [
+        {
+          "event_id": "bearing-dev-01",
+          "unit_id": "bearing.37.5Hz11kN.Bearing2_1",
+          "order": 1,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_seal_ack",
+          "fit_eligible_from_round": 1
+        },
+        {
+          "event_id": "bearing-dev-02",
+          "unit_id": "bearing.37.5Hz11kN.Bearing2_2",
+          "order": 2,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_seal_ack",
+          "fit_eligible_from_round": 2
+        },
+        {
+          "event_id": "bearing-dev-03",
+          "unit_id": "bearing.37.5Hz11kN.Bearing2_3",
+          "order": 3,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_seal_ack",
+          "fit_eligible_from_round": 3
+        }
+      ],
+      "order_scope": "arrival_sequence_global"
+    },
+    "final": {
+      "purpose": "锁定终测流",
+      "simulated": false,
+      "events": [
+        {
+          "event_id": "bearing-final-01",
+          "unit_id": "bearing.40Hz10kN.Bearing3_1",
+          "order": 6,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_final_scoring_only"
+        },
+        {
+          "event_id": "bearing-final-02",
+          "unit_id": "bearing.40Hz10kN.Bearing3_2",
+          "order": 7,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_final_scoring_only"
+        },
+        {
+          "event_id": "bearing-final-03",
+          "unit_id": "bearing.40Hz10kN.Bearing3_3",
+          "order": 8,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_final_scoring_only"
+        },
+        {
+          "event_id": "bearing-final-04",
+          "unit_id": "bearing.40Hz10kN.Bearing3_4",
+          "order": 9,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_final_scoring_only"
+        },
+        {
+          "event_id": "bearing-final-05",
+          "unit_id": "bearing.40Hz10kN.Bearing3_5",
+          "order": 10,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_final_scoring_only"
+        }
+      ],
+      "order_scope": "arrival_sequence_global"
+    },
+    "gate": {
+      "purpose": "门控块到达事件",
+      "simulated": true,
+      "events": [
+        {
+          "event_id": "bearing-gate-01",
+          "unit_id": "bearing.37.5Hz11kN.Bearing2_4",
+          "order": 4,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_seal_ack"
+        },
+        {
+          "event_id": "bearing-gate-02",
+          "unit_id": "bearing.37.5Hz11kN.Bearing2_5",
+          "order": 5,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_seal_ack"
+        }
+      ],
+      "order_scope": "arrival_sequence_global"
+    }
+  },
+  "role_transitions": [
+    {
+      "id": "bearing-tr-1",
+      "from": "dev_stream.unseen",
+      "to": "dev_stream.scored",
+      "condition": "预测封存已落盘 AND 本事件标签按授权开放",
+      "effects": [
+        "score_recorded",
+        "diagnosis_allowed"
+      ]
+    },
+    {
+      "id": "bearing-tr-2",
+      "from": "dev_stream.scored",
+      "to": "fit_eligible",
+      "condition": "round >= fit_eligible_from_round AND 该事件已评分",
+      "effects": [
+        "may_join_candidate_fit_and_replay"
+      ]
+    },
+    {
+      "id": "bearing-tr-3",
+      "from": "locked_final.unseen",
+      "to": "locked_final.scored",
+      "condition": "终测评分阶段",
+      "effects": [
+        "report_only"
+      ]
+    },
+    {
+      "id": "bearing-tr-4",
+      "from": "candidate_gate.frozen",
+      "to": "candidate_gate.used",
+      "condition": "候选已冻结 AND 门控块到达（order>=block.arrival_order）AND 本轮门控设备支持数达标",
+      "effects": [
+        "gate_evidence_recorded",
+        "gate_never_fit"
+      ]
+    }
+  ],
+  "windowing": {
+    "no_cross_unit": true,
+    "causal_only": true,
+    "unit": "bearing",
+    "window": {
+      "mode": "native_file",
+      "width_points": 32768,
+      "channels": 2,
+      "overlap": 0
+    },
+    "feature_side_fit": "train_side_only",
+    "normalization": "fit_side_only",
+    "note": "原始文件即一次1.28s采样，本协议不跨轴承拼接、不重叠切窗；若官方A包采用预提取特征或自定义窗口，需按官方定义单列feature_manifest并重跑验证。频带、特征定义和归一化参数只在拟合侧确定，不得用终测/门控/旧域数据拟合。"
+  },
+  "checks": {
+    "expected_units": 15,
+    "expected_files": 9216,
+    "expected_rows_per_file": 32768,
+    "expected_files_per_unit": {
+      "bearing.35Hz12kN.Bearing1_1": 123,
+      "bearing.35Hz12kN.Bearing1_2": 161,
+      "bearing.35Hz12kN.Bearing1_3": 158,
+      "bearing.35Hz12kN.Bearing1_4": 122,
+      "bearing.35Hz12kN.Bearing1_5": 52,
+      "bearing.37.5Hz11kN.Bearing2_1": 491,
+      "bearing.37.5Hz11kN.Bearing2_2": 161,
+      "bearing.37.5Hz11kN.Bearing2_3": 533,
+      "bearing.37.5Hz11kN.Bearing2_4": 42,
+      "bearing.37.5Hz11kN.Bearing2_5": 339,
+      "bearing.40Hz10kN.Bearing3_1": 2538,
+      "bearing.40Hz10kN.Bearing3_2": 2496,
+      "bearing.40Hz10kN.Bearing3_3": 371,
+      "bearing.40Hz10kN.Bearing3_4": 1515,
+      "bearing.40Hz10kN.Bearing3_5": 114
+    },
+    "role_disjoint_required": true,
+    "time_order_required": false,
+    "within_unit_time_forward_required": true,
+    "no_cross_unit_windows_required": true,
+    "label_definition_required_before_supervised_fit": true,
+    "thin_devices": [
+      "bearing.35Hz12kN.Bearing1_5",
+      "bearing.37.5Hz11kN.Bearing2_4",
+      "bearing.40Hz10kN.Bearing3_5"
+    ]
+  },
+  "alternative_plan": {
+    "plan_id": "P2",
+    "status": "documented_not_active",
+    "summary": "留一工况嵌套 + 前向影子门控：init_fit扩为工况1的Bearing1_1/1_2/1_3（3台），init_valid=Bearing1_4，old_domain_audit取初始拟合轴承的时间前向尾部20%文件（同设备前向，明确标注非独立设备），dev_stream=Bearing1_5+工况2五台（6事件），取消静态门控块改用下一dev事件的封存预测做前向影子，locked_final=工况3五台。",
+    "roles": {
+      "init_fit": {
+        "unit_ids": [
+          "bearing.35Hz12kN.Bearing1_1",
+          "bearing.35Hz12kN.Bearing1_2",
+          "bearing.35Hz12kN.Bearing1_3"
+        ]
+      },
+      "init_valid": {
+        "unit_ids": [
+          "bearing.35Hz12kN.Bearing1_4"
+        ]
+      },
+      "old_domain_audit": {
+        "unit_ids": [
+          "bearing.35Hz12kN.Bearing1_1",
+          "bearing.35Hz12kN.Bearing1_2",
+          "bearing.35Hz12kN.Bearing1_3"
+        ],
+        "row_selection": {
+          "mode": "time_forward_tail",
+          "fraction": 0.2
+        }
+      },
+      "dev_stream": {
+        "unit_ids": [
+          "bearing.35Hz12kN.Bearing1_5",
+          "bearing.37.5Hz11kN.Bearing2_1",
+          "bearing.37.5Hz11kN.Bearing2_2",
+          "bearing.37.5Hz11kN.Bearing2_3",
+          "bearing.37.5Hz11kN.Bearing2_4",
+          "bearing.37.5Hz11kN.Bearing2_5"
+        ]
+      },
+      "candidate_gate": {
+        "unit_ids": [],
+        "mode": "forward_shadow_on_next_dev_event"
+      },
+      "locked_final": {
+        "unit_ids": [
+          "bearing.40Hz10kN.Bearing3_1",
+          "bearing.40Hz10kN.Bearing3_2",
+          "bearing.40Hz10kN.Bearing3_3",
+          "bearing.40Hz10kN.Bearing3_4",
+          "bearing.40Hz10kN.Bearing3_5"
+        ]
+      }
+    },
+    "tradeoffs": {
+      "pros": [
+        "初始拟合用3台设备、开发流6事件，数据利用率更高",
+        "无静态门控块，门控过拟合风险结构上更低",
+        "留一工况嵌套更接近跨工况泛化评估"
+      ],
+      "cons": [
+        "旧域审计与初始拟合共用设备，遗忘度量不是独立设备",
+        "门控依赖开发流事件顺序，单设备早期事件支持薄",
+        "总独立设备15台下，留出与拟合边界更复杂，解释成本更高"
+      ],
+      "verifiable": "设备级分组、无跨设备窗、标签定义缺失时的降级路线可验证；同设备前向的依赖性必须显式标注，不能冒充独立设备。"
+    },
+    "gate_mode": "forward_shadow"
+  },
+  "unresolved": [
+    {
+      "id": "Q01",
+      "item": "官方A包身份已确认（r3）；SDK字段/预处理/批次下发/标签解释待核实",
+      "effect": "监督标签、指标与门控判定方式",
+      "handling": "数据来源按A包登记；字段与标签解释按SDK核实后单列版本，不把公开格式当官方契约"
+    },
+    {
+      "id": "Q07",
+      "item": "官方评价脚本与指标未发布",
+      "effect": "终测指标口径",
+      "handling": "先报告可自行定义且可复跑的结构化指标，官方脚本到位后以其为准"
+    },
+    {
+      "id": "BRG-01",
+      "item": "B包批次粒度（按台/按时间块）未知",
+      "effect": "流的批次定义",
+      "handling": "本协议按“台”为批次单位，并预留按时间块切的扩展接口"
+    },
+    {
+      "id": "BRG-02",
+      "item": "末文件=失效时刻的判定与各台寿命/失效部位仅来自公开说明",
+      "effect": "退化终点与寿命标签",
+      "handling": "登记为公开说明事实，不作为逐窗标签；官方说明到位后重新核对"
+    }
+  ],
+  "provenance": {
+    "created_at": "2026-11-11",
+    "author": "data-protocol-engineer",
+    "audit_source": "outputs/data_audit/dataset_audit.json",
+    "audit_evidence": "15台轴承文件数、行数、表头、缺号由真实目录统计（9216文件、301,989,888数据行）；寿命/失效部位/采样参数来自 Introduction_to_XJTU-SY_Bearing_Dataset.pdf 第2.4节与第3节 Table 2。",
+    "change_control": "冻结后修改任何unit分配、holdout或流事件顺序，必须提升protocol_version并重跑验证脚本。"
+  },
+  "revision": {
+    "version": "zxe-data-split/2026-11-11-r3",
+    "date": "2026-11-11",
+    "supersedes": "zxe-data-split/2026-11-11-r2",
+    "trigger": "来源r3+A包身份确认；轮次语义遗留字段修正",
+    "summary": "登记A包来源r3与A_SIMULATED实验标签；数据角色未变；同步protocol r3。"
+  },
+  "round_semantics": {
+    "fit_eligible_rule": "round >= fit_eligible_from_round",
+    "note": "事件k评分完成后可用于后续候选训练；不得用于同事件预测。"
+  },
+  "arrival_sequence": [
+    {
+      "order": 1,
+      "unit_id": "bearing.37.5Hz11kN.Bearing2_1",
+      "role": "dev_stream",
+      "event_id": "bearing-dev-01"
+    },
+    {
+      "order": 2,
+      "unit_id": "bearing.37.5Hz11kN.Bearing2_2",
+      "role": "dev_stream",
+      "event_id": "bearing-dev-02"
+    },
+    {
+      "order": 3,
+      "unit_id": "bearing.37.5Hz11kN.Bearing2_3",
+      "role": "dev_stream",
+      "event_id": "bearing-dev-03"
+    },
+    {
+      "order": 4,
+      "unit_id": "bearing.37.5Hz11kN.Bearing2_4",
+      "role": "candidate_gate",
+      "event_id": "bearing-gate-01",
+      "prediction_seal": "before_label_release",
+      "label_release": "after_seal_ack"
+    },
+    {
+      "order": 5,
+      "unit_id": "bearing.37.5Hz11kN.Bearing2_5",
+      "role": "candidate_gate",
+      "event_id": "bearing-gate-02",
+      "prediction_seal": "before_label_release",
+      "label_release": "after_seal_ack"
+    },
+    {
+      "order": 6,
+      "unit_id": "bearing.40Hz10kN.Bearing3_1",
+      "role": "locked_final",
+      "event_id": "bearing-final-01",
+      "prediction_seal": "before_label_release",
+      "label_release": "after_final_scoring_only"
+    },
+    {
+      "order": 7,
+      "unit_id": "bearing.40Hz10kN.Bearing3_2",
+      "role": "locked_final",
+      "event_id": "bearing-final-02",
+      "prediction_seal": "before_label_release",
+      "label_release": "after_final_scoring_only"
+    },
+    {
+      "order": 8,
+      "unit_id": "bearing.40Hz10kN.Bearing3_3",
+      "role": "locked_final",
+      "event_id": "bearing-final-03",
+      "prediction_seal": "before_label_release",
+      "label_release": "after_final_scoring_only"
+    },
+    {
+      "order": 9,
+      "unit_id": "bearing.40Hz10kN.Bearing3_4",
+      "role": "locked_final",
+      "event_id": "bearing-final-04",
+      "prediction_seal": "before_label_release",
+      "label_release": "after_final_scoring_only"
+    },
+    {
+      "order": 10,
+      "unit_id": "bearing.40Hz10kN.Bearing3_5",
+      "role": "locked_final",
+      "event_id": "bearing-final-05",
+      "prediction_seal": "before_label_release",
+      "label_release": "after_final_scoring_only"
+    }
+  ],
+  "time_forward": {
+    "status": "arrival_bound_time_forward",
+    "gate_mode": "arrival_bound_static_gate",
+    "note": "门控在到达后使用；跨设备到达顺序为人为模拟，不宣称天然时间漂移。"
+  },
+  "experiment_label_default": "A_SIMULATED"
+}

@@ -1,0 +1,26 @@
+{
+  "schema": "zxe-unified-run-config/1.0",
+  "config_id": "local-synthetic",
+  "task_key": "A",
+  "mode": "local_stream",
+  "description": "最小可验收配置：A任务 × 本地流，受控合成短流（4轮，含门控PASS→生效→回滚）。可直接运行；生产产物一律标 SYNTHETIC_ONLY。",
+  "core": {"seed": 42, "operator": "lead"},
+  "fixture": {
+    "fixture_id": "controlled-short-A",
+    "source": "synthetic",
+    "adapter_kind": "controlled",
+    "n_events": 4,
+    "samples_per_event": {"A": 120},
+    "init_fit_samples": {"A": 240},
+    "fit_eligible_from_round_base": 1,
+    "trigger_rule": {"kind": "event_orders", "orders": [1]},
+    "controlled": {
+      "A": {
+        "initial_policy": {"accuracy_base": 0.55},
+        "candidate_policies": [{"accuracy_base": 0.30, "accuracy_gate": 0.45}],
+        "gate_marker_orders": [2],
+        "effect_marker_orders": [3]
+      }
+    }
+  }
+}

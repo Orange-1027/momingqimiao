@@ -1,0 +1,22 @@
+{
+  "mode": "local_stream",
+  "mode_name": "LOCAL_STREAM",
+  "description": "本地流：事件来自本地合成夹具或本地只读适配流，不向任何真实平台提交。",
+  "supported_tasks": ["A", "B", "C"],
+  "supported_fixture_sources": ["synthetic", "adapted"],
+  "platform": {
+    "kind": "local_loopback",
+    "platform_contacted": false,
+    "note": "回执由本地回环生成，evidence_class=LOCAL_LOOPBACK，不冒充平台证据"
+  },
+  "evidence_classes": {
+    "stream_synthetic": "SYNTHETIC_ONLY",
+    "stream_adapted": "A_SIMULATED",
+    "platform": "LOCAL_LOOPBACK",
+    "platform_contacted": false
+  },
+  "source_verification": {
+    "strict": false,
+    "verify_public_hashes": true
+  }
+}

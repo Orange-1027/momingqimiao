@@ -1,0 +1,124 @@
+{
+  "explanation_contract_id": "zxe-llm-explanation/2026-11-12-r1",
+  "schema_version": "1.0",
+  "purpose": "漂移归因证据解释（T9）：把 T8 diagnosis.json 的聚合事实转成白名单证据包，调用 Provider 生成严格结构化解释，做 schema/语义/证据/许可校验；失败/超时/非法建议回落规则解释并留痕。解释器不执行训练、不晋升。",
+  "schema": "configs/llm/explanation_schema.json",
+  "system_prompt": "configs/llm/explanation_prompt.txt",
+  "provider_contract": "configs/llm/provider.json",
+  "budget": "configs/llm/budget.json",
+  "menu": "configs/llm/menu.json",
+  "evidence_whitelist": "configs/llm/evidence_whitelist.json",
+  "limits": {
+    "max_output_tokens": 400,
+    "max_bytes": 12288,
+    "max_observed_changes": 6,
+    "max_possible_causes": 4,
+    "max_evidence_ids": 10,
+    "max_observed_evidence_ids": 4,
+    "max_evidence_gaps": 6,
+    "max_history_evidence": 4
+  },
+  "metric_names_frozen": {
+    "support_share_c4": "乙醛真值支持占比（分母=本批样本数）",
+    "precision_c4": "乙醛精确率（pred=4 中 true=4 的比例）",
+    "false_alarm_rate_c4": "非乙醛误报率 =(true!=4 & pred=4)/(n-support_c4)",
+    "note": "解释文本引用 c4 指标必须使用冻结名，不得把真值占比当精确率"
+  },
+  "metric_naming_rules": [
+    {"token": "占比", "required_alias": "support_share_c4"},
+    {"token": "精确率", "required_alias": "precision_c4"},
+    {"token": "误报率", "required_alias": "false_alarm_rate_c4"}
+  ],
+  "performance_claim_tokens": [
+    "support_share_c4",
+    "precision_c4",
+    "false_alarm_rate_c4",
+    "class1_recall",
+    "macro_f1",
+    "macro-f1",
+    "精确率",
+    "召回率",
+    "误报率",
+    "性能退化",
+    "性能下降",
+    "性能指标"
+  ],
+  "evidence_policy": {
+    "allowed_current_batch": true,
+    "allowed_history": "read_only_evidence_ids",
+    "max_history_evidence": 4,
+    "forbidden_field_sources": [
+      "configs/llm/evidence_whitelist.json#forbidden_field_names",
+      "configs/llm/evidence_whitelist.json#forbidden_field_name_contains"
+    ],
+    "extra_forbidden_field_names": [
+      "confusion_matrix",
+      "per_class_detail",
+      "per_class",
+      "probabilities",
+      "scores",
+      "predictions",
+      "predicted_labels",
+      "true_labels",
+      "sample_labels",
+      "raw_rows"
+    ]
+  },
+  "channel_rules": {
+    "quality_failure_statuses": ["FAIL", "FAILED", "INVALID", "FAILED_CHECKS"],
+    "quality_failure_blocks_actions": ["UPDATE", "ROLLBACK"],
+    "quality_failure_reason": "QUALITY_CHANNEL_BLOCK_TRAINING",
+    "performance_claim_channels": ["performance"],
+    "note": "质量通道失败只进异常处置，不得据此建议训练；输入漂移与性能退化分开陈述"
+  },
+  "required_gaps": {
+    "labels_unavailable": {
+      "trigger_flags": ["LABEL_UNAVAILABLE", "SCORE_ONLY"],
+      "trigger_performance_status": ["INSUFFICIENT"],
+      "required_phrase": "缺性能通道证据：需获准反馈后评分",
+      "description": "反馈缺失/score_only 时，解释必须显式列出性能通道证据缺口"
+    },
+    "physical_unverified": {
+      "trigger_hypothesis_status": ["UNVERIFIED_NO_DATA", "INSUFFICIENT_EVIDENCE"],
+      "required_phrase": "物理解释待验证",
+      "description": "无温湿度/浓度/传感器老化数据时，物理解释必须标 UNVERIFIED_NO_DATA 并写缺口"
+    }
+  },
+  "physical_cause_tokens": ["传感器", "老化", "温湿度", "温度", "湿度", "浓度", "物理"],
+  "action_policy": {
+    "allowed_actions": ["KEEP", "UPDATE", "ROLLBACK"],
+    "update_requires": [
+      "registered_preset",
+      "trigger_raised",
+      "independent_validation",
+      "cooldown_clear",
+      "fit_data_available",
+      "candidate_budget"
+    ],
+    "rollback_requires": ["verified_stable_target", "regression_evidence"],
+    "manual_gate_values_note": "《完整技术实施手册》门控为 STAGE/REJECT/DEFER；现行气体门控为 PASS/REJECT。suggested_action 只使用已登记菜单的 KEEP/UPDATE/ROLLBACK，不引入 DEFER，也不改变门控语义。",
+    "no_promotion": true,
+    "no_execution": true,
+    "permission_failure_policy": "动作/数据/预算/门控许可失败时回落规则解释并记录 reason_code（解释器不执行）"
+  },
+  "t8_interface": {
+    "run_root": "outputs/experiments/d2-diagnosis",
+    "index_file": "index.json",
+    "batch_diagnosis_glob": "diagnosis/*/diagnosis.json",
+    "merged_registry_file": "evidence_registry.json",
+    "expected_diagnosis_schema": "zxe-gas-diagnosis/1.0",
+    "evidence_class_default": "A_SIMULATED",
+    "target_batches": ["gas.batch5", "gas.batch6"],
+    "real_chain_requirements": [
+      "解释必须引用 T8 evidence ID（registry 中的 ev-...）",
+      "必须记录甲苯(class6)→乙醛(class4)错分相关观察与证据",
+      "必须记录物理解释待验证缺口"
+    ]
+  },
+  "provider_runtime": {
+    "default": "MOCK_PROVIDER",
+    "live_enable_env": "ZHIXUN_LLM_ENABLE_LIVE",
+    "credentials_runtime_injection_only": true,
+    "note": "11-13 真实 Qwen 联调入口沿用 docs/qwen-checklist-20261113.md：凭据/模型 ID 运行时注入，真实逻辑请求硬上限 ≤3（1 probe + 1 live-decision、回退 0）"
+  }
+}

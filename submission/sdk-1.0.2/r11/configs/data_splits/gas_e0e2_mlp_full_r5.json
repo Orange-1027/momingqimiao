@@ -1,0 +1,585 @@
+{
+  "schema_version": "1.0",
+  "plan_id": "GAS-MLP-E0E2-FULL-R5",
+  "plan_version": "zxe-plan/2026-11-13-r5",
+  "task": "gas",
+  "title": "气体官方 MLP 全层续训 E0/E2 独立入口：batch3–8 六事件（cycle r5；新 M0 重训臂 + 机会时点触发 + c46-heavy 回放预设）",
+  "status": "pre_registered_before_run",
+  "status_note": "cycle r5 预注册（2026-11-13，gas-opt）：相对 r4 计划，唯一变化是把 initial_artifact 从官方 checkpoint 换为在 init_fit（batch1+batch2 去 20% 旧域留出 = 1349 行，部署前已获准数据）上重训的 r5 初始 MLP（新 M0 臂，GT4 重训）；r4 官方 checkpoint 作为对照臂保留（control_artifact_sha256）。事件序、角色划分、旧域 holdout、样本规则、门控阈值、晋升/回退/预算、固定六类等权 Macro-F1 口径与 r4 逐字一致。batch3–8 已被历史周期观察，本周期仍是 DEV_REPLAY 开发回放，不是独立证据；batch9/10 继续锁定。",
+  "created_at": "2026-11-12T18:16:48Z",
+  "author": "gas-opt",
+  "evidence_class": "A_SIMULATED",
+  "run_mode": "DEV_LOCAL_PUBLIC",
+  "not_independent_final": true,
+  "task_binding": {
+    "protocol_version": "zxe-data-protocol/2026-11-11-r3",
+    "base_split_config": "configs/data_splits/gas.json",
+    "base_split_role_note": "沿用 gas.json 的 init_fit 旧域留出规则与固定六类指标政策；本计划只把 batch3 从 init_valid 改为第 1 个 dev 事件（D1），并显式登记 batch9/10 只读元信息。",
+    "metric_policy_id": "gas-fixed6-r2",
+    "source_kind": "A_SIMULATED",
+    "no_cloud": "SwanLab 仅 offline/none；不提交平台；不调用 Qwen/云端模型。",
+    "cycle_evidence_note": "cycle r2：A_SIMULATED / DEV_REPLAY；batch4–8 已被观察，不是独立证据；batch9/10 锁定。"
+  },
+  "data_source": {
+    "dataset_key": "uci_gas_sensor_array_drift",
+    "provenance_class": "official_A_package_local_copy",
+    "source_registration": "r3",
+    "source_subdir": "gas+sensor+array+drift+dataset/Dataset",
+    "file_pattern": "batch{n}.dat",
+    "path_policy": "数据根由 --data-root 或环境变量 ZHIXUN_DATA_ROOT 提供；配置与源码不写死本机绝对路径。"
+  },
+  "initial_artifact": {
+    "selection": "r5_retrained_initial_mlp_from_init_fit",
+    "path": "outputs/experiments/d5r5-gas/gas-r5-m0-20261112T181159Z/checkpoint.npz",
+    "sha256": "sha256:69dbc4ba950c11a50028f573ed1d470c5c784ce76bd98568c87e526ffedbd2aa",
+    "bytes": 132128,
+    "format": "contest.cpu-mlp.v1",
+    "freeze_manifest": "outputs/experiments/d0-4/freeze-manifest-20261111T172403Z.json",
+    "m0_manifest": "configs/m0/manifest.v1.json",
+    "m0_manifest_sha256": "sha256:eadd7df4878840fd52241a6a24d997748e826a0f0402923e2a170d764b242bea",
+    "task_key": "A",
+    "task_type": "classification",
+    "classes": [
+      "Ethanol",
+      "Ethylene",
+      "Ammonia",
+      "Acetaldehyde",
+      "Acetone",
+      "Toluene"
+    ],
+    "class_labels": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "hidden": 32,
+    "parameter_count": 4326,
+    "steps": 330,
+    "epochs": 30,
+    "seed": 42,
+    "feature_count": 128,
+    "official_worker": "仓库相对路径 .venv-d01/Scripts/python.exe（numpy==1.26.4；-m zhixun_engine.tasks.d0_baseline.worker predict）；不写死本机绝对路径",
+    "arms_initial_rule": "arm-E0 与 arm-E2 各自从本文件字节复制一份独立初始制品；两臂初始 sha256 必须与上值逐字节相等，且互不共享模型对象。",
+    "r5_retrained_initial": true,
+    "baseline_dir": "outputs/d0-1/baseline/A",
+    "control_artifact_sha256": "sha256:fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757",
+    "control_artifact_note": "r4 官方 checkpoint（只用官方 public/train.jsonl=batch1 445 行训练）作为 r4 对照臂保留；r5 正式 stream 同时复跑 r4 配置作配对对照。",
+    "evidence": "outputs/experiments/d5r5-gas/gas-r5-m0-20261112T181159Z/m0_report.json",
+    "provenance": {
+      "init_fit_rows": 1349,
+      "init_fit_class_counts": {
+        "1": 203,
+        "2": 345,
+        "3": 146,
+        "4": 111,
+        "5": 481,
+        "6": 63
+      },
+      "training_semantics": "官方 baselines/model.py Model（classification，hidden=32，128 维特征，Adam，lr=0.003，bs=128，grad clip 5，focal/加权扩展由 r4 已验收的进程内损失实现提供）",
+      "hyperparameter_selection": "只用 init_fit 内部 5 折分层 CV（seed=20261113）× seeds {42,7,123} 的验证集 fixed6 macro-F1 均值；选中 official-ce-ep30（CV macro=0.976016）。batch3–8 任何标签未参与初始模型选择。",
+      "label_scope": "batch1+batch2 的 80% 行（init_fit），部署前已获准公开初始数据",
+      "not_seen": [
+        "gas.batch3..gas.batch8",
+        "gas.batch9",
+        "gas.batch10"
+      ]
+    }
+  },
+  "units": {
+    "unit_kind": "batch",
+    "unit_id_format": "gas.batch{n}",
+    "numpy_lock": "1.26.4",
+    "python_range": [
+      3,
+      10,
+      3,
+      13
+    ]
+  },
+  "event_rounds": {
+    "round_definition": "round r = 第 r 个开发流事件的预测封存与评分完成后触发的更新尝试；事件 r 记为 D_r。",
+    "fit_eligible_rule": "round >= event.fit_eligible_from_round（统一用 >=，与 data_protocol round_semantics 一致）",
+    "dev_events": [
+      {
+        "event_id": "gas-mlp-dev-01",
+        "unit_id": "gas.batch3",
+        "order": 1,
+        "role": "dev_stream",
+        "fit_eligible_from_round": 1,
+        "prediction_seal": "before_label_release",
+        "label_release": "after_verified_seal",
+        "note": "D1；batch3 六类中缺 class6（支持0）。事件1评分完成后其样本自 round>=1 起可进入后续 FIT。"
+      },
+      {
+        "event_id": "gas-mlp-dev-02",
+        "unit_id": "gas.batch4",
+        "order": 2,
+        "role": "dev_stream",
+        "fit_eligible_from_round": 2,
+        "prediction_seal": "before_label_release",
+        "label_release": "after_verified_seal",
+        "note": "D2；batch4 缺 class6，n=161。"
+      },
+      {
+        "event_id": "gas-mlp-dev-03",
+        "unit_id": "gas.batch5",
+        "order": 3,
+        "role": "dev_stream",
+        "fit_eligible_from_round": 3,
+        "prediction_seal": "before_label_release",
+        "label_release": "after_verified_seal",
+        "note": "D3；batch5 缺 class6，n=197。"
+      },
+      {
+        "event_id": "gas-mlp-dev-04",
+        "unit_id": "gas.batch6",
+        "order": 4,
+        "role": "dev_stream",
+        "fit_eligible_from_round": 4,
+        "prediction_seal": "before_label_release",
+        "label_release": "after_verified_seal",
+        "note": "D4；batch6 六类齐全，n=2300。"
+      },
+      {
+        "event_id": "gas-mlp-dev-05",
+        "unit_id": "gas.batch7",
+        "order": 5,
+        "role": "dev_stream",
+        "fit_eligible_from_round": 5,
+        "prediction_seal": "before_label_release",
+        "label_release": "after_verified_seal",
+        "note": "D5；batch7 六类齐全，n=3613。"
+      },
+      {
+        "event_id": "gas-mlp-dev-06",
+        "unit_id": "gas.batch8",
+        "order": 6,
+        "role": "dev_stream",
+        "fit_eligible_from_round": 6,
+        "prediction_seal": "before_label_release",
+        "label_release": "after_verified_seal",
+        "note": "D6；batch8 六类齐全，n=294；最后事件，其后无评分事件。"
+      }
+    ],
+    "arrival_order_scope": "global_round_order_1_to_6",
+    "same_event_forbidden": "事件 k 的标签与样本不得用于事件 k 自身的预测；事件 k 的标签只可用于 round>=k 的后续候选拟合。"
+  },
+  "roles": {
+    "init_fit": {
+      "purpose": "初始化拟合数据（首批到达前已获准的公开初始数据；本计划不重新训练初始模型，仅复用其旧域留出与样本）",
+      "unit_ids": [
+        "gas.batch1",
+        "gas.batch2"
+      ],
+      "row_selection": {
+        "mode": "all_except_holdouts",
+        "holdout_ids": [
+          "old_domain_b12"
+        ]
+      },
+      "expected_rows": 1349,
+      "label_access": "available_before_deploy",
+      "fit_eligible": true,
+      "replay_eligible": true,
+      "must_be_disjoint_from": [
+        "old_domain_audit",
+        "locked_final"
+      ],
+      "r5_note": "r5 在该角色数据上重训初始 MLP（新 M0 臂）；旧域 holdout 规则与 r4 相同，holdout 行仍只做 old_domain_audit，不进入初始模型训练。"
+    },
+    "dev_stream": {
+      "purpose": "开发前向流（D1..D6 = batch3..batch8）；先封存后评分；已评分且 round>=fit_eligible_from_round 后可用于后续候选拟合",
+      "unit_ids": [
+        "gas.batch3",
+        "gas.batch4",
+        "gas.batch5",
+        "gas.batch6",
+        "gas.batch7",
+        "gas.batch8"
+      ],
+      "expected_rows": 8151,
+      "label_access": "after_verified_seal",
+      "fit_eligible": "delayed",
+      "fit_eligible_condition": "该事件已评分 AND round >= event.fit_eligible_from_round",
+      "replay_eligible": false,
+      "tunable_for_strategy": true
+    },
+    "candidate_gate": {
+      "purpose": "本计划无独立静态门控块：候选在‘下一到达 dev 事件’做前向影子预测并同批比较；该门控批不得进入被门控候选的拟合。",
+      "unit_ids": [],
+      "mode": "forward_shadow_on_next_archive_event",
+      "label_access": "after_verified_seal",
+      "fit_eligible": false,
+      "replay_eligible": false,
+      "tunable_for_strategy": false
+    },
+    "locked_final": {
+      "purpose": "锁定终测（本轮只登记元信息，不装载特征/标签、不打开原始文件）",
+      "unit_ids": [
+        "gas.batch9",
+        "gas.batch10"
+      ],
+      "row_selection": {
+        "mode": "metadata_only"
+      },
+      "expected_rows": 4070,
+      "expected_rows_by_unit": {
+        "gas.batch9": 470,
+        "gas.batch10": 3600
+      },
+      "label_access": "after_final_scoring_only",
+      "fit_eligible": false,
+      "replay_eligible": false,
+      "tunable_for_strategy": false,
+      "must_not_open": true,
+      "evaluation_mode": "PERMANENT_HOLDOUT_STATIC",
+      "metadata_source": "outputs/data_audit/dataset_audit.json（只读元信息：unit_id/rows/sha256/file）"
+    },
+    "old_domain_audit": {
+      "purpose": "旧域审计（旧域保持/遗忘度量，永不训练、不进回放与策略选择）",
+      "unit_ids": [
+        "gas.batch1",
+        "gas.batch2"
+      ],
+      "row_selection": {
+        "mode": "holdout",
+        "holdout_ids": [
+          "old_domain_b12"
+        ]
+      },
+      "expected_rows": 340,
+      "label_access": "audit_only",
+      "fit_eligible": false,
+      "replay_eligible": false,
+      "tunable_for_strategy": false
+    }
+  },
+  "holdout_rules": [
+    {
+      "id": "old_domain_b12",
+      "source_units": [
+        "gas.batch1",
+        "gas.batch2"
+      ],
+      "target_role": "old_domain_audit",
+      "fraction": 0.2,
+      "seed": 20261111,
+      "stratify_by": "label",
+      "salt": "zxe-old-domain-2026-11-11",
+      "ranking": "sha256(str(salt)+'|'+unit_id+'|'+str(row_index))升序",
+      "recompute": "逐源单位×逐类别：每类取 ceil(0.20*n) 行；batch1 90 + batch2 250 = 340 行；init_fit = 1349 行。必须从真实数据重算并核对。"
+    }
+  ],
+  "streams": {
+    "final": {
+      "purpose": "锁定终测（本轮不得到达）",
+      "events": [
+        {
+          "event_id": "gas-mlp-final-01",
+          "unit_id": "gas.batch9",
+          "order": 7,
+          "role": "locked_final",
+          "arrivable": false
+        },
+        {
+          "event_id": "gas-mlp-final-02",
+          "unit_id": "gas.batch10",
+          "order": 8,
+          "role": "locked_final",
+          "arrivable": false
+        }
+      ]
+    }
+  },
+  "candidate_policy": {
+    "policy_id": "gas-mlp-full-layer-r2",
+    "description": "全层续训（官方 baselines/train.py --from-baseline 语义）：w1,b1,w2,b2 全部可训练；mean,scale 仍冻结为父 checkpoint 值（标准化参数不从拟合集重估）。其余（epochs/lr/batch/seed/Adam/clip/epoch 洗牌/softmax 交叉熵/类别顺序）与 r1 完全相同。",
+    "frozen_tensors": [
+      "mean",
+      "scale"
+    ],
+    "trainable_tensors": [
+      "w1",
+      "b1",
+      "w2",
+      "b2"
+    ],
+    "feature_order": "f001..f128（原始 .dat token 索引 1..128，严格升序；不含标签/行号/批次）",
+    "epochs": 5,
+    "learning_rate": 0.003,
+    "batch_size": 128,
+    "seed": 42,
+    "optimizer": {
+      "name": "Adam",
+      "beta1": 0.9,
+      "beta2": 0.999,
+      "epsilon": 1e-08,
+      "gradient_clip_norm": 5.0,
+      "clip_scope": "仅对可训练头梯度(w2,b2)求L2范数后按 min(1, 5/max(norm,1e-12)) 缩放",
+      "state_source": "parent checkpoint 的 adam_first_w2/adam_second_w2/adam_first_b2/adam_second_b2 与 steps 继续累积"
+    },
+    "loss": "softmax 交叉熵（与官方 Model.fit 一致）",
+    "normalization": "使用 parent checkpoint 的 mean/scale；clip((x-mean)/scale, -10, 10)",
+    "epoch_shuffle": "np.random.default_rng(np.random.SeedSequence([seed, epochs_before_this_epoch]))（与官方 Model.fit 完全同语义）",
+    "target_index": "官方训练目标为类别下标 0..5（标签1..6减1），类别顺序固定 Ethanol..Toluene",
+    "checkpoint": {
+      "format": "contest.cpu-mlp.v1",
+      "save_entry": "官方 baselines/model.py Model.save（确定性 ZIP 元数据；真实运行在官方 worker 环境 .venv-d01 子进程执行 Model.fit 并保存）",
+      "must_pass": [
+        "官方 baselines/model.py Model.load 通过",
+        "官方 worker（.venv-d01，numpy==1.26.4）predict 加载通过",
+        "mean/scale 与 parent checkpoint 逐元素相等（规范化参数不从拟合集重估）",
+        "w1/b1/w2/b2 与 parent 相比均发生变化（全层续训，不再是仅分类头）",
+        "classes/hidden/parameter_count/feature_paths 与 parent 一致",
+        "steps/epochs 分别等于 parent + 5*ceil(n_fit/128) 与 parent + 5（与 r1 同步数预算一致）"
+      ],
+      "artifact_path_rule": "候选 npz 写入 arm-E2 工作目录 candidates/<candidate_id>.npz，先冻结后门控；晋升时按字节复制为 champion.npz"
+    },
+    "parent_rule": "每个候选的 parent = 该候选训练时点的 E2 现役冠军 checkpoint（初始为冻结官方制品；晋升后为已晋升候选；回退后为回退目标 stable champion）；mean/scale 取自 parent，不从拟合集重估。",
+    "training_executor": {
+      "real_run": "官方 worker 环境 .venv-d01 子进程：python -m zhixun_engine.tasks.gas.mlp_head_strategy full-layer-train（复用 T6 mlp_head_strategy 接口）",
+      "synthetic_fixture": "in-process 官方 Model.fit（官方 baselines/model.py，SYNTHETIC_ONLY）",
+      "worker_reference": "worker 内先按 m0 清单核验官方源码 sha256，再 Model.load(parent) 并逐 epoch Model.fit"
+    }
+  },
+  "sample_rule": {
+    "scope": "init_fit 全部 + 所有已评分且 round >= fit_eligible_from_round 的 dev 事件样本；被门控的批次不可能进入该候选拟合（候选在门控批到达前已冻结）。",
+    "per_class_cap": 400,
+    "cap_ordering": "sha256(salt + '|' + sample_id) 十六进制升序；同一类别内取前 cap 条",
+    "salt": "zxe-mlp-e0e2-classcap-2026-11-12",
+    "sample_id_format": "<unit_id>#row<五位行号>",
+    "record": "逐候选记录 fit_event_ids、每事件每类实际使用样本数、总样本数、样本集合 sha256",
+    "class6_note": "batch3/4/5 缺 class6：这些事件对 class6 贡献 0 条；不得按0/1补齐。"
+  },
+  "trigger_rule": {
+    "rule_id": "gas-mlp-e0e2-trigger-r1",
+    "mode": "rule_based_no_qwen",
+    "evaluated_on": "E2 现役冠军在本批的封存预测评分（每批评分完成后立即评估；D1 评估时两臂同为冻结官方制品）",
+    "any_of": [
+      {
+        "id": "class4_recall_low",
+        "condition": "support(class4) >= 20 AND recall(class4) <= 0.50",
+        "definition": "class4=Acetaldehyde；recall 为该批真值 class4 中被正确判为 class4 的比例"
+      },
+      {
+        "id": "macro_f1_low",
+        "condition": "eval/current/macro_f1 <= 0.62",
+        "definition": "gas-fixed6-r2 固定六类 macro-F1"
+      },
+      {
+        "id": "class1_precision_low",
+        "condition": "precision(class1) <= 0.60",
+        "definition": "class1=Ethanol；precision=CM[1][1]/sum_i CM[i][1]，分母为0时按0.0计(零预测)"
+      }
+    ],
+    "limits": {
+      "max_candidates_per_event": 1,
+      "max_total_candidates": 3,
+      "require_next_scoring_event": true,
+      "pending_candidate_blocks_new_training": true,
+      "candidate_cannot_be_gated_on_own_fit_event": true
+    },
+    "decision_codes": [
+      "TRIGGERED",
+      "NO_TRIGGER",
+      "BUDGET_EXHAUSTED",
+      "CANDIDATE_PENDING",
+      "NO_FUTURE_SCORING_EVENT"
+    ],
+    "record": "每次事件都记录触发码、命中条件列表与各条件输入值；未触发也记录原因。"
+  },
+  "gate_rule": {
+    "rule_id": "gas-mlp-e0e2-gate-r1",
+    "mode": "forward_shadow_same_batch",
+    "gate_batch": "候选冻结后下一个到达的 dev 事件（D_k+1）",
+    "sealing_order": "门控批上：E0、E2 现役、待评候选的预测全部先封存（记录模型 sha）→ SealRegistry 核验通过 → 才释放该批标签评分",
+    "parent_reference": "同一门控批上 E2 现役冠军的封存预测评分（不是 E0）",
+    "support_conditions": {
+      "min_samples": 100,
+      "min_class4_support": 20,
+      "min_class1_support": 20
+    },
+    "delta_conditions": {
+      "delta_macro_f1_min": 0.02,
+      "delta_recall_class4_min": 0.05,
+      "precision_class4_min": 0.25,
+      "delta_recall_class1_min": -0.1
+    },
+    "definition": "PASS 当且仅当全部 support 条件与全部 delta 条件同时满足；否则 REJECT。不设 DEFER（支持不足判 REJECT 并记原因，保守且不宣称过门）。",
+    "precision_definition": "precision(c)=CM[c][c]/sum_i CM[i][c]；分母为0时记 0.0（zero_division=0），并在证据中记录分母。",
+    "failed_condition_recording": "记录每个条件的实际值与是否满足；code=首个不满足条件 id（按 support_conditions 后 delta_conditions 的顺序），all_failed_conditions 全列。"
+  },
+  "promotion_rule": {
+    "rule_id": "gas-mlp-e0e2-promotion-r1",
+    "condition": "gate decision == PASS AND 门控批之后存在下一到达 dev 事件 AND promotions_used < max_promotions",
+    "effective_from": "仅从门控批之后的下一到达批次（D_k+2）生效；门控批自身仍使用晋升前现役的封存预测",
+    "max_promotions": 2,
+    "no_promotion_on_last_batch": "最后事件（D6）上的 PASS 不晋升，记录 coverage_warning（无后续评分事件可观察），与门控结论分开。",
+    "champion_identity": "晋升后 E2 冠军 sha256 必须等于候选制品 sha256；新候选若继续训练须以该冠军为 parent。"
+  },
+  "rollback_rule": {
+    "rule_id": "gas-mlp-e0e2-rollback-r1",
+    "trigger": "晋升后的紧接已评分事件（即晋升目标事件）上：macro_f1(E2 现役) < macro_f1(E0 冻结) - 0.02",
+    "drop_threshold": 0.02,
+    "action": "回滚到该次晋升前的上一 stable champion（按字节恢复 checkpoint 并重新加载），从下一到达批次起生效",
+    "max_rollbacks": 1,
+    "same_event_precedence": "同一事件上若同时满足回退条件与待评候选 PASS 晋升条件：回退优先执行；该 PASS 候选不晋升并记 PROMOTION_BLOCKED_BY_ROLLBACK，之后在同一事件重新评估触发（以回退后的冠军为一切后续训练的 parent）。",
+    "record": "记录触发事件、E0/E2 分数、回滚前后 sha256、回退生效批次。"
+  },
+  "budget": {
+    "max_candidates_per_event": 1,
+    "max_total_candidates": 3,
+    "max_promotions": 2,
+    "max_rollbacks": 1,
+    "train_backend": "本地 CPU 单进程；无 GPU；无云端",
+    "note": "预算在运行前冻结，不按本轮成绩调整。"
+  },
+  "metric_policy": {
+    "metric_policy_id": "gas-fixed6-r2",
+    "labels": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "average": "macro",
+    "zero_division": 0,
+    "primary_key": "eval/current/macro_f1",
+    "auxiliary_key": "eval/auxiliary/macro_f1_present_classes",
+    "class_names": {
+      "1": "Ethanol",
+      "2": "Ethylene",
+      "3": "Ammonia",
+      "4": "Acetaldehyde",
+      "5": "Acetone",
+      "6": "Toluene"
+    },
+    "missing_class_rule": "support=0 的类：逐类 Recall 记不可判（null+reason）；主指标仍按固定六类与 zero_division=0 计算并附 incomplete_classes；辅助指标只用出现类别且独立命名。",
+    "key_classes": {
+      "class1": {
+        "label": 1,
+        "role": "precision/recall 保护对象",
+        "confusion_target_from_class4": "CM[4][1] = class4 真值被判 class1 的条数"
+      },
+      "class4": {
+        "label": 4,
+        "role": "召回修复对象",
+        "confusion_target_from_class1": "CM[1][4] = class1 真值被判 class4 的条数"
+      }
+    },
+    "not_official_rule": true
+  },
+  "aggregation_policy": {
+    "per_batch_report": [
+      "eval/current/macro_f1",
+      "eval/current/accuracy",
+      "eval/auxiliary/macro_f1_present_classes",
+      "incomplete_classes",
+      "class1/class4 support/recall/precision",
+      "CM[4][1]（class4→class1 错分数）",
+      "CM[1][4]（class1→class4 错分数）",
+      "E2 现役模型 sha256 及是否等于 E0 sha256",
+      "E2-E0 的 macro_f1 差值",
+      "触发码与命中条件",
+      "候选训练数据范围与逐事件逐类样本数（若本批后训练）",
+      "门控结论（若本批是某候选的门控批）",
+      "晋升/回退时点（若本批发生）"
+    ],
+    "primary_summary": "六个 dev 事件逐批主指标的等权均值（E0 与 E2 现役各自计算）",
+    "worst_batch": "逐批主指标最小值及其事件",
+    "paired_delta": "逐批 E2-E0 差值；均值差 = 六批等权平均",
+    "final_champion": "运行结束时的 E2 现役冠军（含被回退后的 stable champion）统计其逐批封存评分汇总",
+    "counterfactual_policy": "标签释放后的事后重算仅作解释，不得替换封存预测得分；报告必须区分 sealed vs counterfactual。",
+    "old_domain_audit": "对 340 行 old_domain_audit 只做 E0 与最终 E2 冠军的审计评分（macro_f1/accuracy），标 audit_only，不参与训练/门控/晋升。"
+  },
+  "evidence_requirements": {
+    "run_dir": "outputs/experiments/d1-mlp-e0e2/<run-id>/",
+    "must_include": [
+      "result.json",
+      "per_batch.json 与 per_batch_table.md（含 E2 实际封存模型 sha、晋升时点、门控影子分、晋升后实际分）",
+      "seals/、candidates/（候选官方格式 npz + 全层训练证据）、ledgers/events.jsonl、ledgers/ledger.sqlite、ledgers/export/、checks.json",
+      "config_snapshot.json 与原文拷贝、code_identity.json、environment.json",
+      "evidence/negative_tests.json、evidence/gate_evaluations.json、evidence/training_records.json、evidence/post_promotion.json、evidence/old_domain_audit.json、evidence/plan_equivalence.json",
+      "preregistration_sha256_before/after 与 cycle r1 未被修改的证据"
+    ],
+    "checks_required": [
+      "预注册 sha256 运行前后不变",
+      "E0/E2 初始制品摘要一致且等于冻结值",
+      "batch9/10 原始文件打开次数为 0（FileAccessRecorder 运行时记录）",
+      "每个事件：预测封存 trace 序号早于标签释放 trace 序号；封存前标签请求被拒",
+      "当前批标签不进入该批预测（FeatureView 无标签、预测器只接收特征）",
+      "候选的 fit_event_ids 不含其门控批；门控批到达前候选已冻结",
+      "候选仅 w2/b2 变化，w1/b1/mean/scale 逐元素相等",
+      "候选 checkpoint 由官方 Model.load 与官方 worker 加载通过",
+      "晋升只从下一到达批次生效（下一批封存模型 sha == 新冠军 sha）",
+      "回退（若发生）记录前后 sha 与生效批次；预算不超限",
+      "候选为全层续训：w1/b1/w2/b2 均变化，mean/scale 逐元素等于 parent（不是仅分类头）",
+      "r1 计划 sha256 / r1 正式运行 result.json / r1 index.json 在 r2 运行前后未被修改",
+      "strategy_selection_provenance 与 DEV_REPLAY 证据等级声明已登记",
+      "门控影子分（门控批）与晋升后实际分（生效后批次）分开记录"
+    ]
+  },
+  "reproduce_hint": "$env:ZHIXUN_DATA_ROOT='<数据集目录>'; $env:PYTHONUTF8='1'; cd D:/zhixun-engine; ./.venv/Scripts/python.exe ./scripts/run_gas_mlp_e0e2_full.py --plan configs/data_splits/gas_e0e2_mlp_full.json --worker-python ./.venv-d01/Scripts/python.exe --operator lead --swanlab-mode none",
+  "provenance": {
+    "created_at": "2026-11-11T20:16:18Z",
+    "author": "gas-harness",
+    "basis": "T1 cycle r1 冻结计划 sha256:f2c62a4c62aee6ada54a0c5e36fbb4b136906c829650707ddbf72d689dc59ac9；T6 DEV_CONTROL 离线对照 run gas-strategy-20261111T201002Z-2f0eb680；configs/data_protocol.json r3；configs/m0/manifest.v1.json；outputs/experiments/d0-4/freeze-manifest-20261111T172403Z.json；configs/data_splits/gas.json。",
+    "written_before": "本文件写入之前，cycle r2 未打开任何 batch4–8 原始文件；r1/T6 在历次开发运行中对 batch4–8 的历史读取不属于本 cycle，且因此 r2 的 batch4–8 被登记为 DEV_REPLAY。",
+    "corrections_before_first_batch4_8_content_read": [],
+    "change_control": "本文件冻结后不得修改；如需修改必须提升 plan_version 并作为新预注册周期重新运行。不得为了让门控 PASS 而调整任何阈值。"
+  },
+  "evidence_scope": "DEV_REPLAY_OBSERVED_BATCHES",
+  "cycle": "r5",
+  "independent_evidence": false,
+  "independent_evidence_statement": "r5 的 batch3–8 已被 r1/r2/r4 及本轮离线因果轨迹观察，属于 DEV_REPLAY，不是独立证据，不能作为外推/泛化成绩；独立评价只能来自 locked_final (batch9/10) 或官方 B 流，本轮按授权仍不解锁 batch9/10。r5 结论与 r4 结论必须分列引用，不得合并成一个数字。",
+  "supersedes": {
+    "plan_id": "GAS-MLP-E0E2",
+    "plan_version": "zxe-plan/2026-11-12-r1",
+    "path": "configs/data_splits/gas_e0e2_mlp.json",
+    "sha256": "sha256:f2c62a4c62aee6ada54a0c5e36fbb4b136906c829650707ddbf72d689dc59ac9",
+    "note": "r2 只改变候选更新范围（head-only → 全层续训）；其余冻结内容与 r1 逐字一致。"
+  },
+  "strategy_selection_provenance": {
+    "selected_strategy": "full_layer_continuation",
+    "selection_source": "T6 DEV_CONTROL offline paired comparison",
+    "selection_run_id": "gas-strategy-20261111T201002Z-2f0eb680",
+    "selection_run_path": "outputs/experiments/d2-gas-strategy/gas-strategy-20261111T201002Z-2f0eb680",
+    "selection_docs": "docs/gas-strategy-comparison.md",
+    "selection_evidence": "T6 在 T1 的三个候选训练时点（D1/D2/D3 评分后）用与 r1 完全一致的 fit 样本/更新步数对照 head-only、全层续训、加权头、lr=0.001；全层续训在 D1、D2 门控批按 r1 预注册门控规则PASS（Δmacro_f1 +0.1408/+0.2776、Δrecall_class4 +0.6333/+1.0000、precision_class4 1.0000/0.8364、Δrecall_class1 +0.0312/0.0000），其余策略 0 PASS。该选择因此建立在已被观察批次（batch4–8）的离线开发对照之上，r2 对这些批次只能是 DEV_REPLAY，不是独立证据。",
+    "selection_limitation": "T6 的离线对照与 r2 均使用已观察批次；D3 型 class4 误报（batch6 Toluene 大量被判 class4、precision_class4=0.0599）已记录为下一周期建议，r2 不额外改变体/阈值，保持单一因素变化。",
+    "not_independent": true
+  },
+  "cycle_r1_linkage": {
+    "r1_plan_path": "configs/data_splits/gas_e0e2_mlp.json",
+    "r1_plan_sha256": "sha256:f2c62a4c62aee6ada54a0c5e36fbb4b136906c829650707ddbf72d689dc59ac9",
+    "r1_official_run_id": "gas-mlp-e0e2-20261111T200003Z-95c2f762",
+    "r1_official_run_path": "outputs/experiments/d1-mlp-e0e2/gas-mlp-e0e2-20261111T200003Z-95c2f762",
+    "r1_official_run_result_sha256_at_r2_prereg": "sha256:c2018512232ee45c972f4f08ceed53190ef538ee45f3a942096eb5ffbb2d9d42",
+    "note": "r2 不修改 r1 的计划/代码/运行目录/index.json；r2 结果与 r1 分列。"
+  },
+  "r5_changes": {
+    "single_main_change_initial": "initial_artifact 重训（G4，新 M0 臂）",
+    "paired_controls": [
+      "r4 官方 checkpoint 臂（0.688993，r4 正式 run + 本轮 r4 配置复跑）",
+      "r5 M0 + r4 原触发（离线因果轨迹，隔离触发语义）",
+      "r5 M0 + 机会触发 + r4 预设（离线，隔离回放预设）"
+    ],
+    "frozen_unchanged": [
+      "event_rounds",
+      "roles",
+      "holdout_rules",
+      "streams",
+      "gate_rule",
+      "promotion_rule",
+      "rollback_rule",
+      "budget",
+      "metric_policy",
+      "aggregation_policy"
+    ]
+  }
+}

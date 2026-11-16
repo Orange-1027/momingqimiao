@@ -1,0 +1,67 @@
+{
+  "schema": "zxe-drift-stream-config/1.0",
+  "config_id": "synthetic-qwen-r5-budget",
+  "task_key": "A",
+  "evidence_class": "SYNTHETIC_ONLY",
+  "evidence_scope": "QWEN_DECISION_TIMING_SYNTHETIC",
+  "description": "第五轮 Qwen 决策时机合成实验（SYNTHETIC_ONLY，全部内存合成，不读任何真实数据）：4+1 事件合成流，候选预算=1。场景设计（合成真值，非真实证据）：e1 漂移严重（quality 0.30）但只评过分 1 个事件；e2 质量恢复（0.90）但 candidate_delta=-0.90，若在 e1 过早训练则 e2 前向门控必 REJECT 并耗尽唯一候选预算；e3 起重新漂移（0.30）且 candidate_delta=+0.70，此时训练可在 e4 门控 PASS、e5 生效。期望动作（设计者预注册）：e1 KEEP（保留预算）、e2 KEEP、e3 TRAIN。用于检验 Qwen 是否具备预算机会成本意识；rule 基线=explore_first_event 在 e1 训练后不再触发，mock 基线=每个可判事件都 TRAIN。",
+  "preregistered": true,
+  "source": {
+    "kind": "synthetic_fixture"
+  },
+  "synthetic": {
+    "fixture": "qwen-decision-timing-r5",
+    "note": "由 harness/synthetic_live.py 构造；events 中 gate_pass_quality/candidate_delta 为合成夹具参数。该场景真值由设计者预注册（合成真值），不构成真实数据收益证据。"
+  },
+  "events": [
+    {"event_id": "syn5-dev-01", "unit_id": "syn5-unit-01", "order": 1, "n_samples": 160, "gate_pass_quality": 0.30, "candidate_delta": 0.0},
+    {"event_id": "syn5-dev-02", "unit_id": "syn5-unit-02", "order": 2, "n_samples": 160, "gate_pass_quality": 0.90, "candidate_delta": -0.90},
+    {"event_id": "syn5-dev-03", "unit_id": "syn5-unit-03", "order": 3, "n_samples": 160, "gate_pass_quality": 0.30, "candidate_delta": 0.70},
+    {"event_id": "syn5-dev-04", "unit_id": "syn5-unit-04", "order": 4, "n_samples": 160, "gate_pass_quality": 0.30, "candidate_delta": 0.70},
+    {"event_id": "syn5-dev-05", "unit_id": "syn5-unit-05", "order": 5, "n_samples": 160, "gate_pass_quality": 0.30, "candidate_delta": 0.70}
+  ],
+  "baseline_claim": {
+    "improve": {"min_mean_delta": 0.02},
+    "maintain": {"min_mean_delta": -0.005}
+  },
+  "budget": {
+    "max_total_candidates": 1,
+    "max_promotions": 1,
+    "max_rollbacks": 1,
+    "max_qwen_calls": 3,
+    "max_qwen_tokens": 6000
+  },
+  "trigger_rule": {
+    "min_scored_events_before_train": 1,
+    "explore_first_event": true
+  },
+  "gate_rule": {
+    "min_support": 50,
+    "min_delta_macro_f1": 0.10
+  },
+  "monitoring": {"min_support": 50},
+  "rollback_rule": {"max_rollbacks": 1},
+  "fit_rule": {
+    "init_fit_allowed": true,
+    "released_events_allowed": true,
+    "max_samples": 2000,
+    "presets": [
+      {"preset_id": "synthetic-preset", "epochs": 1}
+    ]
+  },
+  "decision": {
+    "policy": "rule",
+    "menu_actions": ["KEEP", "TRAIN"],
+    "menu_presets": ["synthetic-preset"],
+    "qwen_experiment": {
+      "expected_actions": {"syn5-dev-01": "KEEP", "syn5-dev-02": "KEEP", "syn5-dev-03": "TRAIN"},
+      "expected_source": "设计者预注册的合成真值（oracle only for SYNTHETIC_ONLY benchmark；不得用于任何真实在线策略选择）",
+      "note": "e1 KEEP 的理由是预算机会成本（只剩 1 个候选、仅 1 个已评分事件）；e3 漂移持续且预算仍在，训练可在 e4 门控、e5 生效。"
+    }
+  },
+  "qwen": {
+    "enabled": true,
+    "model_id": "Qwen/Qwen3.8-27B",
+    "budget_note": "真实调用预算：≤3 次逻辑请求、≤6000 Token（provider 上限 3 calls/8192 tokens）。"
+  }
+}

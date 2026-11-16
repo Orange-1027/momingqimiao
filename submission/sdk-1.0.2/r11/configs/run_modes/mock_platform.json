@@ -1,0 +1,25 @@
+{
+  "mode": "mock_platform",
+  "mode_name": "MOCK_PLATFORM",
+  "description": "模拟平台：真实回执语义 + 可配置延迟/重复投递；所有回执标 MOCK_PLATFORM，不接触真实平台。",
+  "supported_tasks": ["A", "B", "C"],
+  "supported_fixture_sources": ["synthetic", "adapted"],
+  "platform": {
+    "kind": "mock_platform",
+    "platform_contacted": false,
+    "receipt_delay_polls": 1,
+    "duplicate_receipt_delivery": true,
+    "reject_first_submission": false,
+    "note": "延迟 1 次轮询：首次运行停在 WAITING_RECEIPT 并保持游标；--resume 后收到回执再推进。"
+  },
+  "evidence_classes": {
+    "stream_synthetic": "SYNTHETIC_ONLY",
+    "stream_adapted": "A_SIMULATED",
+    "platform": "MOCK_PLATFORM",
+    "platform_contacted": false
+  },
+  "source_verification": {
+    "strict": false,
+    "verify_public_hashes": true
+  }
+}

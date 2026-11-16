@@ -1,0 +1,28 @@
+{
+  "mode": "formal_adapter",
+  "mode_name": "OFFICIAL_ADAPTER",
+  "description": "正式适配层：强制官方包/数据根严格身份校验（ZIP/checkpoint/public SHA、特征顺序、单位制）。本轮不接触真实平台，回执仍为本地回环并显式标记 PLATFORM_NOT_CONNECTED。",
+  "supported_tasks": ["A", "B", "C"],
+  "supported_fixture_sources": ["synthetic", "adapted"],
+  "requirements": {
+    "baseline_root_required": true,
+    "strict_source_verification": true,
+    "locked_final_never_loaded": true
+  },
+  "platform": {
+    "kind": "local_loopback",
+    "platform_contacted": false,
+    "note": "PLATFORM_NOT_CONNECTED：不得把本地回执冒充正式平台回执"
+  },
+  "evidence_classes": {
+    "stream_synthetic": "SYNTHETIC_ONLY",
+    "stream_adapted": "A_SIMULATED",
+    "platform": "LOCAL_LOOPBACK",
+    "platform_contacted": false,
+    "platform_state": "PLATFORM_NOT_CONNECTED"
+  },
+  "source_verification": {
+    "strict": true,
+    "verify_public_hashes": true
+  }
+}

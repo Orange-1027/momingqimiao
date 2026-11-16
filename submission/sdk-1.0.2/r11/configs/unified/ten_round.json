@@ -1,0 +1,29 @@
+{
+  "schema": "zxe-unified-run-config/1.0",
+  "config_id": "unified-synthetic-ten-round",
+  "task_key": "A",
+  "mode": "local_stream",
+  "description": "可配置到10轮的合成状态机：10个开发事件、两轮触发（第1与第5事件后）、一次门控PASS后生效、一次REJECT。SYNTHETIC_ONLY。",
+  "core": {"seed": 42, "operator": "lead", "gate_rule": {"min_samples": 60}},
+  "fixture": {
+    "fixture_id": "controlled-ten-round-A",
+    "source": "synthetic",
+    "adapter_kind": "controlled",
+    "n_events": 10,
+    "samples_per_event": {"A": 60},
+    "init_fit_samples": {"A": 120},
+    "fit_eligible_from_round_base": 1,
+    "trigger_rule": {"kind": "event_orders", "orders": [1, 5]},
+    "controlled": {
+      "A": {
+        "initial_policy": {"accuracy_base": 0.55},
+        "candidate_policies": [
+          {"accuracy_base": 0.30, "accuracy_gate": 0.45},
+          {"accuracy_base": 0.20}
+        ],
+        "gate_marker_orders": [2],
+        "effect_marker_orders": []
+      }
+    }
+  }
+}

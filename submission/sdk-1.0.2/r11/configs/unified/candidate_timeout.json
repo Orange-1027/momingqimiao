@@ -1,0 +1,27 @@
+{
+  "schema": "zxe-unified-run-config/1.0",
+  "config_id": "unified-synthetic-candidate-timeout",
+  "task_key": "A",
+  "mode": "local_stream",
+  "description": "候选超时降级：门控规则 min_samples 高于事件样本数→DEFER；候选在 deadline_round（轮次+2）前未PASS→TIMEOUT EXPIRED，不晋升、不发布。SYNTHETIC_ONLY。",
+  "core": {"seed": 42, "operator": "lead"},
+  "fixture": {
+    "fixture_id": "controlled-timeout-A",
+    "source": "synthetic",
+    "adapter_kind": "controlled",
+    "n_events": 5,
+    "samples_per_event": {"A": 120},
+    "init_fit_samples": {"A": 240},
+    "fit_eligible_from_round_base": 1,
+    "trigger_rule": {"kind": "event_orders", "orders": [1]},
+    "gate_rule": {"min_samples": 10000},
+    "controlled": {
+      "A": {
+        "initial_policy": {"accuracy_base": 0.55},
+        "candidate_policies": [{"accuracy_base": 0.75}],
+        "gate_marker_orders": [],
+        "effect_marker_orders": []
+      }
+    }
+  }
+}

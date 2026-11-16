@@ -1,0 +1,637 @@
+{
+  "schema_version": "1.0",
+  "protocol_version": "zxe-data-protocol/2026-11-11-r3",
+  "title": "智训引擎——数据用途、标签释放、角色转换与禁止泄漏规则",
+  "status": "frozen_for_development",
+  "created_at": "2026-11-11",
+  "author": "data-protocol-engineer",
+  "purpose_note": "本文件是系统运行时读取的数据协议；人工阅读副本见比赛资料目录《数据使用与切分协议.md》。运行不依赖外部人工报告。",
+  "task_bindings": {
+    "gas": {
+      "split_config": "configs/data_splits/gas.json",
+      "unit_kind": "batch",
+      "evaluation_unit": "batch",
+      "macro_class_set": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ]
+    },
+    "bearing": {
+      "split_config": "configs/data_splits/bearing.json",
+      "unit_kind": "bearing",
+      "evaluation_unit": "bearing_trajectory_file",
+      "label_status": "pending_official"
+    },
+    "rul": {
+      "split_config": "configs/data_splits/rul.json",
+      "unit_kind": "engine",
+      "evaluation_unit": "engine_cycle_window",
+      "label_status": "partially_available"
+    }
+  },
+  "roles": {
+    "init_fit": {
+      "definition": "首批到达前的初始化拟合数据；仅限获准公开的初始数据",
+      "label_access": "available_before_deploy",
+      "fit_eligible": true,
+      "replay_eligible": true,
+      "can_be_used_for_strategy_tuning": true,
+      "must_be_disjoint_from": [
+        "init_valid",
+        "dev_stream",
+        "candidate_gate",
+        "locked_final",
+        "old_domain_audit"
+      ],
+      "notes": "初始化模型必须在首批预测前完成训练、收敛检查、制品保存与加载验证；不得用首批B包标签事后补训再冒称原预测。"
+    },
+    "init_valid": {
+      "definition": "初始化拟合的独立验证数据（首批前）",
+      "label_access": "available_before_deploy",
+      "fit_eligible": false,
+      "replay_eligible": false,
+      "can_be_used_for_strategy_tuning": true,
+      "must_be_disjoint_from": [
+        "init_fit",
+        "dev_stream",
+        "candidate_gate",
+        "locked_final",
+        "old_domain_audit"
+      ],
+      "notes": "只用于初始模型验证与必要模型选择；不得进入任何后续FIT/REPLAY；对它的反复使用计入初始化选择成本，不当作泛化证据。"
+    },
+    "dev_stream": {
+      "definition": "开发期模拟流：逐事件预测→封存→标签开放→评分→诊断→（按规则）后续轮次可进入FIT/REPLAY",
+      "label_access": "after_seal_ack",
+      "fit_eligible": "delayed",
+      "fit_eligible_condition": "该事件已评分 AND round >= event.fit_eligible_from_round",
+      "replay_eligible": "delayed_same_condition",
+      "can_be_used_for_strategy_tuning": true,
+      "must_be_disjoint_from": [
+        "init_fit",
+        "init_valid",
+        "candidate_gate",
+        "locked_final",
+        "old_domain_audit"
+      ],
+      "notes": "开发流允许开发者/策略在其上迭代，用于E0–E3对照；但同一事件的标签不得用于该事件本身的预测或该事件诊断之前的拟合。"
+    },
+    "candidate_gate": {
+      "definition": "候选独立门控数据：候选冻结后用于比较Champion与Challenger并给出STAGE/REJECT/DEFER",
+      "label_access": "after_candidate_freeze",
+      "fit_eligible": false,
+      "replay_eligible": false,
+      "can_be_used_for_strategy_tuning": false,
+      "must_be_disjoint_from": [
+        "init_fit",
+        "init_valid",
+        "dev_stream",
+        "locked_final",
+        "old_domain_audit"
+      ],
+      "notes": "本次候选的FIT/REPLAY不得包含本次独立验证数据；门控数据反复使用有选择偏差，必须记录每块使用次数与候选数，超过预注册上限时判DEFER或等待后续批前向检验。"
+    },
+    "locked_final": {
+      "definition": "锁定终测数据：只做最终评价，不供开发反复改策略",
+      "label_access": "after_final_scoring_only",
+      "fit_eligible": false,
+      "replay_eligible": false,
+      "can_be_used_for_strategy_tuning": false,
+      "must_be_disjoint_from": [
+        "init_fit",
+        "init_valid",
+        "dev_stream",
+        "candidate_gate",
+        "old_domain_audit"
+      ],
+      "notes": "终测成绩生成后，不得回头调整切分、特征、阈值、模型选择或Prompt；需要变更必须提升协议版本并声明为新的评价周期。"
+    },
+    "old_domain_audit": {
+      "definition": "旧域审计数据：度量更新后的旧域保持/遗忘，永不训练",
+      "label_access": "audit_only",
+      "fit_eligible": false,
+      "replay_eligible": false,
+      "can_be_used_for_strategy_tuning": false,
+      "must_be_disjoint_from": [
+        "init_fit",
+        "init_valid",
+        "dev_stream",
+        "candidate_gate",
+        "locked_final"
+      ],
+      "notes": "不进入训练、回放、诊断建议、阈值标定或Qwen决策检索；若正式环境没有获准旧域评估集，遗忘记不可测，不得向未来或外部索取标签来补算。"
+    }
+  },
+  "label_release": {
+    "default_order": [
+      "receive_batch",
+      "predict_and_seal",
+      "submit_if_required",
+      "label_release_open",
+      "score_against_seal",
+      "diagnose"
+    ],
+    "rules": [
+      "任何批次/事件的预测必须先封存（含模型身份、特征版本、样本集合与hash），之后才允许读取该批标签。",
+      "即使特征与标签同时到达，预测器与预测前预处理也不得使用该批标签。",
+      "同一事件的已封存预测不得被后续更新的模型替换，也不得用新预测重算该事件成绩。",
+      "标签只可用于本事件评分与诊断，以及满足fit_eligible_condition的后续轮次拟合。",
+      "锁定终测标签只在最终评分阶段读取，读取后不得回流到训练、回放、诊断或策略选择。",
+      "轮次语义统一为 round >= fit_eligible_from_round（见 round_semantics）；不得一边写>=一边按>执行。"
+    ],
+    "round_rule": "第k轮候选FIT/REPLAY只能使用：init_fit数据 + 所有已评分且满足 round >= fit_eligible_from_round（等价写法 fit_eligible_from_round <= k）的dev事件样本（去重后）。事件k的标签在round=k时已评分可用，但绝不可用于事件k自身预测。",
+    "label_unknown_handling": "标签未开放或官方定义未确认时，保持现役、只做无监督/结构诊断，不伪造标签、不按0或1补齐缺类指标。"
+  },
+  "role_transitions": {
+    "common": [
+      {
+        "id": "unseen->sealed",
+        "from": "unseen",
+        "to": "sealed",
+        "condition": "预测集合与模型/特征身份已落盘",
+        "effects": [
+          "prediction_frozen",
+          "no_retro_edit"
+        ]
+      },
+      {
+        "id": "sealed->scored",
+        "from": "sealed",
+        "to": "scored",
+        "condition": "标签按授权开放且指标绑定同一封存集合",
+        "effects": [
+          "metric_recorded"
+        ]
+      },
+      {
+        "id": "scored->fit_eligible",
+        "from": "scored",
+        "to": "fit_eligible",
+        "condition": "round >= event.fit_eligible_from_round AND 用途授权有效",
+        "effects": [
+          "may_join_fit_and_replay"
+        ]
+      },
+      {
+        "id": "gate->used",
+        "from": "candidate_gate.frozen",
+        "to": "candidate_gate.used",
+        "condition": "候选冻结且门控块使用次数未越上限",
+        "effects": [
+          "gate_evidence_recorded"
+        ]
+      },
+      {
+        "id": "final->report",
+        "from": "locked_final.unseen",
+        "to": "locked_final.scored",
+        "condition": "终测评分阶段",
+        "effects": [
+          "report_only"
+        ]
+      }
+    ],
+    "notes": "角色转换是系统状态机的一部分；静态切分互斥只约束FIT/REPLAY与门控/终测/旧域之间，不禁止dev_stream样本在评分后合法进入后续训练（在线学习）。轮次边界统一按 round >= fit_eligible_from_round。"
+  },
+  "legal_overlaps": [
+    {
+      "overlap": "dev_stream样本 -> 后续轮次FIT/REPLAY",
+      "condition": "已评分且 round >= fit_eligible_from_round，见label_release.round_rule",
+      "rationale": "合法的先测后训在线学习，不属于数据泄漏。"
+    },
+    {
+      "overlap": "init_fit数据 -> 任意后续轮次REPLAY",
+      "condition": "仅作历史回放且按类别/工况/设备分层、限容量",
+      "rationale": "初始化域旧数据回放用于抗遗忘。"
+    },
+    {
+      "overlap": "候选模型在后续dev事件的影子预测",
+      "condition": "候选已冻结、预测先封存、标签后开放",
+      "rationale": "Champion–Challenger前向比较，不污染正式成绩。"
+    }
+  ],
+  "forbidden": [
+    {
+      "id": "F01",
+      "rule": "locked_final数据进入任何训练、回放、诊断建议、阈值标定或策略选择"
+    },
+    {
+      "id": "F02",
+      "rule": "old_domain_audit数据进入任何训练、回放、诊断建议或策略选择"
+    },
+    {
+      "id": "F03",
+      "rule": "candidate_gate数据进入本次或任何后续FIT/REPLAY"
+    },
+    {
+      "id": "F04",
+      "rule": "用未来批次标签或未来周期数据拟合预处理、特征筛选、频带、标准化参数或标签阈值"
+    },
+    {
+      "id": "F05",
+      "rule": "用已封存预测之外的新模型预测替换某事件原有成绩"
+    },
+    {
+      "id": "F06",
+      "rule": "把同设备前向验证或同设备滑窗相关性当作独立设备泛化证据"
+    },
+    {
+      "id": "F07",
+      "rule": "窗口跨发动机/轴承拼接，或RUL窗口使用未来周期"
+    },
+    {
+      "id": "F08",
+      "rule": "用官方test截断末尾cycle反推失效终点或构造RUL标签"
+    },
+    {
+      "id": "F09",
+      "rule": "缺类时按0/1补齐Recall或Macro-F1以宣称通过门控"
+    },
+    {
+      "id": "F10",
+      "rule": "门控数据标签进入Qwen摘要用于自由决策检索以外的用途（摘要字段须白名单化）"
+    },
+    {
+      "id": "F11",
+      "rule": "把公开数据集名称直接当作官方A包/B包身份或官方字段定义"
+    },
+    {
+      "id": "F12",
+      "rule": "用公开C-MAPSS评分公式冒充赛事官方评分规则"
+    },
+    {
+      "id": "F13",
+      "rule": "在无合法初始来源时，先用首批B包标签训练再补写首批预测"
+    },
+    {
+      "id": "F14",
+      "rule": "终测成绩出来后回改切分、特征、阈值或协议版本以改善报告"
+    }
+  ],
+  "initialization_branches": {
+    "default": "I01_pending",
+    "branches": {
+      "I00_blocked": {
+        "condition": "无任何合法初始模型来源",
+        "data_access": "无",
+        "behavior": "首批前阻塞；不得用首批标签拟合；记录阻塞证据并等待官方答复",
+        "status": "forbidden_fallback",
+        "run_modes": [
+          "OFFICIAL_EVAL"
+        ]
+      },
+      "I01_env_approved_A_data": {
+        "condition": "官方书面允许评测环境只读目录提供获准公开训练数据",
+        "data_use": "在取首批前用init_fit训练、init_valid验证，产出完整流水线与制品hash",
+        "required_evidence": [
+          "许可答复原文与版本",
+          "真实只读路径与数据hash",
+          "三任务训练/加载命令与冷启动资源测量",
+          "首批预测及标签隔离轨迹"
+        ],
+        "status": "pending_official",
+        "run_modes": [
+          "OFFICIAL_EVAL"
+        ]
+      },
+      "I02_official_initial_model": {
+        "condition": "官方提供初始模型/制品",
+        "data_use": "init_fit/init_valid用于复核、校准与门控基线，不重复训练同一来源模型以掩盖加载问题",
+        "required_evidence": [
+          "官方模型来源与许可",
+          "加载验证与字段兼容性",
+          "首任Champion证据"
+        ],
+        "status": "pending_official",
+        "run_modes": [
+          "OFFICIAL_EVAL"
+        ]
+      },
+      "I03_packaged_A_weights": {
+        "condition": "官方明确允许A包训练制品随镜像提交且镜像体积合规",
+        "data_use": "init_fit/init_valid只用于制品来源说明与独立复核",
+        "required_evidence": [
+          "官方许可原文",
+          "制品与镜像体积实测",
+          "加载与回滚证据"
+        ],
+        "status": "pending_official",
+        "run_modes": [
+          "OFFICIAL_EVAL"
+        ]
+      }
+    },
+    "note": "I01/I02/I03均为待核实分支；OFFICIAL_EVAL未获许可前不得把A包工业权重装包、也不得把环境提供A数据当作既有事实；DEV_LOCAL_PUBLIC 仍可正常训练本地公开数据基线。",
+    "applies_to_run_modes": {
+      "DEV_LOCAL_PUBLIC": "init_fit/init_valid 可直接用于本地公开数据训练与验证，I01–I03 许可只约束 OFFICIAL_EVAL",
+      "OFFICIAL_EVAL": "必须关闭 I01/I02/I03 之一；未获书面许可按 I00 首批前阻塞"
+    }
+  },
+  "evaluation": {
+    "common": {
+      "seal_before_score": true,
+      "same_initial_artifact_across_arms": [
+        "E0",
+        "E1",
+        "E2",
+        "E3-A"
+      ],
+      "same_stream_order_and_label_rights": true,
+      "same_gate_and_budget": true,
+      "report_scope": "所有指标必须标注A包模拟/公开参考预研/真实B包正式评测",
+      "metric_policy_note": "每次运行在config快照中保存 metric_policy_id 与 policy JSON 的规范哈希（metric_policy_hash）；同名指标键不得在不同实验改变labels/average/zero_division含义。"
+    },
+    "gas": {
+      "primary_metric": "eval/current/macro_f1",
+      "metric_policy": {
+        "metric_policy_id": "gas-fixed6-r2",
+        "labels": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6"
+        ],
+        "average": "macro",
+        "zero_division": 0,
+        "class_mapping_fixed": true,
+        "frozen_before_runs": true,
+        "auxiliary_metric": "eval/auxiliary/macro_f1_present_classes",
+        "missing_class_rule": "support=0的类：逐类Recall记不可判（null+reason）；主指标仍按固定6类与zero_division=0计算，并在结果中附 incomplete_classes”；辅助指标只用出现类别且独立命名；两者不得同名或混用分母。",
+        "not_official_rule": true
+      },
+      "secondary": [
+        "eval/current/accuracy",
+        "eval/current/balanced_accuracy",
+        "class/<class_id>/recall",
+        "class/<class_id>/support",
+        "worst_batch_macro_f1"
+      ],
+      "class_set_policy": "主指标固定六类标签（SwanLab规范要求类别集合/缺类/zero_division预注册，不能按每批观测自动改变）",
+      "gate_rule": "关键类不可判或支持不足时判DEFER/KEEP，不放行"
+    },
+    "bearing": {
+      "primary_metric": "官方目标确认前：无监督健康指标与结构一致性；确认后按官方指标（待Q01/Q07）",
+      "secondary": [
+        "per_bearing_error",
+        "worst_bearing",
+        "rare_stage_support"
+      ],
+      "gate_rule": "独立设备数与文件支持不足时DEFER；不得用同轴承前向冒充独立门控"
+    },
+    "rul": {
+      "primary_metric": "eval/current/rmse",
+      "metric_policy": {
+        "error_direction": "e = 封存预测 - 真实值",
+        "keys": [
+          "eval/current/rmse",
+          "eval/current/mae",
+          "eval/current/overestimate_rate",
+          "eval/current/overestimate_p95"
+        ],
+        "overestimate_definition": "e>0 表示预测寿命高于真实（晚预测，主风险方向）；overestimate_rate=#(e>0)/N；overestimate_p95=所有有效样本 max(e,0) 的95分位；不得与仅高估样本的条件95分位混用。",
+        "underestimate_definition": "e<0 表示预测低于真实（提前维修/浪费风险）；需要时单独报告并显式命名（如 underestimate_rate），不得与 overestimate 换名混用。",
+        "final_scoring_unit": "test_engine_end_cycle",
+        "final_label_count": 707,
+        "final_rows_not_denominator": "104897 为 test 轨迹总行数，不是707个末周期标签的评分分母；若构造逐周期回溯评价，必须另写标签构造与反馈可用时点，不得冒充逐周期实时开放反馈。",
+        "frozen_before_runs": true,
+        "not_official_rule": true
+      },
+      "secondary": [
+        "eval/current/mae",
+        "eval/current/overestimate_rate",
+        "eval/current/overestimate_p95",
+        "per_engine_error",
+        "worst_condition_group"
+      ],
+      "reference_metric": "官方评分脚本待Q07；不得移植公开C-MAPSS公式作为规则",
+      "gate_rule": "按独立发动机数计支持；相关滑窗不充当独立样本；样本不足DEFER"
+    },
+    "system_metrics": [
+      "average_batch_gain",
+      "worst_batch",
+      "old_domain_retention",
+      "detection_delay",
+      "invalid_update_rate",
+      "candidate_accept_rate",
+      "cpu_time",
+      "peak_memory",
+      "token_usage"
+    ],
+    "metric_unavailable_policy": "无有效分母或标签未开放时，指标记不可测，不得按乐观值填表。"
+  },
+  "data_audit_binding": {
+    "audit_dir": "outputs/data_audit",
+    "required_files": [
+      "dataset_audit.json",
+      "file_inventory.json",
+      "manifest.json",
+      "audit.digest.json",
+      "validation_report.json",
+      "validation.digest.json"
+    ],
+    "hash_policy": {
+      "content_hash": "sha256 of file bytes",
+      "identity": "sha256:hex",
+      "metadata_fingerprint": "metadata_only：由(rel_path,size,mtime_ns)计算，只能用于发现变动，不得冒充内容hash",
+      "rerun_consistency": "audit.digest.json 与 validation.digest.json 排除时间戳，重跑必须字节一致"
+    }
+  },
+  "unresolved": [
+    {
+      "id": "Q01",
+      "item": "官方A包身份已确认（r3，队长2026-11-11）；SDK字段映射、预处理、批次下发格式与标签解释仍待核实",
+      "affects": [
+        "字段映射与标签语义"
+      ],
+      "handling": "数据来源按A包登记；字段/标签解释按SDK核实后单列版本，不把公开格式当官方契约"
+    },
+    {
+      "id": "Q02",
+      "item": "官方取批/提交/生效时序与幂等契约",
+      "affects": [
+        "流事件定义与预测封存时点"
+      ],
+      "handling": "本协议只固定“先预测封存、后标签开放”；SDK阶段映射待确认"
+    },
+    {
+      "id": "Q03",
+      "item": "已开放标签用于后续训练的范围与保留期限",
+      "affects": [
+        "dev_stream角色转换与REPLAY"
+      ],
+      "handling": "默认仅用于后续轮次FIT/REPLAY，范围以官方许可为准"
+    },
+    {
+      "id": "Q04",
+      "item": "正式评测初始化来源与工业权重装包许可",
+      "affects": [
+        "initialization_branches与首批前阻塞"
+      ],
+      "handling": "OFFICIAL_EVAL的I00-I03全部登记待批；DEV_LOCAL_PUBLIC不受阻塞"
+    },
+    {
+      "id": "Q07",
+      "item": "官方评分脚本/指标/静态基线",
+      "affects": [
+        "评价与门控阈值"
+      ],
+      "handling": "自定指标先报告；官方脚本到位后以其为准；不冒充官方分"
+    },
+    {
+      "id": "DP-01",
+      "item": "官方B包批次粒度与同域偏差程度未知",
+      "affects": [
+        "模拟流事件数与切分可迁移性"
+      ],
+      "handling": "A包模拟实验标A_SIMULATED；不把A包模拟成绩当B包成绩"
+    }
+  ],
+  "change_control": {
+    "freeze_point": "首批评测前冻结本文件与三个split配置",
+    "change_rule": "任何unit分配、holdout、流顺序、窗口参数或禁止规则变更，须提升protocol_version、重跑scripts/audit_data_and_validate_splits.py validate并保存新报告",
+    "version_history": [
+      {
+        "version": "zxe-data-protocol/2026-11-11",
+        "date": "2026-11-11",
+        "summary": "首版：六角色用途、标签释放、角色转换、禁止泄漏、初始化分支与评价规则"
+      },
+      {
+        "version": "zxe-data-protocol/2026-11-11-r2",
+        "date": "2026-11-11",
+        "summary": "响应复核意见：运行模式分离、门控到达时序绑定、终测模式分离、轮次语义统一、气体指标政策、RUL风险方向与终测单位。数据角色未变。"
+      },
+      {
+        "version": "zxe-data-protocol/2026-11-11-r3",
+        "date": "2026-11-11",
+        "summary": "根据队长直接确认，将当前三套数据来源登记为组委会A包，模拟结果标A_SIMULATED；不修改切分、轮次、权限或数据内容。"
+      },
+      {
+        "version": "zxe-data-protocol/2026-11-11-r3",
+        "date": "2026-11-11",
+        "summary": "登记A包来源r3（本地实验标A_SIMULATED，不再笼统列身份待确认）；修正dev_stream.fit_eligible_condition残留round >写法为>=；数据角色与审计哈希不变。"
+      }
+    ]
+  },
+  "revision": {
+    "version": "zxe-data-protocol/2026-11-11-r3",
+    "date": "2026-11-11",
+    "supersedes": "zxe-data-protocol/2026-11-11-r2",
+    "trigger": "队长2026-11-11确认A包来源 + 复核遗留轮次语义字段修正",
+    "summary": "①登记来源r3：本地三套数据确认为组委会发放的A包，本地实验统一标A_SIMULATED，不再笼统列为待确认（SDK映射/标签解释/评分脚本/初始化与装包许可仍分别核实）；②修正 roles.dev_stream.fit_eligible_condition 残留的 round > 写法，统一为 round >= fit_eligible_from_round；③数据角色分配、审计清单与哈希不变。"
+  },
+  "run_modes": {
+    "DEV_LOCAL_PUBLIC": {
+      "definition": "本地A包（组委会发放）副本上的开发与模拟实验",
+      "data_scope": "configs/data_splits 全部角色；A包原始数据只读；A包身份已确认为r3",
+      "initialization": "可直接用 init_fit 训练、init_valid 独立验证，不要求官方书面许可",
+      "blocked_when_initialization_unresolved": false,
+      "result_label": "A_SIMULATED（当前三套组委会A包）；PUBLIC_REFERENCE仅用于另行引入的公开参考数据",
+      "notes": "A包身份已由队长确认（r3）；本地实验统一标A_SIMULATED，不是B_OFFICIAL。不受OFFICIAL_EVAL的I01/I02/I03许可阻塞，也不得因正式初始化未确认而停工。"
+    },
+    "OFFICIAL_EVAL": {
+      "definition": "官方A/B包正式评测（B_OFFICIAL）",
+      "data_scope": "官方数据包与隐藏/B流；本地公开分发不得冒称官方数据",
+      "initialization": "必须 I01/I02/I03 之一获得官方书面许可，否则按I00在首批前阻塞",
+      "blocked_when_initialization_unresolved": true,
+      "result_label": "B_OFFICIAL",
+      "notes": "A包身份已确认，但B包仍隐藏；正式初始化来源、镜像装包许可、SDK契约与官方评分脚本仍分别待核实。"
+    }
+  },
+  "round_semantics": {
+    "round_definition": "round r = 第r轮更新尝试，由第r个开发流事件的预测封存与评分完成后触发（该事件记为事件r）。",
+    "fit_eligible_rule": "round >= fit_eligible_from_round",
+    "event_eligibility": "事件k的样本自第k轮（含）起可进入候选FIT/REPLAY；三任务配置中 fit_eligible_from_round 均等于其事件序号，因此事件k在其评分完成后即可用于后续候选训练。",
+    "same_event_forbidden": "事件k的标签与样本在任何情况下不得用于事件k自身的预测，也不得用于第k轮之前已经封存的预测或选择。",
+    "consistency_requirement": "协议、split配置的 fit_eligibility_note 与验证脚本必须统一为“>=”；若改为“>”必须同时升协议版本并重跑验证。",
+    "validator_requirement": "检查协议与三份配置的轮次语义一致，且 role_transitions 的 scored->fit_eligible 条件使用 round >= fit_eligible_from_round。"
+  },
+  "gate_access": {
+    "rule": "门控块（candidate_gate 的每个 block）只能在其到达顺序（arrival_sequence.order）之前提事件完成后用于门控评估或晋升判定；到达前请求门控/晋升必须被拒绝。",
+    "binding_fields": [
+      "candidate_gate.gate_availability.blocks[].block_id",
+      "candidate_gate.gate_availability.blocks[].unit_ids",
+      "candidate_gate.gate_availability.blocks[].arrival_order",
+      "arrival_sequence[].order"
+    ],
+    "pending_policy": "候选可先冻结/暂存（STAGED），但在门控块到达前不得晋升；不得用未到达的门控块与现役比较。",
+    "forbidden": [
+      "在门控块到达前读取/使用该门控块做候选比较或晋升",
+      "用门控结论影响早于该门控块到达的事件预测或模型选择",
+      "跨对照臂共享门控结论或新学模型/缓冲",
+      "把离线留出反复使用得到的门控通过率当作严格时间前向在线成绩而不加标注"
+    ],
+    "verification": {
+      "static": "验证脚本检查 arrival_sequence 完整、order严格递增、角色一致，且每个 gate block 声明 arrival_order 并与其 unit 到达顺序一致；负向自检：构造“提前请求门控”的非法轨迹，参考检查器必须拒绝",
+      "runtime": "真实 Harness 需在取批/门控阶段执行同一规则并落账本证据；静态检查不能替代运行时验证"
+    }
+  },
+  "final_evaluation": {
+    "note": "永久静态留出与系统在线终测是两种不同评价模式，分数含义不同、不得混用；本次修订不移动原始数据角色。",
+    "modes": {
+      "PERMANENT_HOLDOUT_STATIC": {
+        "data": "locked_final（永久留出）",
+        "updates_during_stream": false,
+        "allowed": "先预测封存→后开放标签→只评分与报告",
+        "forbidden": "训练、回放、诊断建议、阈值标定、策略选择",
+        "answers": "开发后冻结模型的外推/静态泛化成绩",
+        "score_label": "静态泛化成绩（PERMANENT_HOLDOUT_STATIC）",
+        "current_status": "已定义并已有本地数据"
+      },
+      "SYSTEM_ONLINE_FINAL": {
+        "data": "官方B包终测流；或后续升版另行分配的独立终测段（不与永久留出同时占用）",
+        "updates_during_stream": true,
+        "frozen_before_start": [
+          "初始制品",
+          "Prompt",
+          "阈值",
+          "菜单",
+          "门控规则",
+          "预算"
+        ],
+        "rules": [
+          "开发者不得根据终测结果回改Prompt、阈值、菜单或切分",
+          "各对照臂（E0-E3）先预测封存、再接收反馈，更新只服务后续时点",
+          "E0不更新；其余臂各自恢复相同初始状态，禁止跨臂共享新学模型或缓冲",
+          "标签用途以官方SDK许可为准；未获准前不执行"
+        ],
+        "answers": "完整在线闭环（含反馈后的监督学习与维护）成绩",
+        "score_label": "在线系统成绩（SYSTEM_ONLINE_FINAL）",
+        "current_status": "协议已定义；本地尚无获准的在线终测数据，未执行，不得用永久留出冒充"
+      }
+    }
+  },
+  "source_confirmation": {
+    "current_packages": "official_A_package",
+    "status": "confirmed_by_team_lead",
+    "date": "2026-11-11",
+    "evidence_type": "direct_user_statement",
+    "statement": "现在的数据集就是组委会发的A包",
+    "local_experiment_source_kind": "A_SIMULATED",
+    "remaining_separate_questions": [
+      "SDK字段和批次映射",
+      "官方任务标签解释和评分脚本",
+      "正式环境初始化数据权限与工业模型装包许可"
+    ]
+  },
+  "source_registration": {
+    "registration_version": "r3",
+    "official_package_identity": "confirmed_official_A_package",
+    "confirmed_by": "队长",
+    "confirmed_at": "2026-11-11",
+    "confirmation": "当前本地气体、XJTU-SY轴承与C-MAPSS三套数据就是组委会发放的A包",
+    "local_experiment_label": "A_SIMULATED",
+    "still_separate_items": [
+      "SDK字段与批次下发映射",
+      "标签解释与时点",
+      "官方评分脚本/静态基线",
+      "正式初始化与工业权重装包许可"
+    ],
+    "note": "A包身份已确认，不等于SDK契约、标签使用范围或正式评测环境已确认；B包仍隐藏。"
+  }
+}

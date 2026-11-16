@@ -1,0 +1,166 @@
+{
+  "schema": "zxe-bearing-loo-prereg/1.0",
+  "config_id": "bearing-loo-r4b",
+  "round": "round4b",
+  "task_key": "B",
+  "task_slug": "bearing",
+  "evidence_class": "A_SIMULATED",
+  "evidence_scope": "STREAM_COMPOSITION_SURROGATE_DEV",
+  "purpose": "第四轮第二预注册周期（Lead 2026-11-12 批准，有界 ≤40 分钟）：用与 stream 拟合集同构的 stream-composition 留出协议，验证 condition-aware 输出尺度校正能否过预注册门槛；修正第一轮 LOO 中「control 官方 checkpoint 已见过留出整根」的偏差（本轮控制候选=官方 checkpoint 原样，不重训、不拿 9 根训练数据冒充；候选只在该时点获准拟合池上校正）。",
+  "created_at": "2026-11-12",
+  "author": "bearing-opt (task-3 second cycle)",
+  "approval": "lead bounded second pre-registration cycle (<=40 min), meeting decision: accept round-1 MAINTAIN evidence, test condition-aware calibration on stream-composition protocol.",
+  "data_roles": {
+    "init_fit_units": [
+      "Bearing1_1",
+      "Bearing1_2"
+    ],
+    "dev_units_ordered": [
+      "Bearing2_1",
+      "Bearing2_2",
+      "Bearing2_3"
+    ],
+    "eval_held_out": {
+      "split": "public/train.jsonl",
+      "note": "每一时点只评估该时点未参与拟合的整根；这是与 stream 同构的留出（候选在获准拟合池上校正，评估整根全部行）。"
+    },
+    "init_valid": {
+      "split": "public/validation.jsonl",
+      "units": [
+        "Bearing1_4",
+        "Bearing2_4",
+        "Bearing3_4"
+      ],
+      "note": "官方独立验证设备，三个时点都可评估；不参与拟合。"
+    },
+    "old_domain_audit": {
+      "units": [
+        "Bearing1_5"
+      ],
+      "role": "audit_only",
+      "note": "仅报告、不进入门槛与选择（永不拟合）。"
+    },
+    "candidate_gate": {
+      "units": [
+        "Bearing2_5"
+      ],
+      "role": "gate_only",
+      "note": "本周期不读取 2_5：保持独立门控证据纯净，避免用门控设备行为反推替代证据（证据完整性优先）。Bearing2_4 属官方 validation 公开行，按 init_valid 角色评估。"
+    },
+    "locked_final": {
+      "units": [
+        "Bearing3_5"
+      ],
+      "role": "locked",
+      "note": "永不构造路径、永不读取。"
+    }
+  },
+  "timepoints": [
+    {
+      "timepoint_id": "S1-after-dev-01",
+      "description": "候选在 dev-01 评分后训练：拟合池 = init_fit + Bearing2_1",
+      "fit_units": [
+        "Bearing1_1",
+        "Bearing1_2",
+        "Bearing2_1"
+      ],
+      "held_out_units": [
+        "Bearing1_3",
+        "Bearing2_2",
+        "Bearing2_3",
+        "Bearing3_1",
+        "Bearing3_2",
+        "Bearing3_3"
+      ]
+    },
+    {
+      "timepoint_id": "S2-after-dev-02",
+      "description": "候选在 dev-02 评分后训练：拟合池 = init_fit + Bearing2_1 + Bearing2_2",
+      "fit_units": [
+        "Bearing1_1",
+        "Bearing1_2",
+        "Bearing2_1",
+        "Bearing2_2"
+      ],
+      "held_out_units": [
+        "Bearing1_3",
+        "Bearing2_3",
+        "Bearing3_1",
+        "Bearing3_2",
+        "Bearing3_3"
+      ]
+    },
+    {
+      "timepoint_id": "S3-after-dev-03",
+      "description": "候选在 dev-03 评分后训练：拟合池 = init_fit + Bearing2_1 + Bearing2_2 + Bearing2_3",
+      "fit_units": [
+        "Bearing1_1",
+        "Bearing1_2",
+        "Bearing2_1",
+        "Bearing2_2",
+        "Bearing2_3"
+      ],
+      "held_out_units": [
+        "Bearing1_3",
+        "Bearing3_1",
+        "Bearing3_2",
+        "Bearing3_3"
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "candidate_id": "global-affine",
+      "family": "affine_scale",
+      "description": "全局输出尺度校正（第一轮已跑的 affine 复查）：a=argmin||a*官方预测-真值||^2，训练侧只用该时点获准拟合池",
+      "custom_predictor": "affine_scale"
+    },
+    {
+      "candidate_id": "condition-aware-affine",
+      "family": "condition_affine",
+      "description": "条件感知输出尺度校正：训练侧按整根条件分组建模 a_c（1_x=35Hz12kN、2_x=37.5Hz11kN、3_x=40Hz10kN）；推理侧条件未知，用拟合池特征训练 3 类（实际 2 类）logistic 分类器预测条件；对特征分布外（距预测类质心超过拟合池训练包络）的样本回退 identity（不校正）——因为 stream 拟合池从未出现 40Hz，必须允许“未知条件不校正”",
+      "custom_predictor": "condition_affine",
+      "ood_fallback": "identity"
+    },
+    {
+      "candidate_id": "segmented-affine",
+      "family": "segmented_affine",
+      "description": "分段输出尺度校正：按拟合池官方预测 RUL 中位数分两段，各段独立拟合尺度 a_low/a_high",
+      "custom_predictor": "segmented_affine",
+      "segments": 2
+    }
+  ],
+  "control_note": "控制候选 = 官方 checkpoint 原样（c7d819fc…，15 epoch/825 步/9 根 public/train 原始训练）；本轮不让 control 重新训练，也不把 control 的训练集说成“与候选同池”。候选的拟合池列在 timepoints.fit_units；评估整根为该时点未参与拟合的整根。",
+  "thresholds": {
+    "mean_rmse_relative_max": -0.01,
+    "worst_unit_rmse_relative_max": 0.02,
+    "mean_overestimate_rate_delta_pp_max": 2.0,
+    "max_p95_relative_max": 0.05,
+    "min_conditions_direction_consistent": 2,
+    "condition_direction_rule": "按工况汇总该工况所有评估记录的平均 ΔRMSE < 0 记方向一致",
+    "primary_metric": "rmse_minutes",
+    "note": "Lead 批准的第二周期门槛：stream-composition 评估均值 ΔRMSE ≤ −1%、最差未拟合整根 ≤ +2%、Δ高估率 ≤ +2pp、ΔP95 ≤ +5%、且 ≥2 个工况方向一致。1_5 audit 只报告、不计门槛。"
+  },
+  "selection_rule": [
+    "对每个候选聚合所有（时点 × 评估整根）记录：均值 ΔRMSE、最差整根 ΔRMSE、均值 Δ高估率、最大 ΔP95、工况方向一致数。",
+    "全部 5 条门槛满足 → ELIGIBLE；多个 ELIGIBLE 时取均值 ΔRMSE 最小者。",
+    "若 ELIGIBLE：写 bearing_stream_r4b.json（替代证据=本报告 sha，候选 preset 走 round4 custom trainer/predictor），跑完整 stream；门控 forward guard 沿用第一轮规则（ΔRMSE≤+1%、Δ高估≤+2pp、min_support_samples=200）。",
+    "若无 ELIGIBLE：立即停止第二周期，保留第一轮 MAINTAIN 正式交付；文档记录“condition-aware 仍不达标 + 剩余瓶颈”，不无限扩大。",
+    "1_5 audit 报告只作参考，不参与选择；2_5 gate 本周期不读。"
+  ],
+  "stream_mapping": {
+    "target_preset": "condition_aware / affine 的 round4 custom_family",
+    "artifact": "官方 checkpoint 副本 + meta 嵌入校正参数（官方 worker 可加载校验）；推理走 round4 custom predictor hook",
+    "forward_guard_unchanged": true
+  },
+  "cost_budget": {
+    "worker_predict_runs_max": 8,
+    "worker_train_runs_max": 0,
+    "wall_clock_minutes_max": 40,
+    "note": "本周期无模型训练；只用官方 worker 对官方 checkpoint 做基准预测，校正拟合在主环境 .venv 秒级完成。"
+  },
+  "reproduction": [
+    ". D:\\zhixun-engine\\logs\\set_env.ps1",
+    ".venv\\Scripts\\python.exe scripts\\run_bearing_loo_r4b.py --zip-dir \"$env:BASELINE_ROOT\" --data-root \"$env:ZHIXUN_DATA_ROOT\""
+  ]
+}

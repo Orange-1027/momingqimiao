@@ -1,0 +1,238 @@
+{
+  "schema_version": "1.0",
+  "plan_id": "GAS-CLOSEDLOOP-MONITOR",
+  "plan_version": "zxe-plan/2026-11-12-closedloop-monitor-r1",
+  "task": "gas",
+  "title": "气体闭环集成运行 + 晋升后持续监测与回滚（DEV_REPLAY；T13）",
+  "status": "pre_registered_before_run",
+  "status_note": "本文件在 T13 任何运行（含合成回滚验证与真实闭环）之前写入并冻结；运行期不得修改。门控阈值沿用 r1/r2 已冻结值，不放宽；监测规则与回滚规则独立于候选门控。",
+  "created_at": "2026-11-12T06:38:26Z",
+  "author": "gas-harness",
+  "evidence_class": "A_SIMULATED",
+  "evidence_scope": "DEV_REPLAY_OBSERVED_BATCHES",
+  "independent_evidence": false,
+  "dev_replay_statement": "batch3–8 已被 T1/r2/T6/T12 等开发过程观察；本闭环运行是 DEV_REPLAY，不是独立证据，不晋升正式平台模型，不写云端；batch9/10 不读取。结果与 r1/r2 分列，不合并数字。",
+  "reference_cycles": {
+    "r1_plan_path": "configs/data_splits/gas_e0e2_mlp.json",
+    "r1_plan_sha256": "sha256:f2c62a4c62aee6ada54a0c5e36fbb4b136906c829650707ddbf72d689dc59ac9",
+    "r2_plan_path": "configs/data_splits/gas_e0e2_mlp_full.json",
+    "r2_plan_sha256": "sha256:ef367c5f35afe53640a19f7fce17f73d8b243a373b1a941795945f7529a9db70",
+    "r2_run_id": "gas-mlp-e0e2-full-20261111T202231Z-c9782883",
+    "t6_run_id": "gas-strategy-20261111T201002Z-2f0eb680",
+    "t12_run_id": "gas-replay-20261112T062958Z-9e3a0833",
+    "r1_r2_t12_untouched": "只读引用；运行前后校验计划/运行 result 的 sha256 不变。"
+  },
+  "dependencies": {
+    "data_source": {
+      "module": "src/zhixun_engine/harness/data_source.py",
+      "interface": ["build_event_source", "list_events", "begin_event", "feedback_availability", "read_feedback", "audit", "close"],
+      "contract": "启动只加载事件清单；begin_event 只返回 features_only；read_feedback 必须收到核验通过的封存记录；四类反馈 normal/delayed/absent/score_only；文件访问审计分 startup/load/recovery 三阶段。",
+      "real_run_source": "GasFileEventSource（batch3–8；batch9/10 只登记元信息、不打开）",
+      "synthetic_source": "MockGasEventSource（SYNTHETIC_ONLY）",
+      "status": "ready"
+    },
+    "diagnosis": {
+      "module": "src/zhixun_engine/learning/{reference,drift}.py",
+      "run_root": "outputs/experiments/d2-diagnosis/",
+      "preferred_run_id": "gas-diagnosis-batch56-20261112T062743Z-08e2e49c",
+      "per_batch_files": ["diagnosis/<unit>/diagnosis.json", "diagnosis/<unit>/drift_evidence.json"],
+      "expected_top_level_keys": ["schema", "batch", "evidence_class", "quality", "reference", "input", "performance", "support", "trigger_hint", "evidence_registry", "flags", "physical_hypotheses"],
+      "known_discrepancy_to_report": "当前已产出 diagnosis.json 同时含旧键 data_quality/input_drift 与新键 quality/reference/input，但缺少 support/trigger_hint；以 drift-attrib docs 为准并在 T13 文档记录差异，不伪造缺失键。",
+      "reference_facts": {
+        "batch5": {"support_share_c4": 0.233502538, "precision_c4": 0.954545, "macro_f1": 0.802838},
+        "batch6": {"support_share_c4": 0.012608696, "precision_c4": 0.055944, "macro_f1": 0.607090},
+        "evidence_class": "A_SIMULATED",
+        "note": "T8 复算逐位一致；闭环诊断直接引用其 diagnosis.json 与 evidence IDs。"
+      }
+    },
+    "explainer": {
+      "module": "src/zhixun_engine/harness/drift_explainer.py",
+      "interface": "DriftExplainer.explain(diagnosis, *, scenario_id, task='gas', context=..., history_evidence=..., diagnosis_path=...) -> explanation 记录（含 validation 结论、rule fallback、promotion_performed=false）",
+      "provider": "MockProvider（零网络，确定性单场景）",
+      "status": "pending_unlock（等 llm-platform 汇报；未就绪前真实闭环运行标记 DEFERRED，不伪造解释）"
+    }
+  },
+  "event_sequence": {
+    "unit_kind": "batch",
+    "events": [
+      {"event_id": "gas-mlp-dev-01", "unit_id": "gas.batch3", "order": 1, "role": "dev_stream", "fit_eligible_from_round": 1},
+      {"event_id": "gas-mlp-dev-02", "unit_id": "gas.batch4", "order": 2, "role": "dev_stream", "fit_eligible_from_round": 2},
+      {"event_id": "gas-mlp-dev-03", "unit_id": "gas.batch5", "order": 3, "role": "dev_stream", "fit_eligible_from_round": 3},
+      {"event_id": "gas-mlp-dev-04", "unit_id": "gas.batch6", "order": 4, "role": "dev_stream", "fit_eligible_from_round": 4},
+      {"event_id": "gas-mlp-dev-05", "unit_id": "gas.batch7", "order": 5, "role": "dev_stream", "fit_eligible_from_round": 5},
+      {"event_id": "gas-mlp-dev-06", "unit_id": "gas.batch8", "order": 6, "role": "dev_stream", "fit_eligible_from_round": 6}
+    ],
+    "init_fit": {"unit_ids": ["gas.batch1", "gas.batch2"], "row_selection": "old_domain_b12 holdout 之外", "expected_rows": 1349},
+    "old_domain_audit": {"expected_rows": 340, "fit_eligible": false},
+    "locked_final": {"unit_ids": ["gas.batch9", "gas.batch10"], "metadata_only": true, "expected_rows": 4070, "must_not_open": true},
+    "flow_per_event": ["数据源 begin_event（features_only）", "封存 E0/E2/候选", "封存核验（SealRegistry）", "反馈释放（read_feedback；delayed/absent/score_only 按规则）", "评分（gas-fixed6-r2）", "诊断（T8）", "Qwen 解释+提案（T9 Mock，校验后）", "规则决策（预注册训练预设）", "候选训练（全层续训=r2 语义）", "前向门控（r1/r2 冻结阈值）", "晋升（仅门控 PASS）", "晋升后监测/告警/回滚"]
+  },
+  "training_presets": {
+    "default": {
+      "preset_id": "full_layer_continuation_r2",
+      "reference": "r2 plan candidate_policy（sha256:ef367c5f…9db70）",
+      "parent_rule": "候选 parent = 训练时点 E2 现役冠军 checkpoint（初始为 D0-4 冻结官方 MLP）",
+      "epochs": 5,
+      "learning_rate": 0.003,
+      "batch_size": 128,
+      "seed": 42,
+      "trainable_tensors": ["w1", "b1", "w2", "b2"],
+      "frozen_tensors": ["mean", "scale"],
+      "checkpoint_format": "contest.cpu-mlp.v1",
+      "must_pass": ["官方 Model.load", "官方 worker .venv-d01 加载", "mean/scale 与 parent 逐元素相等", "w1/b1/w2/b2 均变化", "steps=parent+5*ceil(n/128)、epochs=parent+5"],
+      "sample_rule": "init_fit + 已评分且 round>=fit_eligible_from_round 的 dev 事件；逐类上限 400；salt=zxe-mlp-e0e2-classcap-2026-11-12（与 r1/r2 一致）",
+      "executor": "官方 worker 环境 .venv-d01 numpy 1.26.4 子进程（复用 T6/T12 已验证接口）"
+    },
+    "optional_replay_preset": {
+      "preset_id": "replay_selection_t12",
+      "status": "registered_but_NOT_default",
+      "reference": "T12 预注册 configs/experiments/gas_replay_selection_r1.json（sha256:688d2378…643c）",
+      "rule": "若要启用，须在本闭环预注册中另行登记并保持两臂总量对齐；T13 默认不启用，避免不可复现的分支。"
+    }
+  },
+  "gate_rule": {
+    "rule_id": "gas-mlp-e0e2-gate-r1",
+    "source": "r1/r2 已冻结阈值，逐字沿用、不放宽",
+    "support_conditions": {"min_samples": 100, "min_class4_support": 20, "min_class1_support": 20},
+    "delta_conditions": {"delta_macro_f1_min": 0.02, "delta_recall_class4_min": 0.05, "precision_class4_min": 0.25, "delta_recall_class1_min": -0.10},
+    "gas_mapping": "PASS=STAGE / REJECT=REJECT；气体候选门控不产生 DEFER（支持不足判 REJECT 并记录原因，与 r1/r2 语义一致）",
+    "module": "src/zhixun_engine/learning/gate.py（通用记录；字段契约见 gate_decision_contract）",
+    "promotion": "仅门控 PASS 且存在下一到达事件；晋升只从下一批生效；monitoring 不参与候选门控"
+  },
+  "gate_decision_contract": {
+    "fields": ["gate_id", "task", "gate_batch_id", "gate_batch_role", "parent_artifact_sha256", "candidate_artifact_sha256", "candidate_id", "n", "support", "conditions", "first_failed", "all_failed", "decision", "delta_units", "epsilon_units", "precision_denominator", "evidence_sha256", "decided_at", "promotion", "rollback"],
+    "condition_fields": ["id", "kind", "metric", "parent", "candidate", "delta", "threshold", "op", "satisfied"],
+    "support_fields": ["min_samples", "key_group_support"],
+    "decision_values": ["STAGE", "REJECT", "DEFER"],
+    "gas_candidate_gate_output": "PASS|REJECT（PASS 映射 STAGE；不产生 DEFER）",
+    "promotion_fields": ["eligible", "effective_from_event", "blocked_reason"],
+    "rollback_fields": ["checked", "trigger_batch", "e0_value", "champ_value", "threshold", "before_sha256", "after_sha256", "effective_from_event"],
+    "note": "监测的 ALERT/ROLLBACK 是独立监测状态机（见 monitoring），字段不得塞进 gate_decision.decision。"
+  },
+  "budget": {
+    "max_candidates_per_event": 1,
+    "max_total_candidates": 3,
+    "max_promotions": 2,
+    "max_rollbacks": 1,
+    "train_backend": "本地 CPU 单进程；无 GPU；无云端",
+    "qwen_budget": "MockProvider；每批解释/提案各 ≤1 次；token 记账（approx_tokens）；超预算回落规则解释"
+  },
+  "monitoring": {
+    "state_machine_id": "gas-post-promotion-monitor-r1",
+    "independent_of_candidate_gate": true,
+    "scope": "只在 E2 发生晋升后、从晋升生效批次开始监测；E0 静态对照全程计算用于比较；不把监测结论写进 gate_decision.decision。",
+    "metric_keys_frozen": {
+      "support_share_c4": "乙醛真值支持占比 = support(class4)/n",
+      "precision_c4": "CM[4][4] / Σ_i CM[i][4]（分母为 0 记 0）",
+      "false_alarm_rate_c4": "(true!=4 且 pred==4) / (n − support(class4))（分母为 0 记不可判）",
+      "class1_recall": "CM[1][1] / support(class1)（support=0 记不可判）",
+      "macro_f1": "固定六类 labels=1..6、average=macro、zero_division=0（gas-fixed6-r2）"
+    },
+    "support_requirements": {
+      "min_samples": 100,
+      "min_class4_support": 20,
+      "min_non_c4_support": 100,
+      "rule": "任一支持不足 → 本批监测状态 DEFER（所有可判项仍记录，未达标项标记不可判；不告警、不回滚）"
+    },
+    "alert_rule": {
+      "rule_id": "gas-monitor-alert-r1",
+      "mode": "ANY_OF",
+      "conditions": [
+        {"id": "precision_c4_low", "definition": "precision_c4 < 0.25", "threshold": 0.25, "op": "<"},
+        {"id": "false_alarm_rate_high", "definition": "false_alarm_rate_c4 > 0.10", "threshold": 0.10, "op": ">"},
+        {"id": "class1_recall_drop_high", "definition": "class1_recall 相对 E0 同批值下降 > 0.10（Δ = champ − E0 < −0.10）或相对晋升前现役上一批记录值下降 > 0.10", "threshold": 0.10, "op": ">"},
+        {"id": "macro_f1_below_e0", "definition": "macro_f1 < macro_f1(E0 同批) − 0.02", "threshold": 0.02, "op": "<"}
+      ],
+      "evaluation": "每个可判条件独立记录实际值/阈值/是否满足/首个命中条件；任一命中 → 状态 ALERT；全部不命中 → OK；支持不足 → DEFER。",
+      "defer_or_unjudgeable": "缺标签/absent/score_only/delayed → 本批监测 UNJUDGEABLE（不告警、不回滚、不伪造）；score_only 只在性能不可判时用分数历史做参考，不参与告警判定。"
+    },
+    "rollback_rule": {
+      "rule_id": "gas-monitor-rollback-r1",
+      "conditions": "ALERT 且满足任一：(a) macro_f1 < max(macro_f1(E0 同批), macro_f1(晋升前现役)) − 0.02；(b) 连续 2 个 ALERT 批次",
+      "previous_champion_reference": "晋升事件记录中的 previous_champion_sha256 及其最近一次已评分批次的 macro_f1（来自账本）；不可用则该分支不判（记录不可判）。",
+      "effective_from": "ROLLBACK 仅从下一到达批次生效；触发批仍使用触发时现役的封存预测",
+      "max_rollbacks": 1,
+      "restore_target": "上一 stable champion（晋升前的现役 checkpoint 字节），并恢复其权重/mean/scale/Adam 状态；恢复后用 Model.load 校验 sha 与摘要一致",
+      "after_rollback": "回滚后监测继续：下一批应使用 restored sha；若恢复后仍连续 ALERT，仅记录（回滚预算用尽，不再回滚）。",
+      "records": ["trigger_batch", "e0_value", "champ_value", "previous_champion_value", "threshold", "before_sha256", "after_sha256", "effective_from_event", "budget_remaining"]
+    },
+    "decision_codes": ["OK", "ALERT", "ROLLBACK", "DEFER", "UNJUDGEABLE", "SKIP_NOT_PROMOTED"],
+    "expected_r2_reference_facts": {
+      "note": "Lead 已用 r2 封存预测复算，供 T13 真实运行校验；若 T13 真实结果不一致，先核对是否用了不同预设/不同模型，再如实记录。",
+      "r2_model_sha256": "3065f554aa1ca7d67881dcd52ed9fb479ed1d04b2a6c19f0be2133cbd08c7bdf",
+      "r2_promoted_at": "gas-mlp-dev-02 → effective gas-mlp-dev-03",
+      "D3_batch5": {"precision_c4": 0.9545, "false_alarm_rate_c4": 0.0132, "class1_recall": 1.0, "macro_f1": 0.8028, "expected_monitor": "OK"},
+      "D4_batch6": {"precision_c4": 0.0559, "false_alarm_rate_c4": 0.1783, "class1_recall": 0.9494, "macro_f1": 0.6071, "e0_macro_f1": 0.3228, "expected_monitor": "ALERT（precision+false_alarm 两条命中）；ROLLBACK 条件不满足（Macro-F1 0.6071 > max(E0 0.3228, prev 0.4893)−0.02，且仅首次 ALERT）→ 记录并继续"},
+      "D5_batch7": {"precision_c4": 0.8659, "false_alarm_rate_c4": 0.0122, "class1_recall": 0.9954, "macro_f1": 0.6118, "expected_monitor": "OK（恢复）"},
+      "D6_batch8": {"precision_c4": 0.6667, "false_alarm_rate_c4": 0.0115, "class1_recall": 1.0, "macro_f1": 0.3187, "e0_macro_f1": 0.2664, "expected_monitor": "OK"}
+    }
+  },
+  "qwen_mock": {
+    "provider": "MOCK_PROVIDER（zero network）",
+    "deterministic_scenario": "closedloop-mock-scenario-01（单场景、固定 seed=20261112、固定 mock 输出；不得在真实流中用多个 mock 场景产生不可复现分支）",
+    "flow": ["诊断 diagnosis.json", "DriftExplainer.explain(diagnosis, scenario_id, context)", "解释记录（含 validation、rule fallback、promotion_performed=false）", "提案（若有）→ 结构化/语义/许可/预算/门控五类校验", "仅校验通过与预算允许的提案进入规则决策参考；主决策仍由预注册规则+已登记预设决定"],
+    "constraints": [
+      "Qwen 解释/提案只能读取白名单证据（evidence_whitelist.json），不得读原始标签/未来批次/锁定终测",
+      "提案不得直接晋升或修改门控阈值；晋升只能由独立门控 PASS 决定",
+      "失败/超时/非法输出 → 规则解释回落并留痕",
+      "零云端、零真实 Qwen 调用；记录全部 proposal 与校验结论"
+    ]
+  },
+  "eval_and_monitoring_flow": {
+    "seal_before_feedback": true,
+    "gate_batch_not_in_fit": true,
+    "promotion_next_arrival_only": true,
+    "monitor_from_effective_batch": true,
+    "monitoring_does_not_affect_gate": true,
+    "missing_label_policy": "absent/score_only/delayed：不伪造标签；监测该项记不可判；不因缺标签回滚；训练不使用未获准样本。",
+    "rollback_effective_next_arrival_only": true
+  },
+  "outputs": {
+    "real_run_dir": "outputs/experiments/d3-closedloop/<run-id>/",
+    "must_include": ["result.json", "per_batch.json", "per_batch_table.md", "checks.json", "seals/", "candidates/", "ledgers/", "diagnosis/", "explanations/", "monitoring/", "preregistration.json", "code_identity.json", "environment.json"],
+    "synth_rollback_dir": "outputs/experiments/d3-closedloop/synth-rollback-<run-id>/",
+    "synth_rollback_evidence_class": "SYNTHETIC_ONLY"
+  },
+  "checks_required": [
+    "预注册 sha256 运行前后不变",
+    "数据源启动只出事件清单（不打开内容）；begin_event 只返回 features_only",
+    "先封存后反馈释放：每事件 features<seals<feedback release 顺序",
+    "封存核验失败/未封存取反馈被拒绝（NO_PREDICTIONS_SEALED / SEAL_VERIFICATION_FAILED）",
+    "batch9/10 打开次数 0 且仅元信息",
+    "门控批不进入候选拟合；候选训练样本只来自已获准事件",
+    "候选全层续训：w1/b1/w2/b2 变化、mean/scale 冻结、官方格式可加载、同步数预算",
+    "门控记录符合 gate_decision 契约：逐条件实际值/阈值/是否满足/首个失败条件；PASS=STAGE/REJECT 映射",
+    "promotion 仅门控 PASS 且只从下一批生效；预算不超限",
+    "监测状态机独立于候选门控：每批记录 OK/ALERT/DEFER/UNJUDGEABLE；支持不足→DEFER",
+    "缺标签/absent/score_only：不伪造、不因缺标签回滚",
+    "ALERT 规则逐条件记录；ROLLBACK 条件（macro 阈值或连续2次ALERT）按预注册执行",
+    "ROLLBACK 从下一批生效；恢复后模型 sha/摘要 = 上一 stable champion（权重+mean/scale+Adam 状态）",
+    "回滚预算 ≤1；回滚后监测继续并记录",
+    "Qwen 解释/提案：只读白名单证据、结构化/语义/许可/预算/门控校验留痕、不得直接晋升、失败回落",
+    "诊断引用 T8 diagnosis.json/evidence IDs；缺失键不伪造（如 support/trigger_hint 差异需记录）",
+    "r1/r2/T12 运行与结果未被修改（sha 前后一致）",
+    "无云端、零真实 Qwen；SwanLab none/offline",
+    "逐批表含 E0/E2 Macro-F1、class1/class4 指标、诊断 evidence IDs、Qwen 提案/校验、训练/门控/晋升/告警/回滚",
+    "合成回滚验证：首批正常→误报暴涨→ALERT→ROLLBACK→下一批生效→恢复摘要，SYNTHETIC_ONLY",
+    "证据类别 A_SIMULATED/DEV_REPLAY 或 SYNTHETIC_ONLY 分列声明"
+  ],
+  "cpu_cost_policy": {
+    "measured": ["每批数据源/诊断/解释/评分/训练/门控/监测阶段 wall", "训练子进程 CPU/峰值 RSS", "诊断/解释耗时", "运行总计 wall/CPU"],
+    "not_measured": ["容器峰值内存", "镜像大小", "GPU", "真实平台 token（仅 mock approx_tokens）"],
+    "note": "口径运行前冻结；不按结果调整。"
+  },
+  "reproduce_hint": "$env:ZHIXUN_DATA_ROOT='<数据集目录>'; $env:PYTHONUTF8='1'; cd D:/zhixun-engine; ./.venv/Scripts/python.exe ./scripts/run_gas_closedloop_monitor.py --mode synth-rollback --operator lead   # 真实闭环：--mode real（等 T9 解锁）",
+  "provenance": {
+    "created_at": "2026-11-12T06:38:26Z",
+    "author": "gas-harness",
+    "basis": [
+      "task-13 描述（闭环集成 + 晋升后监测/回滚）",
+      "Lead 2026-11-12 冻结要求：gate_decision 字段契约、三值映射 PASS=STAGE/REJECT、监测 ALERT/ROLLBACK 独立状态机、指标三口径 support_share_c4/precision_c4/false_alarm_rate_c4 + class1_recall + macro_f1、r2 晋升后 D3–D6 期望事实、Qwen mock 单场景、诊断顶层键",
+      "设计手册第七部分 7.4 固定回放顺序（T12 复用）与 6.1 气体回放参考规则",
+      "configs/data_splits/gas_e0e2_mlp_full.json（r2 全层续训语义）；configs/data_splits/gas_e0e2_mlp.json（r1 门控/样本规则）",
+      "outputs/experiments/d2-diagnosis/gas-diagnosis-batch56-20261112T062743Z-08e2e49c（T8 诊断事实）"
+    ],
+    "written_before": "本文件在 T13 合成回滚验证与真实闭环运行之前写入并冻结；运行期不修改。",
+    "change_control": "冻结后不得修改；如需调整必须提升 plan_version 并作为新周期重新登记。"
+  }
+}

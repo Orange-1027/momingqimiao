@@ -1,0 +1,69 @@
+{
+  "schema": "zxe-gas-batch6-acetald/1.0",
+  "config_id": "gas-batch6-acetald-r1",
+  "task_key": "A",
+  "evidence_class": "A_SIMULATED",
+  "evidence_scope": "DEV_REPLAY_OBSERVED_BATCHES",
+  "preregistered": true,
+  "registered_at": "2026-11-12T20:45:00+08:00",
+  "purpose": "batch6（gas-mlp-dev-04）甲苯→乙醛错分专项对照：同一起点、同一拟合范围、同一步数下，比较普通全层续训与针对甲苯→乙醛错分的定向候选。",
+  "start_artifact": {
+    "description": "r2 晋升冠军候选1（r2 候选逐字节 sha 3065f554…）",
+    "sha256": "3065f554aa1ca7d67881dcd52ed9fb479ed1d04b2a6c19f0be2133cbd08c7bdf",
+    "path": "outputs/experiments/d1-mlp-e0e2/gas-mlp-e0e2-full-20261111T202231Z-c9782883/candidates/e2-full-cand-gas-mlp-dev-01-1/checkpoint.npz",
+    "parent_state": {"steps": 160, "epochs": 20, "learning_rate": 0.003, "batch_size": 128}
+  },
+  "fit_range": {
+    "init_fit": "batch1+batch2（old_domain_b12 holdout 之外，1349 行）",
+    "released_events": ["gas-mlp-dev-01", "gas-mlp-dev-02", "gas-mlp-dev-03"],
+    "n_samples": 3293,
+    "note": "batch3–5 已在 r2 完成评分（DEV_REPLAY），属于获准历史拟合样本；batch6 只做评估，不进入拟合"
+  },
+  "evaluation_event": {
+    "event_id": "gas-mlp-dev-04",
+    "batch": "batch6",
+    "n_samples": 2300,
+    "label_release": "after_all_model_seals",
+    "role": "DEV_REPLAY 观察批次（非独立证据）"
+  },
+  "candidates": [
+    {
+      "candidate_id": "control-uniform",
+      "description": "普通全层续训（对照组）：与 r2 相同预设，拟合样本=init_fit+dev-01..03 全量",
+      "selection": "uniform_all_fit_pool",
+      "epochs": 5, "learning_rate": 0.003, "batch_size": 128, "seed": 42
+    },
+    {
+      "candidate_id": "targeted-toluene-acetald",
+      "description": "定向候选：同一拟合池、同一 n_samples、同一步数，只改样本组成（甲苯 class6 ×4、乙醛 class4 ×2、乙醇 class1 降权），目标是降低甲苯→乙醛错分",
+      "selection": "class_weighted_6x4_4x2_1x0.5",
+      "epochs": 5, "learning_rate": 0.003, "batch_size": 128, "seed": 42
+    }
+  ],
+  "metric_policy": {
+    "primary": "macro_f1_fixed6（固定六类）",
+    "class_metrics": ["class4_recall", "class4_precision", "class4_false_alarm_rate",
+                      "class1_recall", "class6_to_class4_rate（甲苯→乙醛错分率）"],
+    "auxiliary": ["accuracy", "cm_class4_to_class1（乙醛→乙醇）", "class6_support"]
+  },
+  "verdict_rule": {
+    "improve_when_all": [
+      "targeted 甲苯→乙醛错分率 <= control 甲苯→乙醛错分率 - 0.10（绝对下降≥10pp；control 可达范围 0–0.84，足够）",
+      "targeted class4 precision >= max(0.25, control class4 precision + 0.05)",
+      "targeted class4 recall >= control class4 recall - 0.05",
+      "targeted class1 recall >= control class1 recall - 0.02",
+      "targeted macro_f1_fixed6 >= control macro_f1_fixed6 - 0.005"
+    ],
+    "reject_when_any": [
+      "任一项不满足即 REJECT（不采纳）",
+      "macro_f1 下降 > 0.005 或乙醛召回下降 > 0.05 或乙醇召回下降 > 0.02 → 伤害主任务"
+    ],
+    "insufficient_support": "类6支持<20 或类4支持<20 时对应指标记不可判/证据不足，不据此宣称改善"
+  },
+  "constraints": {
+    "batch9_10_locked": true,
+    "no_cloud_writes": true,
+    "no_real_llm_calls": true,
+    "no_modification_of_existing_runs": true
+  }
+}

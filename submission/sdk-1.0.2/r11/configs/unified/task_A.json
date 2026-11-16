@@ -1,0 +1,18 @@
+{
+  "schema": "zxe-unified-run-config/1.0",
+  "config_id": "unified-synthetic-real-adapter-A",
+  "task_key": "A",
+  "mode": "local_stream",
+  "description": "真实任务适配器（官方A包128维六类NPZ）+ 合成数据流：验证任务切换与适配器接口（SYNTHETIC_ONLY，不是模型效果证据）。",
+  "core": {"seed": 42, "operator": "lead"},
+  "fixture": {
+    "fixture_id": "real-adapter-synthetic-A",
+    "source": "synthetic",
+    "adapter_kind": "real",
+    "n_events": 4,
+    "samples_per_event": {"A": 96},
+    "init_fit_samples": {"A": 192},
+    "fit_eligible_from_round_base": 1,
+    "trigger_rule": {"kind": "event_orders", "orders": [1]}
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "schema": "zxe-unified-core/1.0",
+  "seed": 42,
+  "operator": "lead",
+  "evidence_class": "SYNTHETIC_ONLY",
+  "note": "统一状态机核心配置：门控/触发/回滚规则与预算留空项由任务契约中的预注册默认值补齐。",
+  "gate_rule": {},
+  "trigger_rule": {},
+  "rollback_rule": {},
+  "verify_public_hashes": true
+}

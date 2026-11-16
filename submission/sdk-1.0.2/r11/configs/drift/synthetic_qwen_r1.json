@@ -1,0 +1,68 @@
+{
+  "schema": "zxe-drift-stream-config/1.0",
+  "config_id": "synthetic-qwen-r1",
+  "task_key": "A",
+  "evidence_class": "SYNTHETIC_ONLY",
+  "evidence_scope": "QWEN_DECISION_CHAIN_SYNTHETIC",
+  "description": "真实 PyTRiO Qwen 接入统一 live 执行器决策入口的合成联调配置：事件为合成夹具（非真实气体批次），决策策略 qwen，Qwen 提案必须经五级校验后才触发训练许可→候选训练→下一事件前向门控；网络预算 2 次逻辑请求、4000 Token。仅验证决策链与门控语义，不构成模型效果证据，不产生真实生产制品。",
+  "preregistered": true,
+  "source": {
+    "kind": "synthetic_fixture"
+  },
+  "synthetic": {
+    "fixture": "qwen-decision-chain",
+    "note": "由 harness/synthetic_live.py 构造；执行器按 source.kind=synthetic_fixture 注入合成 driver/source，绝不复用真实任务数据。"
+  },
+  "events": [
+    {"event_id": "syn-dev-01", "unit_id": "syn-unit-01", "order": 1, "n_samples": 160},
+    {"event_id": "syn-dev-02", "unit_id": "syn-unit-02", "order": 2, "n_samples": 160},
+    {"event_id": "syn-dev-03", "unit_id": "syn-unit-03", "order": 3, "n_samples": 160},
+    {"event_id": "syn-dev-04", "unit_id": "syn-unit-04", "order": 4, "n_samples": 160},
+    {"event_id": "syn-dev-05", "unit_id": "syn-unit-05", "order": 5, "n_samples": 160}
+  ],
+  "baseline_claim": {
+    "improve": {"min_mean_delta": 0.02},
+    "maintain": {"min_mean_delta": -0.005}
+  },
+  "budget": {
+    "max_total_candidates": 2,
+    "max_promotions": 1,
+    "max_rollbacks": 1,
+    "max_qwen_calls": 2,
+    "max_qwen_tokens": 4000
+  },
+  "trigger_rule": {
+    "min_scored_events_before_train": 1,
+    "explore_first_event": true
+  },
+  "gate_rule": {"min_support": 50, "min_delta_macro_f1": 0.10},
+  "monitoring": {"min_support": 50},
+  "rollback_rule": {"max_rollbacks": 1},
+  "fit_rule": {
+    "init_fit_allowed": true,
+    "released_events_allowed": true,
+    "max_samples": 2000,
+    "presets": [
+      {
+        "preset_id": "synthetic-preset",
+        "description": "合成联调预设：1 epoch 的合成训练占位（只验证决策链/门控语义，不产生真实生产制品）",
+        "epochs": 1
+      }
+    ]
+  },
+  "decision": {
+    "policy": "qwen",
+    "menu_actions": ["KEEP", "TRAIN"],
+    "menu_presets": ["synthetic-preset"],
+    "qwen": {
+      "max_evidence_tokens": 900,
+      "max_evidence_ids": 8,
+      "context_note": "本 run 仅合成夹具（SYNTHETIC_ONLY）决策链联调；TRAIN 只在已登记预设训练候选并须经下一事件前向门控，不产生真实生产制品、不改变现役。"
+    }
+  },
+  "qwen": {
+    "enabled": true,
+    "model_id": "Qwen/Qwen3.8-27B",
+    "budget_note": "真实调用预算：≤2 次逻辑请求、≤4000 Token；由 budget.max_qwen_calls/max_qwen_tokens 硬约束并叠加 Provider 预算。"
+  }
+}
