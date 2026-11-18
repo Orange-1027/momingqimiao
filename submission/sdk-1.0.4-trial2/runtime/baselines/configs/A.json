@@ -1,0 +1,145 @@
+{
+  "profile": "A",
+  "task": "classification",
+  "classes": ["Ethanol", "Ethylene", "Ammonia", "Acetaldehyde", "Acetone", "Toluene"],
+  "hidden": 32,
+  "seed": 42,
+  "learning_rate": 0.003,
+  "batch_size": 128,
+  "epochs": 20,
+  "training_recipes": {
+    "r6_boundary_hard": {
+      "format": "contest.gas-recipe.v1",
+      "recipe_id": "r6_boundary_hard",
+      "description": "R6 boundary-hard gas recipe migrated to the formal SDK: frozen class46 quota resample weighted by the parent model's classification margin, inverse-sqrt class weights, label smoothing, then a frozen prior-boost prediction calibration. LEGACY default is unchanged; this recipe is opt-in via CONTEST_GAS_RECIPE=r6_boundary_hard.",
+      "budget": {
+        "epochs": 5,
+        "learning_rate": 0.003,
+        "batch_size": 128,
+        "seed": 42
+      },
+      "parent_contract": {
+        "profile": "A",
+        "hidden": 32,
+        "feature_count": 128,
+        "class_count": 6,
+        "batch_size": 128,
+        "seed": 42,
+        "classes": ["Ethanol", "Ethylene", "Ammonia", "Acetaldehyde", "Acetone", "Toluene"],
+        "note": "must continue the platform parent checkpoint: same MLP weights/scaling/classes/Adam moments/step counter"
+      },
+      "mechanisms": {
+        "boundary_hard": {
+          "enabled": true,
+          "temperature": 0.5,
+          "quota_policy": "class46_heavy",
+          "sample_count_unchanged": true,
+          "seed": [42, 20261114],
+          "quota_seed": [42, 20261112],
+          "margin": "p_true - max_other (incumbent parent probabilities)",
+          "weight": "exp(-clip(margin, -8, 8) / temperature)",
+          "causal_note": "only the current official parent and this round's authorized FIT pool; no future/test labels, no external history file"
+        },
+        "class_weights": {
+          "enabled": true,
+          "formula": "inverse_sqrt",
+          "definition": "w_c=(N/(6*n_c))**0.5 normalised by the mean over present classes; counts from the resampled FIT labels"
+        },
+        "label_smoothing": {
+          "enabled": true,
+          "value": 0.05
+        },
+        "calibration": {
+          "enabled": true,
+          "kind": "prior_boost",
+          "tau": 0.3,
+          "per_class_tau": {"4": 0.15},
+          "extra_boost": {"6": 1.5},
+          "definition": "p'_c = p_c * b_c / sum_j p_j * b_j; b_c = prior_c^{-tau_c} * extra_boost_c",
+          "prior_source": "label marginals of this round's authorized FIT pool only",
+          "causal_note": "fixed constants frozen before the round-2 experiment; prior is recomputed from the current FIT pool, never from validation/test labels or research history files"
+        }
+      },
+      "provenance": {
+        "research_config": "configs/run_modes/round13_gas_R6-boundary-hard-replay.json",
+        "research_config_sha256": "sha256:b7dfe7772f0ba77f283c627e2bd1faabb39f223a8b9a0e74fc73254552c3ec5e",
+        "research_preset_id": "c46-boundary-hard-calibrated",
+        "research_sampling_impl": "scripts/round12_gas_perf.py:R12GasDriver._boundary_resample",
+        "research_sampling_sha256": "sha256:3d96515a3b5431b79672e8bd63ac279ef8697613b49988a506d1f3659d07a965",
+        "research_loss_impl": "src/zhixun_engine/tasks/gas/mlp_head_strategy.py:fit_full_layer_weighted",
+        "research_loss_sha256": "sha256:93033dafbc2e9b5c7fbcf229c225a923735036565c625421b65b4ad63c7ac4e7",
+        "research_evidence": "outputs/experiments/d5r13/gas-perf/runs/r13-gas-R6-boundary-hard/result.json",
+        "research_evidence_sha256": "sha256:0718ee9d522cd0a11f9e2e115cc25692bb3dbc447d5cbfcfc8264a0c75e6b868",
+        "note": "historical machine evidence is referenced by sha256 only; it is not packaged into the image and not read at runtime"
+      }
+    },
+    "r6_boundary_hard_nocalib": {
+      "format": "contest.gas-recipe.v1",
+      "recipe_id": "r6_boundary_hard_nocalib",
+      "description": "S1 ablation arm of the migrated R6 recipe: identical boundary-hard sampling, class weights, label smoothing and frozen budget, with the prediction calibration disabled. Frozen before the round-2 paired experiment to isolate the legal training mechanisms from the calibration mechanism.",
+      "budget": {
+        "epochs": 5,
+        "learning_rate": 0.003,
+        "batch_size": 128,
+        "seed": 42
+      },
+      "parent_contract": {
+        "profile": "A",
+        "hidden": 32,
+        "feature_count": 128,
+        "class_count": 6,
+        "batch_size": 128,
+        "seed": 42,
+        "classes": ["Ethanol", "Ethylene", "Ammonia", "Acetaldehyde", "Acetone", "Toluene"],
+        "note": "must continue the platform parent checkpoint: same MLP weights/scaling/classes/Adam moments/step counter"
+      },
+      "mechanisms": {
+        "boundary_hard": {
+          "enabled": true,
+          "temperature": 0.5,
+          "quota_policy": "class46_heavy",
+          "sample_count_unchanged": true,
+          "seed": [42, 20261114],
+          "quota_seed": [42, 20261112],
+          "margin": "p_true - max_other (incumbent parent probabilities)",
+          "weight": "exp(-clip(margin, -8, 8) / temperature)",
+          "causal_note": "only the current official parent and this round's authorized FIT pool; no future/test labels, no external history file"
+        },
+        "class_weights": {
+          "enabled": true,
+          "formula": "inverse_sqrt",
+          "definition": "w_c=(N/(6*n_c))**0.5 normalised by the mean over present classes; counts from the resampled FIT labels"
+        },
+        "label_smoothing": {
+          "enabled": true,
+          "value": 0.05
+        }
+      },
+      "provenance": {
+        "research_config": "configs/run_modes/round13_gas_R6-boundary-hard-replay.json",
+        "research_config_sha256": "sha256:b7dfe7772f0ba77f283c627e2bd1faabb39f223a8b9a0e74fc73254552c3ec5e",
+        "research_preset_id": "c46-boundary-hard-calibrated",
+        "research_sampling_impl": "scripts/round12_gas_perf.py:R12GasDriver._boundary_resample",
+        "research_sampling_sha256": "sha256:3d96515a3b5431b79672e8bd63ac279ef8697613b49988a506d1f3659d07a965",
+        "research_loss_impl": "src/zhixun_engine/tasks/gas/mlp_head_strategy.py:fit_full_layer_weighted",
+        "research_loss_sha256": "sha256:93033dafbc2e9b5c7fbcf229c225a923735036565c625421b65b4ad63c7ac4e7",
+        "research_evidence": "outputs/experiments/d5r13/gas-perf/runs/r13-gas-R6-boundary-hard/result.json",
+        "research_evidence_sha256": "sha256:0718ee9d522cd0a11f9e2e115cc25692bb3dbc447d5cbfcfc8264a0c75e6b868",
+        "note": "S1 ablation of the same historical mechanism set; calibration intentionally absent"
+      }
+    }
+  },
+  "history_replay": {
+    "format": "contest.gas-history.v1",
+    "max_samples": 8000,
+    "per_class_cap": 3000,
+    "salt": "zxe-sdk-history-20261118",
+    "max_state_bytes": 16777216,
+    "scope": "public_train_only",
+    "eligibility": "current round /data/train rows are FIT from this round (source_round == round_index); historical rows replay only when source_round <= round_index; validation/test rows are never added",
+    "dedupe": "by sample id first, then by row content sha256; same id same content -> skip; same id different content -> conservative skip and conflict count keeping the existing history row; different id same content -> skip and duplicate_content; only surviving current rows are appended in file order",
+    "capacity_order": "sha256(salt + '|' + sample_id) ascending (tie: source_round, id); per_class_cap first, then max_samples, then max_state_bytes",
+    "caps_note": "caps are the SDK's own safety limits, not research semantics: per_class_cap=3000 / max_samples=8000 / max_state_bytes=16MiB do not prune the frozen R6 replay pool (5593 rows, largest class 1492, npz about 5MB); the real host rnd.limits byte-cap field names are still UNKNOWN",
+    "causal_note": "the pool only contains platform-delivered /data/train public-projection rows from approved earlier rounds of this campaign; it never contains validation/test labels, future labels or local research history files"
+  }
+}
