@@ -1171,13 +1171,19 @@ def train(rnd):
     options = {"max_tokens": token_limit, "temperature": 0, "enable_thinking": False}
     # What we asked the SDK for, kept separately from what the gateway returned.
     request = {**options, "response_format": None}
+    selection_evidence = evidence
+    if trial2 and arm is not None:
+        # Keep the model request short. The full scored evidence remains in the journal.
+        selection_evidence = {key: evidence[key] for key in (
+            "dataset", "round", "primary_metric", "recent_round_outcomes",
+            "local_public_parent", "host_public_candidate", "deterministic_guard_passed",
+            "candidate_guard_reason", "rollback")}
     try:
         receipt = rnd.model(
             [{"role": "user", "content": (
-                "请选择有证据支持的动作。KEEP 保留父模型，PROMOTE 采用本轮候选，"
-                "ROLLBACK 采用已验证前任。仅输出以下一个 JSON 对象\n"
+                "请选择有证据支持的动作。只回复以下一个 JSON 对象，无需解释。\n"
                 + " 或 ".join(options_text) + "\n"
-                + json.dumps(evidence, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+                + json.dumps(selection_evidence, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
             )}], **options)
     except HarnessError as exc:
         # Without a valid call ID the SDK cannot legally complete the round.
@@ -1188,6 +1194,26 @@ def train(rnd):
         raise
     diagnostic = {**model_settings, **receipt_diagnostic(receipt, token_limit, request=request),
                   **metric_diagnostics}
+    selection_call_ids = [receipt.call_id]
+    limit = getattr(rnd, "wall_seconds", None)
+    enough_time = type(limit) not in (int, float) or limit <= 0 or limit - (time.monotonic() - started) >= 10
+    if trial2 and arm is not None and passed and diagnostic["parsed_action"] is None and enough_time:
+        first_reply = {key: diagnostic[key] for key in ("model_call_id", "parse_error", "finish_reason")}
+        # Only a returned receipt can lead here. RPC errors propagate without a replay.
+        retry_evidence = {key: evidence[key] for key in (
+            "dataset", "round", "primary_metric", "local_public_parent",
+            "host_public_candidate", "deterministic_guard_passed")}
+        retry = rnd.model([{"role": "user", "content": (
+            '上次回复不完整或无法解析。候选已通过守卫。只回复 {"action":"PROMOTE"}'
+            ' 或 {"action":"KEEP"}，无需解释。\n'
+            + json.dumps(retry_evidence, ensure_ascii=False, separators=(",", ":"))
+        )}], **options)
+        selection_call_ids.append(retry.call_id)
+        decision = receipt_diagnostic(retry, token_limit, request=request)
+        if decision["parsed_action"] not in (None, "PROMOTE", "KEEP"):
+            decision.update(parsed_action=None, parse_error="retry_action_not_offered")
+        diagnostic = {**model_settings, **decision, **metric_diagnostics,
+                      "first_selection_reply": first_reply}
     action = diagnostic["parsed_action"]
     selected_id, fallback = parent_id, None
     if action == "PROMOTE" and passed:
@@ -1249,7 +1275,7 @@ def train(rnd):
                          **diagnostic, "candidate_guard_reason": gate_reason,
                          "candidate_guard_reason_raw": candidate_guard_reason,
                          "fallback_reason": fallback}}
-    call_ids = [receipt.call_id]
+    call_ids = selection_call_ids
     if strategy is not None:
         finish_config["training_decision"] = strategy
         call_ids.insert(0, strategy["receipt"]["model_call_id"])

@@ -532,7 +532,8 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
                metric_fault, stderr_path, *, score_via_prediction=False, accept_ack=True,
                strategy_reply=None, should_train=True, training_policy=None,
                strategy_thinking=None, gas_recipe=None, gas_history=None, trial2=False,
-               wall_seconds=None, committed_history=True, save_state=True, observe_selection=False, sdk104=False):
+               wall_seconds=None, committed_history=True, save_state=True, observe_selection=False, sdk104=False,
+               retry_reply=None):
     """One workspace-v2 round against the mock host; returns (result, next_state).
 
     The candidate contract is multi-file aware: the submission may declare extra
@@ -731,12 +732,17 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
                         assert request["temperature"] == 0, (dataset, index, request)
                         assert request["max_tokens"] == expected_r17_tokens(limits, "decision", frame.get("model_name", "offline-stub")), (dataset, index, request)
                         assert request["response_format_present"] is False, (dataset, index, request)
-                        assert "recent_round_outcomes" in prompt and "host_public_candidate" in prompt
-                        request_options["selection"] = request
-                        response = model_reply(reply_text, frame["max_tokens"])
+                        retrying = call_id in history_call_ids
+                        if retrying:
+                            assert retry_reply is not None and call_id + "-retry" not in history_call_ids
+                            assert "host_public_candidate" in prompt and "上次回复" in prompt
+                        else:
+                            assert "recent_round_outcomes" in prompt and "host_public_candidate" in prompt
+                        request_options["selection_retry" if retrying else "selection"] = request
+                        response = model_reply(retry_reply if retrying else reply_text, frame["max_tokens"])
                         message = response["choices"][0]["message"]
                         reasoning_present = bool(message.get("reasoning_content"))
-                        response_id = call_id
+                        response_id = call_id + "-retry" if retrying else call_id
                     history_call_ids.append(response_id)
                     send({**answer, "type": "model_response", "call_id": response_id,
                           "response": response})
@@ -786,7 +792,7 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
                     assert configuration["lineage"]["expected_next_parent"] == \
                         lineage_block.get("expected_next_parent")
                     if should_train:
-                        assert decision["model_call_id"] == call_id
+                        assert decision["model_call_id"] == (call_id + "-retry" if retry_reply is not None else call_id)
                     else:
                         assert decision.get("candidate_artifact_id") is None
                         assert "training_decision" in configuration
@@ -811,6 +817,8 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
         expected_frames.append("model_request")
     if should_train:
         expected_frames.extend(("candidate_request", "model_request"))
+    if retry_reply is not None:
+        expected_frames.append("model_request")
     if save_state:
         expected_frames.append("state_request")
     expected_frames.append("round_complete")
@@ -919,7 +927,7 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
     assert len(list(state_out.glob(f"{dataset}-r*/decision.json"))) == retained, (
         dataset, index, prior_records, sorted(path.parent.name for path in
                                               state_out.glob(f"{dataset}-r*/decision.json")))
-    if reply_text == "reasoning_only":
+    if (retry_reply if retry_reply is not None else reply_text) == "reasoning_only":
         assert decision["parse_error"] == "output_truncated"
         assert decision["output_tokens"] == expected_r17_tokens(
             limits, "decision", "offline-stub")

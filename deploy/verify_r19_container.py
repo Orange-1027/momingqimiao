@@ -88,12 +88,51 @@ def verify_rollback_wait(baseline, root, output, image):
     return {task: {"rounds": decisions, "lineage": chain, "selected_artifact_id": parent}}
 
 
+def verify_selection_retry(baseline, root, output, image):
+    """Reproduce a truncated reply with a successful RPC on the shipped image."""
+    task = "C"
+    package = baseline / PACKAGES[task]
+    results = {}
+    for label, retry_reply, promote in (
+            ("retry-promotes", '{"action":"PROMOTE"}', True),
+            ("retry-truncated", "reasoning_only", False)):
+        scratch = root / label
+        initial, artifacts = initial_artifact(package, scratch, task)
+        initial_sha = artifacts[initial][1]["files"][0]["sha256"].removeprefix("sha256:")
+        train_path, validation = scratch / "train.jsonl", scratch / "validation.jsonl"
+        fixture(package / "public/train.jsonl", train_path, 2048)
+        fixture(package / "public/validation.jsonl", validation, 1200)
+        history = []
+        for index in (1, 2):
+            (scratch / f"round-{index}").mkdir()
+        expected = "local-C-candidate-1" if promote else initial
+        first, state = round_trip(
+            image, task, 1, 512, validation, train_path, scratch / "round-1",
+            initial, artifacts, history, (None, ""), "reasoning_only", expected, None,
+            output / f"{label}-01.stderr.jsonl", score_via_prediction=True, sdk104=True,
+            wall_seconds=60, retry_reply=retry_reply)
+        assert first["first_selection_reply"]["parse_error"] == "output_truncated"
+        assert first["candidate_artifact_id"] and first["deterministic_guard_passed"]
+        second, _state = round_trip(
+            image, task, 2, 512, validation, train_path, scratch / "round-2",
+            expected, artifacts, history, state, '{"action":"KEEP"}', expected, None,
+            output / f"{label}-02.stderr.jsonl", score_via_prediction=True, sdk104=True,
+            wall_seconds=60)
+        rounds = [first, second]
+        chain = verify_lineage_chain(task, rounds, initial_sha, expected_rounds=2)
+        assert chain["passed"], chain
+        results[label] = {"rounds": rounds, "lineage": chain}
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--image", default="zhixun-engine:r19-local")
-    parser.add_argument("--actions-only", action="store_true")
+    scenario = parser.add_mutually_exclusive_group()
+    scenario.add_argument("--actions-only", action="store_true")
+    scenario.add_argument("--selection-retry", action="store_true")
     parser.add_argument("--rounds", type=int, default=10, choices=range(1, 11))
     args = parser.parse_args()
     args.output.mkdir(parents=True)
@@ -101,7 +140,10 @@ def main():
     if describe["sdk_version"] != "1.0.4":
         raise ValueError("image must use pristine SDK 1.0.4")
     with tempfile.TemporaryDirectory(prefix="r19-offline-host-") as directory:
-        if args.actions_only:
+        if args.selection_retry:
+            tasks = verify_selection_retry(args.baseline, Path(directory), args.output, args.image)
+            scope = "offline SDK selection retry after successfully returned truncated replies"
+        elif args.actions_only:
             tasks = verify_rollback_wait(args.baseline, Path(directory), args.output, args.image)
             scope = "offline protocol action fixture; rollback uses synthetic outcome labels"
         else:
