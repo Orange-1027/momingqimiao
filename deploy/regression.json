@@ -1,0 +1,119 @@
+{
+  "schema": "r18-p4-regression/1.0",
+  "created_at": "2026-11-20T14:03:18+0800",
+  "commands": {
+    "pytest": "python -m pytest tests -q  (PYTHONPATH=src)",
+    "delivery_identity": "python platform_sdk/delivery_identity.py --check",
+    "aux_tests": "python -m pytest tests/unit/test_aux_models.py -q"
+  },
+  "pytest_full": {
+    "log_path": "C:\\Users\\17138\\AppData\\Local\\Temp\\r18_pytest_full.log",
+    "log_sha256": "dd9dee090097040c2ce4addf457e17bfcc7baf53a1e367383c1962e8c98c09c0",
+    "summary": {
+      "failed": 1,
+      "passed": 888,
+      "skipped": 6,
+      "seconds": 209.54
+    },
+    "failed_tests": [
+      "tests/unit/test_r3_contracts.py::TestBatch9Workflow::test_custodian_format_and_full_one_time_cli"
+    ]
+  },
+  "categories": {
+    "EXPECTED_DRIFT_R3": {
+      "failed": [
+        "tests/unit/test_r3_contracts.py::TestBatch9Workflow::test_custodian_format_and_full_one_time_cli"
+      ],
+      "reason": "historical frozen evaluator env digest pins platform_sdk/baselines/model.py; Lead's R18 regression-calibration change (approved, must not be reverted) makes the frozen digest drift. Historical freeze files were NOT modified."
+    },
+    "EXPECTED_FROZEN_SURFACE_DRIFT": {
+      "authorized_by": "Lead message 2026-11-20 (authorization (a): mechanical frozen-constant update only, no assertion semantics change)",
+      "reason": "R18 P4 deliberately changed the image surface: + platform_sdk/aux_models.py, + platform_sdk/aux/manifest.json, + platform_sdk/aux/README.md, + one `COPY aux` instruction, and one new local import (aux_models) in contest_submission.py.",
+      "updates": [
+        {
+          "file": "tests/unit/test_platform_delivery_identity.py",
+          "line": 158,
+          "old": 30,
+          "new": 33,
+          "what": "len(manifest['source_files'])"
+        },
+        {
+          "file": "tests/unit/test_platform_delivery_identity.py",
+          "line": 279,
+          "old": 30,
+          "new": 33,
+          "what": "len(copied) Dockerfile COPY files"
+        },
+        {
+          "file": "tests/unit/test_platform_delivery_identity.py",
+          "line": 322,
+          "old": 8,
+          "new": 9,
+          "what": "_runtime_import_requirements local import count"
+        },
+        {
+          "file": "tests/unit/test_platform_delivery_identity.py",
+          "line": 526,
+          "old": 4,
+          "new": 5,
+          "what": "Dockerfile COPY instruction count (+COPY aux)"
+        },
+        {
+          "file": "tests/unit/test_platform_gas_history.py",
+          "line": 1735,
+          "old": 30,
+          "new": 33,
+          "what": "len(resolve_copy_files(...))"
+        },
+        {
+          "file": "tests/unit/test_platform_gas_history.py",
+          "line": 1747,
+          "old": 30,
+          "new": 33,
+          "what": "len(manifest['source_files'])"
+        },
+        {
+          "file": "tests/unit/test_platform_gas_recipe.py",
+          "line": 387,
+          "old": 30,
+          "new": 33,
+          "what": "len(manifest['source_files'])"
+        }
+      ]
+    },
+    "FIXED_IN_SCOPE": [
+      {
+        "problem": "delivery gitignore review flagged deploy fixtures/log inside the repo",
+        "fix": "acceptance fixtures (official checkpoints, calibrated copy, aux bundle) are generated under the system temp dir; pytest log written outside the repo"
+      },
+      {
+        "problem": "runtime-source boundary test forbids 'outputs/' in delivered sources",
+        "fix": "B forward evidence string in contest_submission.py no longer contains 'outputs/'; semantic evidence kept"
+      }
+    ],
+    "AUX_UNIT_TESTS": {
+      "file": "tests/unit/test_aux_models.py",
+      "passed": 15
+    }
+  },
+  "delivery_identity": {
+    "write_command": "python platform_sdk/delivery_identity.py --write",
+    "check_command": "python platform_sdk/delivery_identity.py --check",
+    "check_exit": 0,
+    "source_files": 33,
+    "copy_coverage": "33/33",
+    "sdk_pristine_files": 18,
+    "drift": {
+      "added": 0,
+      "removed": 0,
+      "changed": 0
+    },
+    "manifest_sha256": "7bc113d3ac2dbf398b9e75e35331f40997a890aa988d0cb71f2365f67bcdeefa"
+  },
+  "known_gaps": [
+    "real host acceptance of a custom predict-time aux artifact (C conditional path)",
+    "real host candidate scoring entry (DEL-006)",
+    "image SDK is 1.0.2, official package is 1.0.4 (not synchronised in P4)",
+    "no real Gateway / real platform contact in these checks"
+  ]
+}

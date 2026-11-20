@@ -1,0 +1,27 @@
+{
+  "schema": "zxe-unified-run-config/1.0",
+  "config_id": "unified-synthetic-last-round",
+  "task_key": "A",
+  "mode": "local_stream",
+  "description": "末轮策略：第6个（最后一个）开发事件评分后触发训练→因没有未来到达事件而 SKIPPED_NO_FUTURE_EVENT（不训练不可评价候选）；上一候选在门控 DEFER 后到收尾仍未被评估→TIMEOUT(NO_FUTURE_EVENT)。SYNTHETIC_ONLY。",
+  "core": {"seed": 42, "operator": "lead"},
+  "fixture": {
+    "fixture_id": "controlled-last-round-A",
+    "source": "synthetic",
+    "adapter_kind": "controlled",
+    "n_events": 6,
+    "samples_per_event": {"A": 120},
+    "init_fit_samples": {"A": 240},
+    "fit_eligible_from_round_base": 1,
+    "trigger_rule": {"kind": "event_orders", "orders": [1, 6]},
+    "gate_rule": {"min_samples": 10000},
+    "controlled": {
+      "A": {
+        "initial_policy": {"accuracy_base": 0.55},
+        "candidate_policies": [{"accuracy_base": 0.80}, {"accuracy_base": 0.80}],
+        "gate_marker_orders": [],
+        "effect_marker_orders": []
+      }
+    }
+  }
+}

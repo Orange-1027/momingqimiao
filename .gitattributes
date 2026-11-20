@@ -1,0 +1,2 @@
+# Preserve existing SHA-pinned bytes on checkout, even with core.autocrlf enabled.
+* -text

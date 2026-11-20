@@ -1,0 +1,75 @@
+{
+  "schema": "zhixun.fixed-runtime-resources/1",
+  "archive": {
+    "name": "zhixun-fixed-runtime-resources.zip",
+    "bytes": 127948,
+    "sha256": "50fc8e3eeb1fc186a4e88e018e9933338c2b7a35fbe1d1147f3b4db8b6dfb5e8"
+  },
+  "files": [
+    {
+      "path": "outputs/d0-1/baseline/A/baselines/__init__.py",
+      "bytes": 78,
+      "sha256": "3363d6112a78e5b4de3508da13e543708fc6a9019c65f3c8bcecb5178a321d7a"
+    },
+    {
+      "path": "outputs/d0-1/baseline/A/baselines/configs/A.json",
+      "bytes": 229,
+      "sha256": "a358949911cfcb38b5d483acad41843243fe264b26f0470e1c64c495da4ab202"
+    },
+    {
+      "path": "outputs/d0-1/baseline/A/baselines/data.py",
+      "bytes": 3994,
+      "sha256": "6099e312829ac3aaf48209ec1f618532c4a8552fedf73f09cf31c8876261db65"
+    },
+    {
+      "path": "outputs/d0-1/baseline/A/baselines/model.py",
+      "bytes": 11988,
+      "sha256": "325026d80747eb36f39c8df1be02b640ae21b3cd082827c66aacbdf273dd61c5"
+    },
+    {
+      "path": "outputs/d0-1/baseline/A/baselines/predict.py",
+      "bytes": 1536,
+      "sha256": "80e6787cd862dfefd85cd6bfcd73b5577dd90e202dd3d5bb9f18a52761807452"
+    },
+    {
+      "path": "outputs/d0-1/baseline/A/baselines/requirements.txt",
+      "bytes": 14,
+      "sha256": "e77e7045d01a9431264f9262c6b199d8e7988c139276a5266a3cf689588ad66e"
+    },
+    {
+      "path": "outputs/d0-1/baseline/A/baselines/train.py",
+      "bytes": 9735,
+      "sha256": "77043a0a944efff434a690fbe4749e9fe5601c38f98e58df116a2ef6ba13ba0a"
+    },
+    {
+      "path": "outputs/d0-1/baseline/A/checkpoint.npz",
+      "bytes": 132180,
+      "sha256": "fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757"
+    },
+    {
+      "path": "outputs/experiments/d0-4/freeze-manifest-20261111T172403Z.json",
+      "bytes": 9367,
+      "sha256": "8f9c65a3963d10a779023ab72c44b173b8641462189505c13b39d8c76e45cd2d"
+    },
+    {
+      "path": "outputs/experiments/d0-4/selection-record-20261111T172403Z.json",
+      "bytes": 3560,
+      "sha256": "b70026097b02e3ef475ce766f86b0e175f6cc0b28fea8683d88d913b4f2eddc3"
+    },
+    {
+      "path": "outputs/experiments/d1-mlp-e0e2/index.json",
+      "bytes": 1835,
+      "sha256": "ef70f569ed957c2815762775025438c76606d44c7fe29ffeac51cce66d79c640"
+    },
+    {
+      "path": "outputs/experiments/d1-mlp-e0e2/prereg_freeze.json",
+      "bytes": 977,
+      "sha256": "4c58745d6cc5dc48c0cae10a67b03432da06f864139f11fa25f325789a74f1c2"
+    },
+    {
+      "path": "outputs/experiments/d5r5-bearing/loo-r5-20261112T181809Z-9ea80c/result.json",
+      "bytes": 31908,
+      "sha256": "e67d4427d212236f61d42d9bdeb255e5bce824fc0fa508268cd78660d67d5465"
+    }
+  ]
+}

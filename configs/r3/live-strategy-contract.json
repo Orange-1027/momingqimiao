@@ -1,0 +1,51 @@
+{
+  "schema": "zhixun.r3.live-strategy-contract.v1",
+  "status": "BLOCKED",
+  "scope": "A official host, public projections, independently authorized campaign",
+  "host_probe": {
+    "entry": "platform_sdk/r3_host_probe.py",
+    "dockerfile": "platform_sdk/Dockerfile.r3-probe",
+    "archive_script": "scripts/r3_archive_images.ps1",
+    "default": "deny",
+    "required_authority": "captain and organizer scope, designated public A rounds and Gateway budget",
+    "round_count": 2,
+    "modes": {
+      "observe": "projection, parent and limits only",
+      "state": "add state receipt and subsequent readback under an organizer diagnostics endpoint",
+      "hosted": "use unchanged checkpoint candidate, one receipt <=16 output tokens, KEEP and ACK under explicit authorization"
+    },
+    "required_round_events": [
+      "r3_projection", "r3_state_readback", "r3_state_attempt", "r3_state_receipt",
+      "r3_candidate_receipt", "r3_gateway_receipt", "r3_ack"
+    ],
+    "cross_round": [
+      "Compare previous receipt to next mounted host state SHA",
+      "Compare exact previous uploaded probe file SHA to next readback",
+      "Compare prior ACK expected parent artifact ID and checkpoint SHA to actual next parent",
+      "Report same-ID overlaps, changed payloads and removed IDs for train and validation separately"
+    ]
+  },
+  "deployment_acceptance": [
+    "Written permission to retain and reuse prior public train rows for FIT in state or artifact",
+    "Documented stable IDs, projection mode, train eligibility and retention horizon",
+    "Host state and candidate limits and accepted full-size authorized pool proof",
+    "Independent committed ledger when state is missing, stale, corrupt or ahead of the ACK",
+    "History guard active before FIT, canonical verified pool passed exactly once to the existing trainer",
+    "Real host candidate public scoring fields and primary metric semantics match frozen contract",
+    "Real Gateway receipt, ACK and selected artifact identity for KEEP and PROMOTE",
+    "Next parent artifact/checkpoint/optimizer/steps match ACK selection",
+    "ROLLBACK restores checkpoint and optimizer identity while history remains bound to the committed public-train frontier",
+    "Failed ACK and retry behavior confirmed through organizer documentation or isolated organizer-controlled injection with no advancement of uncommitted FIT state"
+  ],
+  "degraded_policy": {
+    "code": "platform_sdk/r3_history_guard.py",
+    "fit_allowed": false,
+    "promote_allowed": false,
+    "rollback_as_repair_allowed": false,
+    "preserve_parent": true,
+    "journal_status": "require independent acknowledgment evidence",
+    "restore_allowed_if": "authorized provenance and exact committed ordered pool fingerprint match"
+  },
+  "forbidden_current_round": ["Batch9 access", "Batch10 access", "official trial", "official submission", "paid Qwen"],
+  "batch9_model_contract_dependency": false
+}

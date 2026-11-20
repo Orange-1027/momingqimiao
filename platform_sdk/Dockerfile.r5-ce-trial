@@ -1,0 +1,7 @@
+ARG BASE_IMAGE=zhixun-r11-sdk:r4-guard-final-20261118
+FROM ${BASE_IMAGE}
+ARG PROJECTION_MODE
+RUN case "${PROJECTION_MODE}" in cumulative|incremental) ;; *) exit 1 ;; esac
+ENV CONTEST_GAS_RECIPE=legacy \
+    CONTEST_GAS_HISTORY=state \
+    CONTEST_GAS_HISTORY_PROJECTION=${PROJECTION_MODE}

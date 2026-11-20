@@ -1,0 +1,129 @@
+{
+  "schema": "zxe-bearing-loo-prereg/1.0",
+  "config_id": "bearing-loo-r5",
+  "round": "round5",
+  "task_key": "B",
+  "task_slug": "bearing",
+  "evidence_class": "A_SIMULATED",
+  "evidence_scope": "STREAM_COMPOSITION_WHOLE_BEARING_HOLDOUT_R5",
+  "purpose": "第五轮轴承替代证据报告（预注册）：为 stream r5 门控的 gate_rule.substitute_evidence 提供『与 stream 候选拟合集同构』的整根留出证据。第四轮 LOO（8 根拟合池，a≈1.01）不是 stream 拟合构成的同构实例（stream 候选拟合集=init_fit(1_1,1_2)+已评分 dev-01(2_1)=775 行，a=0.8182）；本文件预注册 r5 的同构成时点、折集规则、适用域与门槛，先落盘再预测。",
+  "created_at": "2026-11-13",
+  "author": "bearing-opt (task-2)",
+  "r4_lessons": [
+    "r4 §7 条件 3：替代证据必须与 stream 拟合集同构，否则 affine 的 8 根拟合 (a≈1.01) 与 775 行拟合 (a=0.818) 分布不同，证据失配。",
+    "r4 §13.3 建议②：把替代证据限定在『同条件』范围，并明确不承诺跨条件收益；不得宣称跨工况改善。",
+    "r4b 已证伪：拟合池未覆盖的工况（40Hz10kN）上，任何全局/条件化输出校正都会灾难性退化（+69.7%～+125.1%）。因此本报告把适用域限定为拟合池已覆盖的工况，并把域外整根作为 out_of_domain_diagnostics 全量落盘（不参与任何门槛判定、也不隐藏）。"
+  ],
+  "evidence_design": {
+    "primary_timepoint": {
+      "timepoint_id": "S1",
+      "definition": "候选在 stream 的首个（也是本轮预算内唯一）训练时点：init_fit 角色(1_1,1_2) + 已评分 dev-01(Bearing2_1) = 775 行",
+      "fit_rows": 775,
+      "fit_units": ["Bearing1_1", "Bearing1_2", "Bearing2_1"],
+      "why_primary": "stream 预算 max_total_candidates=2 / max_promotions=1，trigger explore_first_event=true 使首个候选固定在 dev-01 之后训练；dev-02/03 的 E2==E0 不触发漂移训练，故本轮 stream 中真实存在的候选只有 S1 构成。替代证据必须评估该构成，而不是 r4 的 8 根构成。"
+    },
+    "secondary_timepoints": [
+      {
+        "timepoint_id": "S0",
+        "definition": "init_fit 角色(1_1,1_2) = 284 行（无已评分 dev 事件）",
+        "role": "diagnostic_only"
+      },
+      {
+        "timepoint_id": "S2",
+        "definition": "S1 + 已评分 dev-02(Bearing2_2) = 936 行",
+        "role": "diagnostic_only"
+      },
+      {
+        "timepoint_id": "S3",
+        "definition": "S2 + 已评分 dev-03(Bearing2_3) = 1469 行",
+        "role": "diagnostic_only"
+      }
+    ],
+    "fold_set_rule": "留出折 = public/train 中整根轴承，且 (a) 该轴承的任一行都不在 primary 拟合池中；(b) 该轴承的工况 ∈ conditions(primary 拟合池)；(c) 不含门控设备 Bearing2_4/Bearing2_5（门控纯净）、不含锁定轴承 Bearing3_5。规则是集合函数，不是逐设备挑选；S1 时点按此规则自动得到 {Bearing1_3(35Hz12kN), Bearing2_2(37.5Hz11kN), Bearing2_3(37.5Hz11kN)}。",
+    "applicability_domain": {
+      "conditions_covered_by_S1_pool": ["35Hz12kN", "37.5Hz11kN"],
+      "claim": "候选 preset 只声明在其拟合池已覆盖的工况上不退化；不声明任何跨工况（40Hz10kN）收益，也不把域外折计入门槛。",
+      "domain_check_in_report": "out_of_domain_diagnostics 记录每个域外整根的候选行为（不参与 eligible/门控检查），证明适用域边界是机制性的而非隐藏。"
+    },
+    "fit_and_eval_scope": "标量 a 只用 primary 拟合池拟合（Σ(pred*truth)/Σ(pred^2)，official checkpoint 原样输出）；折标签只用于评估，不参与拟合、选参或阈值挑选。",
+    "no_seal_violation": "本报告是运行前预注册的 preset 级证据（与 r4 同类），不是流内预测；stream 门控事件仍先封存预测再释放标签。"
+  },
+  "data_roles": {
+    "package": "cpu-b-rul-20261110-v1 (public/train.jsonl 7032 行 = 9 根；public/validation.jsonl 1679 行 = 1_4/2_4/3_4)",
+    "init_fit": {
+      "units": ["Bearing1_1", "Bearing1_2"],
+      "rows": 284,
+      "split": "public/train.jsonl",
+      "note": "与 stream r4/r5 source 角色的 init_fit 完全一致（共享 regression_stream_source.BEARING_INIT_FIT）。"
+    },
+    "dev": {
+      "units": ["Bearing2_1", "Bearing2_2", "Bearing2_3"],
+      "rows": 1185,
+      "split": "public/train.jsonl",
+      "note": "只按 stream 的『已评分后合法加入拟合』语义使用：S1 用 2_1，S2 加 2_2，S3 加 2_3。"
+    },
+    "init_valid": {
+      "units": ["Bearing1_4", "Bearing3_4"],
+      "rows": 1637,
+      "role": "independent_confirmation（不参与门槛）",
+      "note": "1_4 工况在适用域内、3_4 工况在域外；两者都是官方 validation 公开行，候选拟合池永不包含。"
+    },
+    "excluded": {
+      "Bearing2_4": "门控设备（官方 validation 公开行 42 行）；本报告不预测、不评估、不用于选参，保持门控证据纯净。",
+      "Bearing2_5": "门控设备（原始重建 339 行，不在官方公开包内）；本报告不读取原始 CSV。",
+      "Bearing3_5": "锁定终测轴承；永不构造路径、永不读取。",
+      "Bearing3_1/3_2/3_3": "public/train 中 40Hz10kN 整根；因工况不在 S1 拟合池适用域，作为 out_of_domain_diagnostics 记录（不参与门槛）。"
+    }
+  },
+  "candidates": [
+    {
+      "candidate_id": "affine-scale-calib-v1",
+      "family": "residual_correction_output_scale",
+      "preset_id": "affine-scale-calib-v1",
+      "description": "官方 checkpoint 输出尺度校正（r4 已注册 preset，算法零改动）：在拟合池上取官方 MLP 输出 p 与真值 y，过原点最小二乘 a=Σpy/Σp²，预测 pred'=a*p（通过 checkpoint metadata 的 target_scale/target_mean 精确实现，官方 worker 可加载）。",
+      "stream_executable": true,
+      "artifact_loadable": true,
+      "stream_note": "由 tasks/bearing/round4.py 的 custom_trainer_module(affine_scale) 在官方 checkpoint 基础上产出官方格式 checkpoint；本轮不新增算法，只新增证据设计。"
+    }
+  ],
+  "gate_thresholds_from_r4_unchanged": {
+    "worst_device_rmse_worsen_limit_relative": 0.02,
+    "overestimate_rate_increase_limit_pp": 2.0,
+    "positive_error_p95_relative_increase_limit": 0.05,
+    "required_held_out_units": 2,
+    "min_conditions": 2,
+    "require_loo_eligible": false,
+    "note": "这些是 configs/drift/bearing_stream_r5.json gate_rule.substitute_evidence 的逐字沿用值；本报告只负责产出对应字段。"
+  },
+  "thresholds": {
+    "min_relative_improvement": -0.01,
+    "key_group_rmse_worsen_limit_relative": 0.02,
+    "overestimate_rate_increase_limit_pp": 2.0,
+    "positive_error_p95_relative_increase_limit": 0.05,
+    "min_folds_improved_1pct": 2,
+    "condition_consistency": "每个工况内，改善折数 >= ceil(2/3 * 该工况折数)（与 r4 同定义）",
+    "out_of_domain_policy": "域外整根不计入上述任何判定；其指标单列",
+    "primary_metric": "rmse_minutes"
+  },
+  "selection_rule": [
+    "本报告的合格判定只对适用域内折生效：折均 ΔRMSE <= -1%；最差折 ΔRMSE <= +2%；折均 Δ高估 <= +2pp；折最大 ΔP95 <= +5%；改善折数 >= 2；每个工况改善折数 >= ceil(2/3*折数)。",
+    "域外（40Hz10kN）整根的行为不参与合格判定，但必须原样落盘，并在 stream 配置与文档中明确『不覆盖、不宣称』。",
+    "本报告不用于选择算法参数：候选 preset、门槛与折集规则均在预测前写定（本文件 sha 记录在 pre_registration.json）。"
+  ],
+  "cost_budget": {
+    "worker_predict_runs_max": 2,
+    "worker_train_runs_max": 0,
+    "wall_clock_minutes_max": 10,
+    "note": "只需 1 次官方 worker 预测（train 7032 行 + validation 去 2_4 的 1637 行），无训练。"
+  },
+  "reproduction": [
+    ". D:\\zhixun-engine\\logs\\set_env.ps1",
+    ".venv\\Scripts\\python.exe -X utf8 scripts\\run_bearing_round5_loo.py --zip-dir \"$env:BASELINE_ROOT\" --data-root \"$env:ZHIXUN_DATA_ROOT\""
+  ],
+  "evidence_files": {
+    "script": "scripts/run_bearing_round5_loo.py",
+    "output_run": "outputs/experiments/d5r5-bearing/loo-r5-<UTCstamp>/result.json",
+    "consumed_by": "configs/drift/bearing_stream_r5.json gate_rule.substitute_evidence",
+    "bearing_round5_doc": "docs/bearing-round5.md"
+  }
+}

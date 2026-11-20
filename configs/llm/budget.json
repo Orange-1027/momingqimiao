@@ -1,0 +1,49 @@
+{
+  "budget_id": "zxe-llm-budget/2026-11-12-r1",
+  "schema_version": "1.0",
+  "scope": "per_run_single_task",
+  "purpose": "决策层预算：Token、调用次数、候选次数、晋升/回滚次数、墙钟分别管理，不把单位混加；提交/联调预留不可挤占。",
+  "limits": {
+    "max_provider_calls": 8,
+    "max_repair_calls": 2,
+    "max_candidates": 2,
+    "max_promotions": 1,
+    "max_rollbacks": 1,
+    "max_total_tokens": 6000,
+    "max_output_tokens_per_call": 150,
+    "max_wall_clock_seconds": 120
+  },
+  "reserve": {
+    "provider_calls": 1,
+    "tokens": 600,
+    "candidates": 0,
+    "note": "保护提交/联调所需的最小调用与 Token；预留部分不得被可选实验消耗。"
+  },
+  "token_accounting": {
+    "source": "provider_usage",
+    "unknown_policy": "charge_estimated_and_mark_UNKNOWN",
+    "estimator": "ceil(utf8_bytes/4)",
+    "note": "实测 usage 与估算不一致时两者都记录；未知或缺失字段不得当 0。"
+  },
+  "cost_accounting": {
+    "currency": "UNKNOWN",
+    "unit_price": "UNKNOWN",
+    "policy": "Q11：费率/额度未确认时不猜费用；只记录调用次数与 Token 用量并渲染费用为 UNKNOWN，禁止把估计值写成正式账单。",
+    "candidate_cpu_seconds": "UNKNOWN_LOCAL_SIMULATION"
+  },
+  "reporting": {
+    "record_fields": [
+      "provider_calls_used",
+      "repair_calls_used",
+      "input_tokens_used",
+      "output_tokens_used",
+      "tokens_unknown_calls",
+      "candidates_used",
+      "promotions_used",
+      "rollbacks_used",
+      "wall_clock_seconds"
+    ],
+    "render_unknown_as": "UNKNOWN",
+    "not_official_resource_score": true
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "schema": "zxe-round13-engine-config/1.0",
+  "config_id": "round13-engine-screen-r1",
+  "round": "d5r13",
+  "track": "engine",
+  "task_key": "C",
+  "evidence_class": "A_SIMULATED",
+  "scope": "DEV_REPLAY / offline causal real-continuation screen on already released whole machines",
+  "description": "Round-thirteen engine mainline: same official parent checkpoint, same allowed whole machines, approximately matched budget, original checkpoint.npz output format and real Adam updates. Single-factor sampling / objective arms first, then a combination arm only if a single-factor mechanism shows positive evidence. E-t1 causal-window teacher distillation is a separate deployable mechanism with its own config.",
+  "references": {
+    "engine_control_run": "outputs/experiments/d5r8/runs/engine-control",
+    "frozen_engine_stream_config": "configs/drift/engine_stream_r1.json",
+    "inherited_official_parent_sha256": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e",
+    "inherited_real_continuation_candidate_sha256": "5e2b651793b48b52ed1fe2010cc630534f5927d365b76e2ace5de1d2c252a12c",
+    "inherited_real_continuation_steps": [6630, 6711],
+    "official_static_pooled_full_dev_rmse_cycles": 54.449464,
+    "frozen_temporal_strong_control_pooled_full_dev_rmse_cycles": 50.396472,
+    "inherited_fd003_gate_reference": {
+      "event_id": "rul-gate-01",
+      "units": "FD003 train 86-100 (15 machines, 3636 rows)",
+      "official_static_rmse": 73.58136010041812,
+      "r11_candidate_rmse": 77.8005,
+      "r11_forward_gate": "REJECT / GATE_NO_MATERIAL_IMPROVEMENT (46.1182 vs 46.5769 = -0.9848%)"
+    }
+  },
+  "parent": {
+    "package_id": "cpu-c-guide-20261110-v1",
+    "checkpoint_sha256": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e",
+    "steps": 6630,
+    "epochs": 15,
+    "hidden": 32,
+    "seed": 42,
+    "batch_size": 256,
+    "input_features": 24
+  },
+  "continuation": {
+    "trainer": "official baselines.model.Model continuation semantics (imported read-only from the official package)",
+    "epochs_per_decision_point": 1,
+    "learning_rate": 0.0002,
+    "batch_size": "checkpoint meta batch_size (256); never changed by an arm",
+    "seed": "checkpoint meta seed (42); never changed by an arm",
+    "gradient_clip_norm": 5.0,
+    "adam_betas": [0.9, 0.999],
+    "adam_epsilon": 1e-08,
+    "feature_clip": [-10.0, 10.0],
+    "normalization": "checkpoint mean/scale, target_mean/target_scale; never re-fitted",
+    "output_format": "contest.cpu-mlp.v1 checkpoint.npz (14 fixed arrays + metadata), official Model.save",
+    "anchor_check": "C0 at decision point k=2 must reproduce sha256 5e2b651793b48b52ed1fe2010cc630534f5927d365b76e2ace5de1d2c252a12c byte for byte"
+  },
+  "fitting_pool": {
+    "init_fit": "outputs/experiments/d5r8/runs/engine-control/work/init_fit.json (FD001 train units 1-60, 11942 rows)",
+    "released_dev_events": "outputs/experiments/d5r8/runs/engine-control/work/released/rul-dev-01..12.json",
+    "row_order": "init_fit rows in stored order, then released events in arrival order, rows in stored order (verified identical to the R11 fit.train.jsonl construction)",
+    "fit_eligible_rule": "at decision point k only init_fit and dev events 1..k-1 may be fitted",
+    "never_fitted": ["rul-gate-01", "official package test/RUL files"],
+    "scoring_only": ["rul-gate-01 (FD003 train units 86-100, 3636 rows, 15 machines)"]
+  },
+  "decision_points": {
+    "dev": [
+      {"k": 2, "evaluate_event": "rul-dev-02", "fit_rows": 20626, "adam_steps": 81},
+      {"k": 3, "evaluate_event": "rul-dev-03", "fit_rows": 29181, "adam_steps": 114},
+      {"k": 4, "evaluate_event": "rul-dev-04", "fit_rows": 38618, "adam_steps": 151},
+      {"k": 5, "evaluate_event": "rul-dev-05", "fit_rows": 48004, "adam_steps": 188},
+      {"k": 6, "evaluate_event": "rul-dev-06", "fit_rows": 56361, "adam_steps": 221},
+      {"k": 7, "evaluate_event": "rul-dev-07", "fit_rows": 65701, "adam_steps": 257},
+      {"k": 8, "evaluate_event": "rul-dev-08", "fit_rows": 76119, "adam_steps": 298},
+      {"k": 9, "evaluate_event": "rul-dev-09", "fit_rows": 86298, "adam_steps": 338},
+      {"k": 10, "evaluate_event": "rul-dev-10", "fit_rows": 96594, "adam_steps": 378},
+      {"k": 11, "evaluate_event": "rul-dev-11", "fit_rows": 107014, "adam_steps": 419},
+      {"k": 12, "evaluate_event": "rul-dev-12", "fit_rows": 117326, "adam_steps": 459}
+    ],
+    "gate": {"k": 13, "evaluate_event": "rul-gate-01", "fit_rows": 126950, "adam_steps": 496,
+             "policy": "frozen risk check only; never used for arm selection or tuning; labels read only after all arm checkpoints are frozen"},
+    "pooled_next": "union of events rul-dev-02..rul-dev-12 (106324 rows); primary research metric"
+  },
+  "arms": {
+    "C0-official-mse": {
+      "kind": "official_mse",
+      "mechanism": "same-budget original-format true continuation control (plain official loss and plain per-row sampling)",
+      "loss": "mean squared error in normalized target space (official)",
+      "sampling": "one epoch, official epoch-indexed permutation SeedSequence([42, 15]), batch 256"
+    },
+    "E-w1-machine-equal": {
+      "kind": "weighted_mse",
+      "mechanism": "whole-machine equal total weight (whole fitting segment, single factor)",
+      "row_weight": "w_i = (1 / n_rows(machine_i)) normalized so mean(w) = 1 over the whole fitting pool",
+      "sampling": "identical rows, order, batch partition and steps to C0"
+    },
+    "E-w2-staged-recency": {
+      "kind": "staged_sampling",
+      "mechanism": "staged whole-machine sampling: first half of the epoch batches from the whole fitting pool, second half from the most recently scored event machines",
+      "stage_rule": "same total rows and same number of Adam steps as C0; stage A = ceil(steps/2) batches from a fresh permutation of all fit rows; stage B = remaining batches from the most recently scored event rows, drawn with replacement when that event has fewer rows than needed",
+      "rng": "SeedSequence([42, 15, 101]) for the stage-A permutation; SeedSequence([42, 15, 102]) for stage-B draws",
+      "loss": "official mean squared error"
+    },
+    "E-l1-asym-over": {
+      "kind": "asymmetric_mse",
+      "mechanism": "training-side overestimation-risk loss (single factor)",
+      "loss": "mean( w(e) * e^2 ) with e = prediction - truth in normalized target space, w(e) = 1.0 for e <= 0 and 1.0 + lambda for e > 0; lambda = 1.0",
+      "sampling": "identical rows, order, batch partition and steps to C0",
+      "note": "no per-batch weight renormalization; same gradient clipping and Adam as the official trainer"
+    },
+    "E-c1-combination": {
+      "kind": "conditional_combination",
+      "rule": "run only if at least one of E-w1 / E-w2 / E-l1 has pooled_next RMSE improvement >= 0.5 cycles versus C0 and passes the underestimate, overestimate, worst-machine and outside-official-direction guards on dev data. Combine exactly those passing mechanisms: row weight = machine weight (if E-w1 passed) * (1 + lambda * 1[e > 0]) (if E-l1 passed); staged batch composition of E-w2 (if passed) applied on top. Do not run any combination using an arm without positive evidence.",
+      "selection_data": "dev events only (rul-dev-02..12); rul-gate-01 labels are not read before the combination definition is written"
+    },
+    "E-t1-causal-teacher": {
+      "kind": "teacher_distillation",
+      "config": "configs/run_modes/round13_engine_teacher.json",
+      "mechanism": "causal-window teacher (condition-normalized 30-cycle causal summary + HistGB) provides cross-fitted out-of-fold training targets; student is the same official single-point MLP continuation on the same rows and budget; inference needs only the official 24-dimensional input",
+      "student_target": "y' = clip(0.5 * y + 0.5 * teacher_oof, 0, None)",
+      "control": "C0 (same rows, same budget, true-label supervision)"
+    }
+  },
+  "guards": {
+    "research_shortlist": {
+      "pooled_next_rmse_improvement_cycles": 0.5,
+      "outside_official_dev_same_direction": "arm outside_official_dev RMSE on events 2..12 < C0 value",
+      "underestimate_tail": "pooled_next negative_p95 <= 1.05 * C0 and negative_part_p95 <= 1.05 * C0",
+      "overestimate_guard": "pooled_next overestimate_rate <= C0 + 0.02",
+      "bias_guard": "pooled_next mean_error >= C0 mean_error - 2.0 cycles (no broad downward shift)",
+      "worst_machine": "worst single-machine RMSE on events 2..12 <= 1.02 * C0 worst single-machine RMSE",
+      "truncation_points": "no preregistered causal truncation fraction (0.25, 0.50, 0.75, 1.00 of each machine life) degrades against C0 by more than 2% relative",
+      "fd003_frozen_risk_check": "on rul-gate-01: RMSE, overestimate_rate, positive_p95 and positive_part_p95 each <= C0 gate values",
+      "cost_guard": "peak RSS <= 2048 MiB and per-decision-point fit wall <= 120 s"
+    },
+    "reported_but_not_used_for_selection": [
+      "inherited forward gate relative change (-1% material improvement threshold) on rul-dev-02",
+      "FD003 two-sided tails versus the inherited static 73.58136010041812",
+      "gap versus the frozen temporal strong control 50.396472 on the identical event coverage",
+      "official exposure group split (official_fit / official_validation / outside_official_dev)",
+      "preregistered causal truncation-point device errors"
+    ]
+  },
+  "budget": {
+    "wall_seconds_ceiling": 1800,
+    "cpu_cores_requested": 1,
+    "gpu": "disabled",
+    "network": "none",
+    "rows_per_arm_total": 868792,
+    "adam_steps_per_arm_total": 3400,
+    "max_fit_rows_single_run": 126950,
+    "peak_rss_mib_ceiling": 2048,
+    "arms_planned": ["C0-official-mse", "E-w1-machine-equal", "E-w2-staged-recency", "E-l1-asym-over", "E-c1-combination-if-positive", "E-t1-causal-teacher"],
+    "teacher_development_cost": "reported separately; teacher training is a development-time cost, the deployable student inference needs only the official 24-dimensional input"
+  },
+  "stopping_rules": [
+    "stop and report an implementation mismatch if C0 at k=2 does not reproduce the inherited candidate sha256 5e2b6517... byte for byte",
+    "record an arm as FAILED and continue the others if any run produces non-finite state, fails official Model.validate() or fails the official loader on reload",
+    "stop all remaining arms and report partial results if total wall exceeds 1800 s",
+    "never read official test/RUL files, never fit the gate event, never use gate labels for selection",
+    "if every arm is negative, report the negative result and keep C0 output unchanged"
+  ]
+}

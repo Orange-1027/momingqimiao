@@ -1,0 +1,357 @@
+{
+  "schema_version": "1.0",
+  "protocol_version": "zxe-data-split/2026-11-11-r4-p2",
+  "plan_version": "zxe-plan/2026-11-11-r4-p2-r2",
+  "task": "gas",
+  "plan_id": "P2-FORWARD-SHADOW-DEV",
+  "title": "气体 P2 前向影子开发分支（batch4–8 自然批次顺序；不触碰 batch9/10）",
+  "status": "pre_registered_before_run",
+  "status_note": "阈值、角色、预算在运行前登记；本文件生成后未按本轮成绩调整。",
+  "revision": {
+    "version": "zxe-plan/2026-11-11-r4-p2-r2",
+    "date": "2026-11-11",
+    "supersedes": "r3 的 P2 仅作为备选描述，未分配实际事件",
+    "trigger": "复核意见：门控后无开发评分事件，需用 batch4–8 自然顺序建立可评价的前向影子闭环",
+    "summary": "dev_stream=batch4–8（5事件），取消静态门控块（candidate_gate 为空，mode=forward_shadow），locked_final 保持 batch9/10；候选在下一事件到达前冻结，到达后候选与现役先预测封存，再释放反馈比较并决定是否晋升；PASS 且存在下一开发事件时才晋升，晋升后在后续事件上做实际评分。 决策规则r2：关键类Recall下降容忍度0.10（运行前固定，避免P1静态门控的0.03导致任何正收益都因个别类拒绝；未看P2结果）。"
+  },
+  "data_source": {
+    "dataset_key": "uci_gas_sensor_array_drift",
+    "display_name": "UCI Gas sensor array drift dataset（A包本地副本）",
+    "provenance_class": "official_A_package_local_copy",
+    "official_package_identity": "confirmed_official_A_package",
+    "source_registration": "r3",
+    "local_experiment_label": "A_SIMULATED",
+    "source_subdir": "gas+sensor+array+drift+dataset/Dataset",
+    "file_pattern": "batch{n}.dat",
+    "path_policy": "相对 ZHIXUN_DATA_ROOT；不写死本机绝对路径"
+  },
+  "unit_model": {
+    "unit_kind": "batch",
+    "unit_id_format": "gas.batch{n}",
+    "order_basis": "batch_number_time_forward",
+    "natural_time_available": true,
+    "time_note": "batch4→batch8 按批号顺序作为开发流到达序；批内无时间戳，不做批内时间切分。"
+  },
+  "label_model": {
+    "label_status": "available",
+    "target": "gas_class",
+    "class_values": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "metric_policy": {
+      "metric_policy_id": "gas-fixed6-r2",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "average": "macro",
+      "zero_division": 0,
+      "primary_key": "eval/current/macro_f1",
+      "auxiliary_key": "eval/auxiliary/macro_f1_present_classes",
+      "note": "与E0一致；缺类逐类Recall不可判。"
+    },
+    "label_release_default": "after_verified_seal"
+  },
+  "roles": {
+    "init_fit": {
+      "purpose": "初始化拟合（与r3/E0相同，保证同初始制品）",
+      "unit_ids": [
+        "gas.batch1",
+        "gas.batch2"
+      ],
+      "row_selection": {
+        "mode": "all_except_holdouts",
+        "holdout_ids": [
+          "old_domain_b12"
+        ]
+      },
+      "expected_rows": 1349,
+      "label_access": "available_before_deploy",
+      "fit_eligible": true,
+      "replay_eligible": true
+    },
+    "init_valid": {
+      "purpose": "初始化拟合的独立验证（与E0相同）",
+      "unit_ids": [
+        "gas.batch3"
+      ],
+      "row_selection": {
+        "mode": "all_rows"
+      },
+      "expected_rows": 1586,
+      "label_access": "available_before_deploy",
+      "fit_eligible": false,
+      "replay_eligible": false
+    },
+    "dev_stream": {
+      "purpose": "开发前向影子流：batch4–8 逐一到达，候选在下一事件到达前冻结",
+      "unit_ids": [
+        "gas.batch4",
+        "gas.batch5",
+        "gas.batch6",
+        "gas.batch7",
+        "gas.batch8"
+      ],
+      "row_selection": {
+        "mode": "all_rows"
+      },
+      "expected_rows": 6565,
+      "label_access": "after_verified_seal",
+      "fit_eligible": true,
+      "fit_eligible_condition": "该事件已评分 AND round >= fit_eligible_from_round",
+      "replay_eligible": true,
+      "tunable_for_strategy": true,
+      "notes": "batch7/8 在r3中为门控块；P2把它们作为门控后/前向影子开发事件，不用于最终评价。"
+    },
+    "candidate_gate": {
+      "purpose": "P2 无静态门控块：门控判定改用“下一开发事件的封存预测”做前向影子",
+      "unit_ids": [],
+      "mode": "forward_shadow_on_next_dev_event",
+      "gate_availability": {
+        "rule": "无静态门控块；前向影子决策只使用已到达并已封存评分的开发事件",
+        "blocks": []
+      },
+      "label_access": "after_verified_seal",
+      "fit_eligible": false,
+      "replay_eligible": false,
+      "tunable_for_strategy": false,
+      "notes": "决策收益在评价批上计算；晋升后效果在后续事件上计算；两者分开记录。"
+    },
+    "locked_final": {
+      "purpose": "锁定终测（保持 r3 原样，本轮不解锁、不装载）",
+      "unit_ids": [
+        "gas.batch9",
+        "gas.batch10"
+      ],
+      "row_selection": {
+        "mode": "all_rows"
+      },
+      "expected_rows": 4070,
+      "label_access": "after_final_scoring_only",
+      "fit_eligible": false,
+      "replay_eligible": false,
+      "tunable_for_strategy": false,
+      "evaluation_mode": "PERMANENT_HOLDOUT_STATIC",
+      "notes": "开发运行只登记元信息，不装载特征/标签；不得用门控或影子成绩冒充终测。"
+    },
+    "old_domain_audit": {
+      "purpose": "旧域审计（与E0相同，本轮不用于训练/选择）",
+      "unit_ids": [
+        "gas.batch1",
+        "gas.batch2"
+      ],
+      "row_selection": {
+        "mode": "holdout",
+        "holdout_ids": [
+          "old_domain_b12"
+        ]
+      },
+      "expected_rows": 340,
+      "label_access": "audit_only",
+      "fit_eligible": false,
+      "replay_eligible": false,
+      "tunable_for_strategy": false
+    }
+  },
+  "holdout_rules": [
+    {
+      "id": "old_domain_b12",
+      "source_units": [
+        "gas.batch1",
+        "gas.batch2"
+      ],
+      "target_role": "old_domain_audit",
+      "fraction": 0.2,
+      "seed": 20261111,
+      "stratify_by": "label",
+      "salt": "zxe-old-domain-2026-11-11",
+      "ranking": "sha256(str(salt)+'|'+unit_id+'|'+str(row_index))",
+      "recompute": "逐源单位×逐类别：sha256(salt|unit_id|row_index)升序，每类取ceil(0.20*n)，batch1 90 + batch2 250 = 340"
+    }
+  ],
+  "streams": {
+    "dev": {
+      "purpose": "P2开发前向影子流（batch4–8）",
+      "simulated": true,
+      "order_scope": "arrival_sequence_global",
+      "events": [
+        {
+          "event_id": "gas-p2-dev-01",
+          "unit_id": "gas.batch4",
+          "order": 1,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_verified_seal",
+          "fit_eligible_from_round": 1
+        },
+        {
+          "event_id": "gas-p2-dev-02",
+          "unit_id": "gas.batch5",
+          "order": 2,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_verified_seal",
+          "fit_eligible_from_round": 2
+        },
+        {
+          "event_id": "gas-p2-dev-03",
+          "unit_id": "gas.batch6",
+          "order": 3,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_verified_seal",
+          "fit_eligible_from_round": 3
+        },
+        {
+          "event_id": "gas-p2-dev-04",
+          "unit_id": "gas.batch7",
+          "order": 4,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_verified_seal",
+          "fit_eligible_from_round": 4
+        },
+        {
+          "event_id": "gas-p2-dev-05",
+          "unit_id": "gas.batch8",
+          "order": 5,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_verified_seal",
+          "fit_eligible_from_round": 5
+        }
+      ]
+    },
+    "gate": {
+      "purpose": "P2无静态门控块",
+      "simulated": true,
+      "order_scope": "arrival_sequence_global",
+      "events": []
+    },
+    "final": {
+      "purpose": "锁定终测（本轮不得到达）",
+      "simulated": false,
+      "order_scope": "arrival_sequence_global",
+      "events": [
+        {
+          "event_id": "gas-p2-final-01",
+          "unit_id": "gas.batch9",
+          "order": 6,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_final_scoring_only"
+        },
+        {
+          "event_id": "gas-p2-final-02",
+          "unit_id": "gas.batch10",
+          "order": 7,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_final_scoring_only"
+        }
+      ]
+    }
+  },
+  "arrival_sequence": [
+    {
+      "order": 1,
+      "unit_id": "gas.batch4",
+      "role": "dev_stream",
+      "event_id": "gas-p2-dev-01"
+    },
+    {
+      "order": 2,
+      "unit_id": "gas.batch5",
+      "role": "dev_stream",
+      "event_id": "gas-p2-dev-02"
+    },
+    {
+      "order": 3,
+      "unit_id": "gas.batch6",
+      "role": "dev_stream",
+      "event_id": "gas-p2-dev-03"
+    },
+    {
+      "order": 4,
+      "unit_id": "gas.batch7",
+      "role": "dev_stream",
+      "event_id": "gas-p2-dev-04"
+    },
+    {
+      "order": 5,
+      "unit_id": "gas.batch8",
+      "role": "dev_stream",
+      "event_id": "gas-p2-dev-05"
+    },
+    {
+      "order": 6,
+      "unit_id": "gas.batch9",
+      "role": "locked_final",
+      "event_id": "gas-p2-final-01"
+    },
+    {
+      "order": 7,
+      "unit_id": "gas.batch10",
+      "role": "locked_final",
+      "event_id": "gas-p2-final-02"
+    }
+  ],
+  "decision_rule": {
+    "rule_id": "gas-p2-forward-shadow-decision-r2",
+    "mode": "forward_shadow_same_batch",
+    "metric": "eval/current/macro_f1",
+    "delta_min": 0.02,
+    "epsilon_max": 0.1,
+    "min_samples": 100,
+    "min_class_support": 20,
+    "max_candidates_per_event": 1,
+    "max_promotions": 3,
+    "max_evidence_age_events": 1,
+    "decision_event_role": "dev_stream",
+    "promotion_target_role": "dev_stream",
+    "delta_units": "absolute_macro_f1",
+    "pre_registered": true,
+    "note": "运行前预注册：δ=0.02、min_samples=100、支持>=20的类别Recall下降<=0.10；阈值在P2运行前写入本文件，未依据P2成绩调整；P1静态门控分支使用0.03，其结果显示该严格阈值会拒绝高macro收益候选，因此P2单独预注册较宽松的关键类保护上限，并在报告中明确两分支规则不同。"
+  },
+  "training_eligibility": {
+    "fit_eligible_rule": "round >= fit_eligible_from_round",
+    "round_definition": "round=当前已评分开发事件序号（1..5）",
+    "fit_scope": "init_fit + 所有已评分且满足 fit_eligible_from_round 的 dev 事件",
+    "candidate_freeze": "候选在下一事件到达前训练并冻结；不得用下一事件标签"
+  },
+  "budget": {
+    "max_candidates_per_event": 1,
+    "max_promotions": 3,
+    "backend": "local CPU single process",
+    "note": "预算在运行前登记；未用本轮成绩调整。"
+  },
+  "evaluation_coverage": {
+    "post_gate_dev_scoring_events": [
+      "gas-p2-dev-02",
+      "gas-p2-dev-03",
+      "gas-p2-dev-04",
+      "gas-p2-dev-05"
+    ],
+    "note": "P2 用 batch5–8 作为晋升后的后续评分事件；最后一批 batch8 之后的晋升无法观察（分别记录）。最终独立评价仍只能来自 locked_final 或官方B流，本轮不解锁。"
+  },
+  "checks": {
+    "expected_units": 12,
+    "expected_files": 10,
+    "expected_rows": 13910,
+    "expected_init_fit_rows": 1349,
+    "expected_init_valid_rows": 1586,
+    "expected_old_domain_rows": 340,
+    "expected_dev_rows": 6565,
+    "expected_locked_rows": 4070,
+    "role_disjoint_required": true,
+    "locked_final_not_loaded_in_dev": true
+  },
+  "provenance": {
+    "created_at": "2026-11-11",
+    "author": "data-protocol-engineer",
+    "rule_source": "复核意见（本轮）：allow forward-shadow using batch4–8; no unlock of batch9/10",
+    "config_version_note": "独立计划文件；不修改 r3 的 gas.json，保留 E0/P1 复现能力。"
+  }
+}

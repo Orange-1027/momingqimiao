@@ -1,0 +1,291 @@
+{
+  "contract_version": "zxe-platform-contract/2026-11-12-r1",
+  "schema_version": "1.0",
+  "title": "评测平台 SDK 契约登记与本地模拟回执校验",
+  "purpose": "按现有正式规则、会议转写与团队平台截图转述能确认的字段做契约校验；本地模拟回执只能标 MOCK_PLATFORM，正式回执只能标 PLATFORM 且本轮不得伪造。未确认字段全部登记为待核实项。",
+  "status": "formal_binding_blocked_pending_sdk",
+  "verification_date": "2026-11-12",
+  "sources": [
+    {
+      "source_id": "R01",
+      "kind": "formal_rules_pdf",
+      "path": "赛题/智训引擎赛题规则.pdf",
+      "extract_path": "赛题/规则提取_初稿.txt",
+      "pages": "3-5",
+      "evidence_level": "formal_confirmed",
+      "note": "正式赛题规则。仓库外资料，仅登记引用，不进入运行依赖。"
+    },
+    {
+      "source_id": "R05",
+      "kind": "meeting_transcript",
+      "path": "赛题/培训纪要.txt",
+      "evidence_level": "meeting_transcript_only",
+      "note": "线上培训逐字转写；ASR 错字多，PyArrow/PyTorch/petrel 均按 PyTRiO 登记；不能替代 SDK 文档。"
+    },
+    {
+      "source_id": "V01",
+      "kind": "platform_screenshots_team_transcription",
+      "path": "配套材料/项目工作资料/智训引擎_技术方案审查与迭代路线_v2.0_20261111.md §2.1",
+      "evidence_level": "team_transcription_pending_recheck",
+      "note": "队长提供的平台截图，团队转述，本机无可机器校验的原图归档。"
+    },
+    {
+      "source_id": "P05",
+      "kind": "public_docs_reference",
+      "path": "《完整技术实施手册》4.2 引 PyTRiO 公开文档（OpenAI 兼容接口）",
+      "evidence_level": "public_docs_unverified_locally",
+      "note": "公开通用端点不是赛事网关授权证明；运行时只接受批准 URL 与精确模型 ID。"
+    }
+  ],
+  "confirmed_requirements": [
+    {
+      "field": "hidden_test_managed_by_platform",
+      "requirement": "正式评测在平台管理的隐藏测试流上执行，团队赛前无权访问",
+      "source": "R01 p3",
+      "evidence_level": "formal_confirmed"
+    },
+    {
+      "field": "offline_unified_eval_environment",
+      "requirement": "正式评测由组委会在指定设备上以统一、离线的运行环境执行",
+      "source": "R01 p3/p4",
+      "evidence_level": "formal_confirmed"
+    },
+    {
+      "field": "pytrio_driver_model",
+      "requirement": "驱动 Harness 的大模型须为 PyTRiO 训练得到的模型或 PyTRiO Qwen3.8-27B",
+      "source": "R01 p3",
+      "evidence_level": "formal_confirmed"
+    },
+    {
+      "field": "official_data_package_scope",
+      "requirement": "官方数据包含公开训练/验证集（含标签）、评测脚本与隐藏测试流",
+      "source": "R01 p3",
+      "evidence_level": "formal_confirmed"
+    },
+    {
+      "field": "full_experiment_records_required",
+      "requirement": "全部训练、微调、调整与评估实验须按《实验记录规范》在云端实验记录平台完整记录，并提交可查链接或查询依据",
+      "source": "R01 p3-p4",
+      "evidence_level": "formal_confirmed"
+    },
+    {
+      "field": "three_attempt_chain_threshold",
+      "requirement": "基础门槛要求完整记录；会议口径为至少三次“读历史→做实验→依据结果决策”尝试迭代，正式计数口径待 SDK/细则",
+      "source": "R01 p4 + R05 19:11",
+      "evidence_level": "meeting_transcript_only"
+    },
+    {
+      "field": "baseline_static_threshold",
+      "requirement": "正式综合性能不得低于组委会静态基线（部署后不再更新的模型）",
+      "source": "R01 p4",
+      "evidence_level": "formal_confirmed"
+    },
+    {
+      "field": "batch_delivery_decision_before_next",
+      "requirement": "B 包按批次下发；必须先输出当前批模型或不上线判断，才能获取下一批数据",
+      "source": "R05 41:09 / 46:xx",
+      "evidence_level": "meeting_transcript_only"
+    },
+    {
+      "field": "eval_stream_labels_available",
+      "requirement": "评测流上系统总能拿到标签，无需额外申请配额（与“B包标签受限”并存，时点/用途/留存待 Q02/Q03/Q08）",
+      "source": "R05 44:16",
+      "evidence_level": "meeting_transcript_only"
+    },
+    {
+      "field": "resource_envelope_4c8g_no_gpu_2gb",
+      "requirement": "评测环境 4 核 8GB、无 GPU、提交镜像 ≤2GB，仅允许访问 PyTRiO 模型服务",
+      "source": "R05 27:26-28:34、14:18",
+      "evidence_level": "meeting_transcript_only"
+    },
+    {
+      "field": "ten_optimization_rounds_per_dataset",
+      "requirement": "三任务从平台提供的 CPU 检查点开始，每数据集 10 轮优化；轮次/梯度步/试运行次数分别记账",
+      "source": "V01 §2.1（平台截图转述）",
+      "evidence_level": "team_transcription_pending_recheck"
+    },
+    {
+      "field": "trial_and_formal_run_limits",
+      "requirement": "每队最多 10 次试运行（跨版本累计）；正式最多 2 次，第二次须申请，取有效较高成绩",
+      "source": "V01 §2.1（平台截图转述）",
+      "evidence_level": "team_transcription_pending_recheck"
+    },
+    {
+      "field": "pytrio_openai_compatible",
+      "requirement": "PyTRiO 提供 OpenAI 兼容调用与托管权重路径（公开文档；赛事网关授权另行核实）",
+      "source": "P05 / 手册 4.2",
+      "evidence_level": "public_docs_unverified_locally"
+    }
+  ],
+  "unconfirmed_critical": [
+    {
+      "id": "Q02",
+      "item": "官方取批/提交/ACK/生效/幂等契约与 SDK 方法名、字段名",
+      "affects": "流事件定义、预测封存时点、状态机、回执对账",
+      "blocks": "PLATFORM 证据与正式提交",
+      "handling": "缺失时阻塞，不用 fake 冒充正式；本地只走 MOCK_PLATFORM"
+    },
+    {
+      "id": "Q03",
+      "item": "标签释放时点/粒度/保留期限/可进入后续训练范围",
+      "affects": "fit_eligible_from_round 与回放资格",
+      "blocks": "自动标签使用与正式在线训练",
+      "handling": "默认先封存后评分；范围以 SDK 许可为准"
+    },
+    {
+      "id": "Q05",
+      "item": "PyTRiO 精确模型 ID、批准 URL、网关频率、额度、重试与降级政策",
+      "affects": "LLM Provider 绑定、资源评分",
+      "blocks": "真实 LLM 调用与正式评测",
+      "handling": "运行时注入；本仓库不含真实值"
+    },
+    {
+      "id": "Q07",
+      "item": "官方评分脚本/静态基线/分值公式",
+      "affects": "客观分与门槛判定",
+      "blocks": "正式成绩声明",
+      "handling": "本地指标显式标非官方口径"
+    },
+    {
+      "id": "Q08",
+      "item": "记录同步通道与评测期网络白名单（SwanLab 云端与断网评测如何并存）",
+      "affects": "实验记录导出链路",
+      "blocks": "评测期云端记录",
+      "handling": "评测期按无外网处理，仅本地离线记录 + 获准补传"
+    },
+    {
+      "id": "Q09",
+      "item": "提交镜像格式/入口/挂载/装载检查点方式/时限",
+      "affects": "镜像打包与冷启动",
+      "blocks": "正式提交",
+      "handling": "本地 Dockerfile 草案保留，正式按官方规范转换"
+    },
+    {
+      "id": "Q13",
+      "item": "每轮允许的数据/标签/训练候选数与生效时点",
+      "affects": "状态机与预算",
+      "blocks": "正式 10 轮执行",
+      "handling": "本地按预注册模拟执行，轮次语义待平台确认"
+    }
+  ],
+  "evidence_classes": {
+    "PLATFORM": {
+      "meaning": "真实平台 SDK/网关返回并已按确认契约校验的正式回执",
+      "produced_this_round": false,
+      "requires": [
+        "SDK 契约版本与真实 SDK 版本",
+        "原始回执原文与 SHA-256",
+        "formal_gate 全部放行"
+      ]
+    },
+    "MOCK_PLATFORM": {
+      "meaning": "本地模拟平台回执，仅用于验证状态机与契约解析，不是正式 ACK",
+      "produced_this_round": true,
+      "requires": [
+        "source=mock_platform",
+        "mock_profile_version",
+        "禁止出现 platform_only_fields"
+      ]
+    },
+    "SYNTHETIC_ONLY": {
+      "meaning": "合成夹具/模拟 Provider 证据，不涉及平台回执",
+      "produced_this_round": true
+    }
+  },
+  "normalized_receipt": {
+    "schema_id": "zxe-platform-receipt/2026-11-12-r1",
+    "internal_note": "以下字段是团队内部规范化回执契约（内部设计），不代表官方 SDK 已有同名字段；官方字段映射待 Q02。",
+    "required_fields": [
+      "receipt_id",
+      "evidence_class",
+      "source",
+      "phase",
+      "status",
+      "batch_id",
+      "round_index",
+      "payload_sha256",
+      "idempotency_key",
+      "issued_at"
+    ],
+    "optional_fields": [
+      "attempt",
+      "note",
+      "contract_version"
+    ],
+    "phase_enum": [
+      "PREDICT_SUBMIT",
+      "DECISION_SUBMIT",
+      "MODEL_UPDATE_SUBMIT",
+      "ACK",
+      "ACQUIRE_BATCH"
+    ],
+    "status_enum": [
+      "ACCEPTED",
+      "REJECTED",
+      "DUPLICATE_IGNORED",
+      "UNKNOWN"
+    ],
+    "mock_profile_version": "zxe-mock-platform/2026-11-12-r1",
+    "mock_allowed_fields": [
+      "receipt_id",
+      "evidence_class",
+      "source",
+      "phase",
+      "status",
+      "batch_id",
+      "round_index",
+      "payload_sha256",
+      "idempotency_key",
+      "issued_at",
+      "attempt",
+      "note",
+      "contract_version",
+      "mock_profile_version"
+    ],
+    "platform_only_fields": [
+      "sdk_version",
+      "sdk_receipt_id",
+      "platform_raw_status",
+      "platform_raw_receipt_sha256",
+      "effective_at",
+      "platform_submitted_at"
+    ],
+    "field_evidence_level": {
+      "receipt_id": "team_internal",
+      "phase": "team_internal",
+      "status": "team_internal",
+      "batch_id": "team_internal",
+      "round_index": "team_internal",
+      "payload_sha256": "team_internal",
+      "idempotency_key": "team_internal",
+      "sdk_version": "unconfirmed_pending_Q02",
+      "sdk_receipt_id": "unconfirmed_pending_Q02",
+      "platform_raw_status": "unconfirmed_pending_Q02",
+      "effective_at": "unconfirmed_pending_Q02"
+    }
+  },
+  "formal_gate": {
+    "blocked": true,
+    "blocked_reason": "正式 SDK 文档/包、字段映射、ACK/幂等/生效语义与官方评分脚本均未取得（Q02/Q05/Q07/Q08/Q09/Q13）；本轮授权仅本地模拟，禁止真实云端调用与正式提交。",
+    "required_before_unblock": [
+      "取得官方 SDK 文档与包并登记 SHA-256",
+      "逐字段映射表（官方字段→内部字段）及样例回执",
+      "Q02/Q05/Q07/Q08/Q09/Q13 关闭并留证",
+      "PLATFORM 回执解析/对账/幂等/生效点测试通过",
+      "获准试运行授权与额度"
+    ],
+    "release_conditions": [
+      "formal_profile 环境注入完整（不落仓库）",
+      "平台契约校验器对样例 PLATFORM 回执全字段通过",
+      "人工双复核并登记授权时间"
+    ]
+  },
+  "mock_profile_path": "configs/platform/local_mock.json",
+  "formal_profile_path": "configs/platform/formal_profile.json",
+  "forbidden_actions": [
+    "把 MOCK_PLATFORM 回执登记为 PLATFORM 证据",
+    "缺少 SDK 原文时虚构平台回执字段或状态码",
+    "把本地模拟平台回执写入 SwanLab 作为正式实验记录",
+    "把会议转述/平台截图转述当作正式 SDK 契约"
+  ]
+}

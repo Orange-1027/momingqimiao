@@ -1,0 +1,203 @@
+{
+  "menu_id": "zxe-llm-menu/2026-11-12-r2",
+  "menu_version": 2,
+  "schema_version": "1.0",
+  "status": "task_registered_preset_bound",
+  "created_at": "2026-11-12",
+  "previous_menu_id": "zxe-llm-menu/2026-11-12-r1",
+  "purpose": "有限决策菜单：大模型只能在已登记动作与预设内提出建议，实际执行由 Python 许可/数据/预算/门控校验决定。",
+  "binding_note": "本菜单登记决策层候选白名单。训练数值的权威来源是任务预注册配置（当前为 T1 的 configs/data_splits/gas_e0e2_mlp.json），本文件不复制训练超参数，只绑定 preset_id 与源配置内容哈希，并在每次校验时复算。",
+  "claim_restriction": {
+    "preset_origin": "T1 预注册策略（configs/data_splits/gas_e0e2_mlp.json#candidate_policy）",
+    "t1_run_execution_mode": "rule_policy_only",
+    "decision_menu_invoked_in_t1_run": false,
+    "must_not_claim": [
+      "Qwen/决策菜单已在 T1 真实运行中被使用",
+      "T1 的候选训练或门控结果由菜单/大模型决策产生"
+    ],
+    "note": "绑定仅表示决策层现在允许选择该预设；T1 的正式运行仍是规则策略执行，两者不得混为同一证据。"
+  },
+  "change_log": [
+    {
+      "menu_version": 1,
+      "menu_id": "zxe-llm-menu/2026-11-12-r1",
+      "date": "2026-11-12",
+      "summary": "初版：2 个 development_demo 演示预设（enabled）+ T1 占位项 gas-mlp-head-only-r1（disabled）；用于模拟 Provider 决策链与故障注入验证。"
+    },
+    {
+      "menu_version": 2,
+      "menu_id": "zxe-llm-menu/2026-11-12-r2",
+      "date": "2026-11-12",
+      "summary": "正式绑定 T1 预注册预设 gas-mlp-head-only-r1（enabled、task_registered，绑定 configs/data_splits/gas_e0e2_mlp.json 路径、文件 sha256、policy_id、plan 版本）；两项演示预设退役为 disabled；新增 claim_restriction：不得声称 Qwen/菜单已在 T1 真实运行中使用。"
+    }
+  ],
+  "actions": [
+    "KEEP",
+    "UPDATE",
+    "ROLLBACK"
+  ],
+  "presets": [
+    {
+      "preset_id": "gas-mlp-head-only-r1",
+      "task": "gas",
+      "enabled": true,
+      "registration_status": "task_registered",
+      "change_scope": "classification_head_only",
+      "requires_independent_validation": true,
+      "data_scope": {
+        "roles": [
+          "init_fit",
+          "dev_stream"
+        ],
+        "fit_eligible_only": true,
+        "forbidden_roles": [
+          "init_valid",
+          "candidate_gate",
+          "locked_final",
+          "old_domain_audit"
+        ]
+      },
+      "task_binding": {
+        "source_config": "configs/data_splits/gas_e0e2_mlp.json",
+        "source_config_sha256": "sha256:f2c62a4c62aee6ada54a0c5e36fbb4b136906c829650707ddbf72d689dc59ac9",
+        "source_policy_id": "gas-mlp-head-only-r1",
+        "source_plan_id": "GAS-MLP-E0E2",
+        "source_plan_version": "zxe-plan/2026-11-12-r1",
+        "training_parameters_authority": "configs/data_splits/gas_e0e2_mlp.json",
+        "binding_verified_by": "llm-platform",
+        "binding_verified_at": "2026-11-12",
+        "verification_method": "sha256(file bytes) 与 candidate_policy.policy_id 每次 validate-configs 复算核对；训练数值以源配置为准，本菜单不复制。"
+      },
+      "notes": "来自 T1 预注册策略；T1 正式运行由规则策略执行、未经决策菜单调用。绑定只表示决策层可选中该预设，不得据此声称 Qwen/菜单已在真实运行中被使用。"
+    },
+    {
+      "preset_id": "gas-headonly-lr0.0003-1ep",
+      "task": "gas",
+      "enabled": false,
+      "registration_status": "development_demo_retired",
+      "change_scope": "classification_head_only",
+      "learning_rate": 0.0003,
+      "epochs": 1,
+      "max_steps": 4,
+      "requires_independent_validation": true,
+      "data_scope": {
+        "roles": [
+          "init_fit",
+          "dev_stream"
+        ],
+        "fit_eligible_only": true,
+        "forbidden_roles": [
+          "init_valid",
+          "candidate_gate",
+          "locked_final",
+          "old_domain_audit"
+        ]
+      },
+      "retired_reason": "演示预设：仅用于 v1 合成决策链；正式绑定 T1 预注册预设后退役，历史证据（d2-llm 旧 run）仍按当时菜单快照解释。",
+      "notes": "演示预设（已退役，enabled=false）。不代表 T1 已验收配方，不得在正式运行中使用。"
+    },
+    {
+      "preset_id": "gas-headonly-lr0.001-1ep",
+      "task": "gas",
+      "enabled": false,
+      "registration_status": "development_demo_retired",
+      "change_scope": "classification_head_only",
+      "learning_rate": 0.001,
+      "epochs": 1,
+      "max_steps": 4,
+      "requires_independent_validation": true,
+      "data_scope": {
+        "roles": [
+          "init_fit",
+          "dev_stream"
+        ],
+        "fit_eligible_only": true,
+        "forbidden_roles": [
+          "init_valid",
+          "candidate_gate",
+          "locked_final",
+          "old_domain_audit"
+        ]
+      },
+      "retired_reason": "演示预设：仅用于 v1 合成决策链；正式绑定 T1 预注册预设后退役，历史证据（d2-llm 旧 run）仍按当时菜单快照解释。",
+      "notes": "演示预设（已退役，enabled=false）。不代表 T1 已验收配方，不得在正式运行中使用。"
+    }
+  ],
+  "preset_order": [
+    "gas-mlp-head-only-r1",
+    "gas-headonly-lr0.0003-1ep",
+    "gas-headonly-lr0.001-1ep"
+  ],
+  "task_preset_coverage": {
+    "gas": [
+      "gas-mlp-head-only-r1"
+    ],
+    "bearing": [],
+    "engine": []
+  },
+  "unregistered_task_note": "轴承与发动机的候选预设尚未登记：本菜单对其只允许 KEEP，或 ROLLBACK 到已验稳定制品；不得凭空生成超参数。",
+  "task_binding": {
+    "status": "task_registered_bound",
+    "expected_source": "configs/data_splits/gas_e0e2_mlp.json",
+    "expected_preset_id": "gas-mlp-head-only-r1",
+    "bound_at": "2026-11-12",
+    "bound_runs": [
+      {
+        "t1_run_id": "run-gas-mlp-e0e2-20261111T200003Z-95c2f762",
+        "t1_evidence_class": "A_SIMULATED",
+        "t1_run_execution_mode": "rule_policy_only",
+        "decision_menu_invoked_in_t1_run": false
+      }
+    ],
+    "t1_run_execution_mode": "rule_policy_only",
+    "decision_menu_invoked_in_t1_run": false,
+    "claim_restriction": "该预设来自 T1 预注册策略，但 T1 的正式运行是规则策略执行、未经决策菜单调用；该绑定不得被用来声称 Qwen/菜单已在真实运行中被使用，也不得把 T1 成绩归因于菜单决策。",
+    "formal_run_requirements": {
+      "require_task_registered_preset": true,
+      "current_enabled_presets_are_formal_ready": true,
+      "release_conditions": [
+        "每次正式运行前执行 scripts/validate_llm_adapter.py --mode validate-configs，确认源配置 sha256 与 policy_id 仍匹配（task_preset_binding_hash）",
+        "任何新增/更换预设必须先由任务预注册产出配置，再按同样方式绑定并升版菜单",
+        "菜单变更记入 change_log，旧版本菜单快照随历史证据保留"
+      ]
+    }
+  },
+  "verified_stable_artifacts": [],
+  "verified_stable_artifacts_note": "配置中不写死任何制品哈希；运行时由 Harness 状态注入已验证稳定制品（T2 接口：verified_stable_artifacts[{artifact_id, sha256, reason}]），ROLLBACK 目标必须在注入集合内。",
+  "limits": {
+    "max_evidence_ids_per_proposal": 6,
+    "max_reason_chars": 240,
+    "max_proposal_bytes": 8192,
+    "max_output_tokens": 150,
+    "max_summary_tokens": 900,
+    "max_history_items": 2
+  },
+  "cooldown": {
+    "events_between_updates": 1,
+    "note": "两次 UPDATE 之间至少间隔 1 个评分事件；与 T1/T2 冻结触发规则共同生效，本菜单不重算触发阈值。"
+  },
+  "rollback_policy": {
+    "enabled": true,
+    "requires_verified_target": true,
+    "requires_regression_evidence": true,
+    "max_per_run": 1,
+    "note": "仅当证据显示现役退化且目标在已验证稳定制品集合内时允许回滚；历史预测仍归属当时封存版本。"
+  },
+  "schema_binding": {
+    "proposal_schema": "configs/llm/output_schema.json",
+    "evidence_whitelist": "configs/llm/evidence_whitelist.json",
+    "provider_contract": "configs/llm/provider.json",
+    "budget": "configs/llm/budget.json",
+    "system_prompt": "configs/llm/system_prompt.txt"
+  },
+  "provenance": {
+    "source": [
+      "交接书 §三.4：有限决策菜单，例如 KEEP 或选择已登记训练预设",
+      "《完整技术实施手册》第五部分 5.1/5.2：action 仅 KEEP/UPDATE/ROLLBACK，冻结菜单编码 preset_id",
+      "v2.0 §4.4：Qwen 输入/输出校验、Python 校验范围权限与预算、超时/非法输出走规则 KEEP/DEFER",
+      "T1 预注册：configs/data_splits/gas_e0e2_mlp.json（policy_id=gas-mlp-head-only-r1）"
+    ],
+    "not_official_contract": true,
+    "external_sdk_required_before_formal": true
+  }
+}

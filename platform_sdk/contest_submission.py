@@ -1,0 +1,1278 @@
+"""Workspace v2 bridge for the existing NumPy CPU continuation path.
+
+Each round tries to leave a machine-checkable identity chain:
+
+    host parent artifact -> local 1-epoch continuation (Adam preserved)
+    -> submitted candidate -> host public scoring -> deterministic guards
+    -> trainer action KEEP/PROMOTE/ROLLBACK -> finish + ACK
+    -> expected_next_parent for the next round's parent verification
+
+The local, verifiable part lives in ``lineage`` (pure functions); the host ACK
+is only observed and recorded. A round never pretends that an ACK happened.
+"""
+from functools import lru_cache
+import copy
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+import time
+from contextlib import nullcontext
+
+from baselines import history as gas_history
+from baselines.model import (Model, REGRESSION_CALIBRATION_FORMAT,
+                             REGRESSION_CALIBRATION_KIND)
+from baselines.data import flatten, read_dataset
+from baselines.predict import predict as baseline_prediction
+from baselines.train import metrics, train_run
+from contest_harness.errors import HarnessError
+import aux_models
+import lineage
+import r3_history_guard as history_guard
+import r17_budget
+from round_decision import (
+    candidate_guard, metric_diagnostic, parse_action, public_gate, receipt_diagnostic, summary_metrics,
+)
+from training_strategy import recommend_training, strategy_thinking
+
+TASKS = ("classification", "regression")
+TASK_BY_DATASET = {"A": "classification", "B": "regression", "C": "regression"}
+LEARNING_RATES = {"A": 0.0003, "B": 0.0003, "C": 0.0002}
+PRIMARY = {"A": "macro_f1", "B": "rmse", "C": "rmse"}
+#: Gate reasons for which a previously promoted artifact may still be rolled
+#: back.  R17 adds the layered-gate reasons so a rejected/insufficient candidate
+#: does not accidentally disable the rollback safety path.
+ROLLBACK_ELIGIBLE_REASONS = (
+    None, "public_guard_rejected", "gas_key_class_risk",
+    # R17 layered-gate renderings (``_layered_rejection_reason``): a candidate
+    # rejected on measured performance or on evidence adequacy still leaves the
+    # previously promoted artifact eligible for the rollback safety path.
+    "gas_performance_risk", "gas_evidence_insufficient",
+    "regression_performance_risk", "regression_evidence_insufficient",
+)
+PREDICT_ARGV = ["python3", "/app/harness.py", "predict"]
+#: Legacy R11-R16 decision cap, kept only so earlier evidence stays re-readable.
+#: R17 does NOT cap the request with it any more: the effective request comes
+#: from ``r17_budget.decision_limit`` (host authorisation is the hard limit).
+DECISION_TOKEN_LIMIT = 256
+GAS_RECIPE_ENV = "CONTEST_GAS_RECIPE"
+GAS_RECIPES = ("legacy", "r6_boundary_hard", "r6_boundary_hard_nocalib")
+GAS_RECIPE_DATASET = "A"
+#: R17 opt-in training-strength presets.  They are frozen in the per-profile
+#: ``baselines/configs/*.json:step_presets`` block (numbers only, no mechanisms)
+#: and selected by ``CONTEST_TRAINING_STEPS``; unset keeps the legacy
+#: ``1 epoch / 3e-4 (A,B) or 2e-4 (C)`` behaviour byte for byte.
+STEPS_ENV = "CONTEST_TRAINING_STEPS"
+STEPS_OFF = "off"
+HISTORY_ENV = "CONTEST_GAS_HISTORY"
+HISTORY_MODES = ("off", "state")
+HISTORY_DATASET = "A"
+HISTORY_FILES = tuple(gas_history.relative_paths())
+CANDIDATE_FILE_LIMIT = 64
+CANDIDATE_BYTE_LIMIT = 64 * 1024 * 1024
+CONFIG_DIR = Path(__file__).resolve().parent / "baselines" / "configs"
+SELECTED_KEYS = ("selected_artifact_id", "selected_checkpoint_sha256", "selected_steps",
+                 "selected_optimizer_sha256", "source")
+
+# --- R18 P4 nested deployment ------------------------------------------------
+#: B zero-risk deployable calibration (R18 forward R_temper995: mean event RMSE
+#: 322.446 vs static 322.8259, 1 promotion, no validation/hidden label used).
+B_TEMPER_ENV = "CONTEST_B_TEMPER"
+B_TEMPER_DEFAULT = 0.995
+B_TEMPER_PROVENANCE = {
+    "source": "R18 bearing C2 tempered hedge (repro/bearing/candidates.json)",
+    "rows": 7032,
+    "fit_ids_sha256": "sha256:71b2663fffd3d7ef6dca8a7b3feb31c3feb96c57f385335d03041a5fa431054a",
+    "causal_note": "declared frozen prior 0.995; no validation/test/hidden label used; "
+                   "EIN-LOO -0.57%, 40Hz worst root +0.92%",
+}
+B_TEMPER_FORWARD_EVIDENCE = {
+    "forward_mean_event_rmse": 322.4460185858468,
+    "static_mean_event_rmse": 322.82590126546694,
+    "delta_mean_event_rmse": -0.37988267962015243,
+    "trainings": 2, "promotions": 1,
+    "evidence": "R18 forward matrix (R_temper995 arm) in the r18-multimodel-autotrain archive",
+}
+AUX_DECLARATION_NAME = "aux_declaration.json"
+_AUX_LOGGED = set()
+
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def write_json(path, value):
+    path.write_text(json.dumps(value, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
+
+
+def short_text(value, limit=200):
+    if value is None:
+        return None
+    text = value if isinstance(value, str) else str(value)
+    return text[:limit]
+
+
+def decision_code(text):
+    return parse_action(text)[0] or "INVALID"
+
+
+def b_temper_value():
+    """Return ``(scale_or_None, source)`` for the B checkpoint calibration."""
+    raw = os.environ.get(B_TEMPER_ENV)
+    if raw is None or not str(raw).strip():
+        return float(B_TEMPER_DEFAULT), "default"
+    text = str(raw).strip().lower()
+    if text in ("off", "none", "0", "0.0", "disable", "disabled"):
+        return None, "env:off"
+    try:
+        value = float(text)
+    except ValueError:
+        log_event("b_temper_invalid", _NO_RND, raw=str(raw)[:32])
+        return None, "env:invalid"
+    if not math.isfinite(value) or not 0.0 < value <= 2.0:
+        log_event("b_temper_out_of_range", _NO_RND, raw=str(raw)[:32])
+        return None, "env:out_of_range"
+    return value, "env"
+
+
+class _NoRound:
+    dataset_key = None
+    round_index = None
+
+
+_NO_RND = _NoRound()
+
+
+def _rewrite_training_json(directory, report):
+    path = Path(directory) / "training.json"
+    path.write_text(json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2) + "\n",
+                    encoding="utf-8")
+
+
+def attach_b_prediction_calibration(checkpoint, validation_path, report):
+    """Attach (or refresh) the frozen B affine prediction calibration.
+
+    The main checkpoint stays the parent continuation: no training step, no
+    weight change, Adam/standardisation untouched. Only the checkpoint-native
+    ``metadata.predict_calibration`` block is added (``baselines.Model.predict``
+    applies it on every load) and the report's ``validation_after`` is
+    recomputed from the calibrated model so local metrics and the host entry
+    share one definition. Returns ``(report, evidence)``; never raises for the
+    normal absence of a parent calibration.
+    """
+    checkpoint = Path(checkpoint)
+    scale, source = b_temper_value()
+    model = Model.load(checkpoint)
+    if model.meta.get("task") != "regression":
+        raise ValueError("B prediction calibration requires a regression checkpoint")
+    current = model.meta.get("predict_calibration")
+    if scale is None:
+        if current is None:
+            return report, {"applied": False, "reason": "disabled_by_env", "source": source}
+        model.meta.pop("predict_calibration", None)
+        model.validate()
+        temporary = checkpoint.parent / "checkpoint.nocalib.npz"
+        model.save(temporary)
+        temporary.replace(checkpoint)
+        data = read_dataset(validation_path, "regression", [], model.meta["paths"])
+        uncalibrated = metrics(model, data)
+        report = dict(report)
+        if report.get("validation_after") != uncalibrated:
+            report.setdefault("validation_after_calibrated", report.get("validation_after"))
+        report["validation_after"] = uncalibrated
+        report["checkpoint_sha256"] = "sha256:" + digest(checkpoint)
+        evidence = {"applied": False, "reason": "disabled_by_env",
+                    "removed_parent_calibration": True, "source": source,
+                    "validation_after_uncalibrated": uncalibrated}
+        report["post_training_calibration"] = evidence
+        _rewrite_training_json(checkpoint.parent, report)
+        return report, evidence
+    calibration = {
+        "format": REGRESSION_CALIBRATION_FORMAT,
+        "kind": REGRESSION_CALIBRATION_KIND,
+        "scale": float(scale),
+        "offset": 0.0,
+        "fit": dict(B_TEMPER_PROVENANCE),
+        "causal_note": B_TEMPER_PROVENANCE["causal_note"],
+    }
+    already = current == calibration
+    if not already:
+        model.meta["predict_calibration"] = copy.deepcopy(calibration)
+        model.validate()
+        temporary = checkpoint.parent / "checkpoint.calibrated.npz"
+        model.save(temporary)
+        temporary.replace(checkpoint)
+    data = read_dataset(validation_path, "regression", [], model.meta["paths"])
+    calibrated = metrics(model, data)
+    report = dict(report)
+    if report.get("validation_after") != calibrated:
+        report.setdefault("validation_after_uncalibrated", report.get("validation_after"))
+    report["validation_after"] = calibrated
+    report["checkpoint_sha256"] = "sha256:" + digest(checkpoint)
+    evidence = {"applied": True, "already_present": already, "scale": float(scale),
+                "offset": 0.0, "format": REGRESSION_CALIBRATION_FORMAT,
+                "kind": REGRESSION_CALIBRATION_KIND,
+                "validation_after_calibrated": calibrated,
+                "provenance": dict(B_TEMPER_PROVENANCE), "source": source,
+                "forward_evidence": dict(B_TEMPER_FORWARD_EVIDENCE)}
+    report["post_training_calibration"] = evidence
+    _rewrite_training_json(checkpoint.parent, report)
+    return report, evidence
+
+
+def aux_change_note(declaration):
+    """Bounded change_summary suffix describing the nested-aux state."""
+    if not isinstance(declaration, dict):
+        return "嵌套 aux 状态未知"
+    mode = declaration.get("mode")
+    artifacts = declaration.get("artifacts")
+    enabled = []
+    if isinstance(artifacts, dict):
+        enabled = sorted(key for key, value in artifacts.items()
+                         if isinstance(value, dict) and value.get("enabled"))
+    return ("嵌套 aux 模式 %s，启用数据集 %s；主模型仍为平台父检查点续训"
+            % (mode, enabled if enabled else "无"))
+
+
+def write_aux_declaration(state, dataset, report):
+    """Persist the bounded aux declaration into the round state and return it."""
+    declaration = aux_models.declaration(
+        current_round_train_sha256=report.get("train_sha256"), dataset=dataset)
+    try:
+        write_json(Path(state) / AUX_DECLARATION_NAME, declaration)
+    except OSError as exc:
+        log_event("aux_declaration_write_failed", _NO_RND, error=str(exc)[:160])
+    return declaration
+
+
+def parent_checkpoint(rnd):
+    paths = rnd.parent.descriptor["checkpoint_paths"]
+    available = [name for name in paths if Path(name).name == "checkpoint.npz"]
+    if len(available) != 1:
+        raise ValueError("expected one declared checkpoint.npz")
+    path = rnd.parent.path(available[0])
+    if digest(path) != rnd.parent.checkpoint_sha256.removeprefix("sha256:"):
+        raise ValueError("declared parent differs from this round's required digest")
+    return path
+
+
+def log_event(event, rnd, **fields):
+    print(json.dumps({"event": event, "dataset": rnd.dataset_key, "round": rnd.round_index,
+                      **fields}, ensure_ascii=True, allow_nan=False), file=sys.stderr, flush=True)
+
+
+def training_reason(decision):
+    return f"漂移归类 {decision['drift_type']}，训练决定 {decision['action']}，{decision['reason']}"
+
+
+def gas_recipe_switch():
+    """Read the opt-in gas training recipe switch once, strictly.
+
+    ``legacy`` keeps the round-1 accepted behaviour byte for byte; the two R6
+    variants are only applied to dataset A rounds and are frozen in
+    ``baselines/configs/A.json:training_recipes``.
+    """
+    raw = os.environ.get(GAS_RECIPE_ENV)
+    value = "legacy" if raw is None else raw
+    if value not in GAS_RECIPES:
+        raise ValueError("unknown gas training recipe")
+    return {"gas_recipe": value,
+            "gas_recipe_source": "default" if raw is None else "env"}
+
+
+def training_recipe_for(dataset, policy):
+    """Resolve the effective recipe for this round without changing B/C."""
+    selected = policy["gas_recipe"]
+    if selected == "legacy":
+        return {"selected": "legacy", "applied": False, "recipe_id": None,
+                "reason": "legacy_default"}
+    if dataset != GAS_RECIPE_DATASET:
+        return {"selected": selected, "applied": False, "recipe_id": None,
+                "reason": "recipe_registered_for_dataset_A_only"}
+    return {"selected": selected, "applied": True, "recipe_id": selected, "reason": None}
+
+
+def steps_switch():
+    """Read the R17 training-strength preset switch once, strictly."""
+    raw = os.environ.get(STEPS_ENV)
+    value = STEPS_OFF if raw is None else raw
+    return {"training_steps": value,
+            "training_steps_source": "default" if raw is None else "env"}
+
+
+def step_preset_for(dataset, policy):
+    """Resolve one frozen ``step_presets`` entry from the profile config.
+
+    A step preset is a *numbers-only* continuation strength (``epochs`` /
+    ``learning_rate``); it deliberately carries no sampling, weighting or
+    calibration mechanism, so it can never silently change the algorithm.
+    """
+    selected = policy["training_steps"]
+    if selected == STEPS_OFF:
+        return {"selected": STEPS_OFF, "applied": False, "fit": None,
+                "reason": "legacy_default"}
+    presets = profile_config(dataset).get("step_presets") or {}
+    preset = presets.get(selected)
+    if not isinstance(preset, dict):
+        # One frozen env value is applied to every dataset; a profile that has not
+        # registered the preset keeps the legacy continuation instead of failing
+        # the whole round.  The reason is recorded so the choice is auditable.
+        return {"selected": selected, "applied": False, "fit": None,
+                "reason": "preset_not_registered_for_dataset"}
+    epochs = preset.get("epochs")
+    learning_rate = preset.get("learning_rate")
+    if type(epochs) is not int or not 1 <= epochs <= 50:
+        raise ValueError("step preset epochs must be an integer in 1..50")
+    if type(learning_rate) not in (int, float) or not 0 < float(learning_rate) <= 1:
+        raise ValueError("step preset learning rate is invalid")
+    return {"selected": selected, "applied": True, "epochs": epochs,
+            "learning_rate": float(learning_rate), "reason": None,
+            "preset_sha256": "sha256:" + hashlib.sha256(
+                json.dumps(preset, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            ).hexdigest()}
+
+
+def history_switch():
+    """Read the opt-in cross-round history replay switch once, strictly.
+
+    ``off`` (default) keeps the accepted round-1/round-2 behaviour byte for byte:
+    no state file is read, no extra candidate file is carried and the training
+    call is exactly the legacy one.  ``state`` replays the previous rounds'
+    platform-delivered ``/data/train`` rows through the frozen pool contract.
+    """
+    raw = os.environ.get(HISTORY_ENV)
+    value = "off" if raw is None else raw
+    if value not in HISTORY_MODES:
+        raise ValueError("unknown gas history mode")
+    return {"gas_history": value,
+            "gas_history_source": "default" if raw is None else "env"}
+
+
+def history_policy_for(dataset, policy):
+    """Resolve the effective history mode for this round without changing B/C."""
+    selected = policy["gas_history"]
+    if selected == "off":
+        return {"selected": "off", "applied": False, "reason": "history_default_off"}
+    if dataset != HISTORY_DATASET:
+        return {"selected": selected, "applied": False,
+                "reason": "history_registered_for_dataset_A_only"}
+    return {"selected": selected, "applied": True, "reason": None}
+
+
+def profile_config(dataset):
+    """Load one frozen baseline profile config (read only, deterministic)."""
+    path = CONFIG_DIR / ("%s.json" % dataset)
+    try:
+        config = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError("baseline profile config is unavailable: %s" % dataset)
+    return config
+
+
+def _parent_declared_paths(rnd):
+    descriptor = getattr(rnd.parent, "descriptor", None)
+    if not isinstance(descriptor, dict):
+        return []
+    declared = []
+    for key in ("checkpoint_paths", "code_paths"):
+        value = descriptor.get(key) or []
+        if isinstance(value, (list, tuple)):
+            declared.extend(str(item) for item in value)
+    return declared
+
+
+def recover_history_pool(rnd, state_directory, config, root):
+    """Recover the previous pool from state, else from the declared parent artifact.
+
+    The state mount is the official cross-round persistence channel; the parent
+    artifact fallback is only taken when the previous candidate declared the two
+    pool files in ``code_paths`` and the SDK ``ParentView`` digest check passes.
+    Nothing is invented: any failure ends in an empty pool with an explicit
+    ``fallback_reason`` (``history_source`` is never faked as ``state``).
+    """
+    attempts = []
+    try:
+        pool, manifest = gas_history.load_pool(state_directory)
+        pool.source = "state"
+        return pool, {"source": "state", "manifest": manifest,
+                      "fallback_reason": None,
+                      "attempts": attempts + [{"source": "state", "status": "loaded"}],
+                      "state_status": "loaded", "parent_status": None}
+    except (ValueError, OSError) as exc:
+        attempts.append({"source": "state", "status": "unavailable",
+                         "reason": short_text(exc, 160)})
+    declared = _parent_declared_paths(rnd)
+    if not all(name in declared for name in HISTORY_FILES):
+        attempts.append({"source": "parent_artifact", "status": "unavailable",
+                         "reason": "parent_history_not_declared"})
+        return gas_history.empty_pool(source="empty", config=config), {
+            "source": "empty", "manifest": None,
+            "fallback_reason": "parent_history_not_declared",
+            "attempts": attempts, "state_status": "unavailable",
+            "parent_status": "not_declared"}
+    root = Path(root)
+    root.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix="history-parent-", dir=str(root)))
+    try:
+        for name in HISTORY_FILES:
+            origin = rnd.parent.path(name)
+            target = staging / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(origin, target)
+        pool, manifest = gas_history.load_pool(staging)
+        pool.source = "parent_fallback"
+        attempts.append({"source": "parent_artifact", "status": "loaded"})
+        return pool, {"source": "parent_fallback", "manifest": manifest,
+                      "fallback_reason": None, "attempts": attempts,
+                      "state_status": "unavailable", "parent_status": "loaded"}
+    except (HarnessError, ValueError, OSError) as exc:
+        code = getattr(exc, "code", None)
+        reason = ("parent_history_" + str(code).lower()) if code else "parent_history_invalid"
+        attempts.append({"source": "parent_artifact", "status": "unavailable",
+                         "reason": short_text("%s: %s" % (reason, exc), 160)})
+        return gas_history.empty_pool(source="empty", config=config), {
+            "source": "empty", "manifest": None, "fallback_reason": reason,
+            "attempts": attempts, "state_status": "unavailable",
+            "parent_status": "invalid"}
+
+
+def host_limits(rnd):
+    """Bounded numeric view of the host-announced ``resource_limits`` (if any).
+
+    The real host byte-cap field names are still unverified, so this records what
+    the host sent instead of inventing a contract; the SDK's own 64 MiB / 64 file
+    limits are always enforced.
+    """
+    raw = getattr(rnd, "limits", None)
+    if not isinstance(raw, dict):
+        return {}
+    result = {}
+    for key in sorted(raw, key=str)[:16]:
+        value = raw[key]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+            continue
+        result[str(key)] = value
+    return result
+
+
+def candidate_byte_cap(rnd):
+    """Effective candidate byte cap: our SDK limit, tightened by a recognised host cap."""
+    limits = host_limits(rnd)
+    if os.environ.get("CONTEST_TRIAL2") == "1":
+        ceilings = [(limits[k], k) for k in ("artifact_bytes", "candidate_upload_bytes_per_round")
+                    if type(limits.get(k)) is int]
+        return min([(CANDIDATE_BYTE_LIMIT, "team_artifact_cap"), *ceilings])
+    for key in ("max_candidate_bytes", "candidate_bytes", "candidate_bytes_limit",
+                "candidate_limit_bytes"):
+        value = limits.get(key)
+        if type(value) is int and value > 0:
+            return min(CANDIDATE_BYTE_LIMIT, value), key
+    return CANDIDATE_BYTE_LIMIT, None
+
+
+def candidate_inventory(directory, *, byte_limit=CANDIDATE_BYTE_LIMIT):
+    """File count/bytes of a candidate directory under the SDK limits."""
+    directory = Path(directory)
+    names, total = [], 0
+    for path in sorted(directory.rglob("*")):
+        if path.is_symlink():
+            raise ValueError("candidate contains a symlink")
+        if not path.is_file():
+            continue
+        names.append(path.relative_to(directory).as_posix())
+        total += path.stat().st_size
+        if len(names) > CANDIDATE_FILE_LIMIT:
+            raise ValueError("candidate exceeds the 64-file SDK limit")
+        if total >= byte_limit:
+            raise ValueError("candidate exceeds the candidate byte limit")
+    if not names:
+        raise ValueError("candidate directory is empty")
+    return {"file_count": len(names), "bytes": int(total), "paths": names,
+            "byte_limit": int(byte_limit)}
+
+
+def _pool_summary(pool, manifest, config, recovery, record):
+    """Small, bounded pool summary used by candidate/finish records (<4KB)."""
+    return {
+        "format": gas_history.FORMAT,
+        "mode": "state",
+        "row_order": manifest.get("row_order") if manifest else gas_history.ROW_ORDER,
+        "source": recovery["source"],
+        "fallback_reason": recovery.get("fallback_reason"),
+        "n_samples": int(manifest["row_count"]) if manifest else 0,
+        "class_counts": dict(manifest["class_counts"]) if manifest else {},
+        "source_rounds": dict(manifest["source_rounds"]) if manifest else {},
+        "pool_fingerprint": manifest.get("pool_fingerprint") if manifest else None,
+        "manifest_sha256": (gas_history.manifest_digest(manifest) if manifest else None),
+        "npz_sha256": manifest.get("npz_sha256") if manifest else None,
+        "state_bytes": int(manifest["npz_bytes"]) if manifest else 0,
+        "caps": dict(manifest["caps"]) if manifest else {
+            "max_samples": config["max_samples"],
+            "per_class_cap": config["per_class_cap"],
+            "max_state_bytes": config["max_state_bytes"]},
+        "caps_note": config.get("caps_note"),
+        "config_sha256": gas_history.config_sha256(config),
+        "eligibility_rule": config["eligibility"],
+        "merge": {
+            "n_before": int(record.get("n_before", 0)),
+            "n_current": int(record.get("n_current", 0)),
+            "n_current_added": int(record.get("n_current_added", 0)),
+            "n_history_eligible": int(record.get("n_history_eligible", 0)),
+            "n_after": int(record.get("n_after", 0)),
+            "n_pruned": int(record.get("n_pruned", 0)),
+            "dedupe": dict(record.get("dedupe") or {}),
+            "pruned": dict(record.get("pruned") or {}),
+            "row_order": record.get("row_order", gas_history.ROW_ORDER),
+        },
+        "recovery": {"state_status": recovery.get("state_status"),
+                     "parent_status": recovery.get("parent_status")},
+    }
+
+
+def round_policy():
+    """Read the policy switches once, strictly, and echo their effective values."""
+    raw_policy = os.environ.get("CONTEST_TRAINING_POLICY")
+    policy_value = "legacy" if raw_policy is None else raw_policy
+    if policy_value not in ("legacy", "qwen"):
+        raise ValueError("unknown training policy")
+    thinking, thinking_raw, thinking_source = strategy_thinking()
+    recipe = gas_recipe_switch()
+    history = history_switch()
+    steps = steps_switch()
+    return {"training_policy": policy_value,
+            "training_policy_source": "default" if raw_policy is None else "env",
+            "strategy_thinking_requested": thinking,
+            "strategy_thinking_env_raw": thinking_raw,
+            "strategy_thinking_source": thinking_source,
+            "decision_thinking_requested": False,
+            "decision_token_limit": DECISION_TOKEN_LIMIT,
+            "token_budget_policy": r17_budget.POLICY_VERSION,
+            **recipe, **history, **steps}
+
+
+def _layered_rejection_reason(dataset, layered):
+    """Map one layered-gate decision onto a stable, auditable rejection reason.
+
+    ``INSUFFICIENT_EVIDENCE`` is deliberately *not* reported as a performance
+    failure: the gate could not measure the candidate reliably, so the round
+    keeps the parent and the reason says exactly that.
+    """
+    decision = str((layered or {}).get("decision") or "")
+    prefix = "gas" if dataset == "A" else "regression"
+    if decision == "INSUFFICIENT_EVIDENCE":
+        return prefix + "_evidence_insufficient"
+    if decision == "LEGALITY_FAIL":
+        return "gate_legality_failed"
+    return prefix + "_performance_risk"
+
+
+def identity_block(model, artifact_id, checkpoint_sha256):
+    """Machine-checkable identity of one loaded checkpoint (no tensors copied)."""
+    return {"artifact_id": artifact_id,
+            "checkpoint_sha256": lineage.bare_sha256(checkpoint_sha256),
+            "steps": model.meta["steps"],
+            "optimizer_sha256": lineage.optimizer_sha256(model),
+            "identity": lineage.model_identity(model)}
+
+
+def compact_lineage(block):
+    """Bounded lineage view for finish configurations (< 64 KiB contract)."""
+    return {"format": block["format"],
+            "parent": lineage.compact_identity(block.get("parent")),
+            "candidate": lineage.compact_identity(block["candidate"]) if block.get("candidate") else None,
+            "selected": {key: (block.get("selected") or {}).get(key) for key in SELECTED_KEYS},
+            "expected_next_parent": dict(block.get("expected_next_parent") or {}),
+            "inheritance": lineage.inheritance_summary(block.get("inheritance")),
+            "continuation": block.get("continuation")}
+
+
+def ack_summary(ack):
+    """Small, sanitized view of a host ACK: status and key names, not payloads."""
+    if not isinstance(ack, dict):
+        return {"type": type(ack).__name__}
+    result = {"accepted": ack.get("accepted"), "ack_keys": sorted(str(key) for key in ack)}
+    other = {}
+    for key in sorted(ack, key=str):
+        if key in ("type", "accepted"):
+            continue
+        value = ack[key]
+        if isinstance(value, str):
+            other[str(key)] = value[:200]
+        elif value is None or isinstance(value, (bool, int, float)):
+            other[str(key)] = value
+        else:
+            other[str(key)] = type(value).__name__
+    if other:
+        result["other_fields"] = other
+    return result
+
+
+def finish_round(rnd, *, selected, hypothesis, change_summary, reason, configuration, seed,
+                 history_ids, model_call_ids, expected_next_parent, training_action, extra=None):
+    """Call ``finish`` and keep ACK success and ACK failure as separate facts.
+
+    ``HarnessError`` is re-raised unchanged: a missing ACK means the round did
+    not legally complete, and it must never be reported as acknowledged.
+    """
+    payload = {"selected_artifact_id": selected["selected_artifact_id"],
+               "expected_next_parent": expected_next_parent,
+               "model_call_ids": list(model_call_ids),
+               "training_action": training_action}
+    if isinstance(extra, dict):
+        payload.update(extra)
+    try:
+        ack = rnd.finish(selected_artifact_id=selected["selected_artifact_id"],
+                         hypothesis=hypothesis, change_summary=change_summary, reason=reason,
+                         configuration=configuration, seed=seed, history_ids=history_ids,
+                         model_call_ids=model_call_ids)
+    except HarnessError as exc:
+        log_event("decision_ack_failed", rnd, error=exc.code, detail=short_text(exc.detail),
+                  **payload)
+        raise
+    log_event("decision_acknowledged", rnd, ack=ack_summary(ack), **payload)
+    return ack
+
+
+def _degraded_history(rnd, evidence, reason=None):
+    reason = reason or evidence.get("reason")
+    log_event("history_guard", rnd, evidence={**evidence, "status": "DEGRADED",
+              "fit_allowed": False, "promote_allowed": False, "reason": reason})
+    raise HarnessError("HISTORY_DEGRADED", reason)
+
+
+def _check_guarded_state(rnd, state, evidence):
+    files = [path for path in state.rglob("*") if path.is_file()]
+    size = sum(path.stat().st_size for path in files)
+    announced = host_limits(rnd).get("max_state_bytes")
+    cap = min(CANDIDATE_BYTE_LIMIT, announced) if type(announced) is int else CANDIDATE_BYTE_LIMIT
+    if os.environ.get("CONTEST_TRIAL2") == "1":
+        limits = host_limits(rnd)
+        cap = min(cap, *(limits.get(k, cap) for k in ("state_bytes", "state_upload_bytes_per_round")))
+    if len(files) > CANDIDATE_FILE_LIMIT or size > cap:
+        _degraded_history(rnd, {**evidence, "state_bytes": size, "state_cap": cap},
+                          "history_state_upload_over_capacity")
+
+
+def finish_wait(rnd, state, strategy, snapshot, seed, history_ids, *, policy, parent_block, inheritance,
+                plan=None, history_evidence=None):
+    parent_id = rnd.parent.artifact_id
+    reason = training_reason(strategy)
+    config = {"epochs": 0, "training_decision": strategy,
+              "parent_checkpoint_sha256": parent_block["checkpoint_sha256"]}
+    selected = lineage.selected_lineage(
+        selected_id=parent_id, parent_id=parent_id, parent_identity=parent_block,
+        candidate_id=None, candidate_identity=None, rollback={},
+    )
+    expected_next = lineage.expected_next_parent_block(selected)
+    lineage_block = {"format": lineage.FORMAT, "parent": parent_block, "candidate": None,
+                     "selected": selected, "expected_next_parent": expected_next,
+                     "inheritance": inheritance,
+                     "continuation": {"passed": None, "reason": "no_training_wait"}}
+    projection = {"validation_sha256": snapshot.get("projection_sha256"),
+                  "validation_rows": snapshot.get("validation_rows"),
+                  "train_sha256": None, "trained": False}
+    decision = {
+        **config, "round": rnd.round_index, "local_public_parent": snapshot["parent_metrics"],
+        "drift_snapshot": snapshot, "candidate_artifact_id": None, "parent_artifact_id": parent_id,
+        "selected_artifact_id": parent_id, "deterministic_guard_passed": False, "reason": reason,
+        "recommendation": "WAIT", "wait_no_candidate": True, "projection": projection,
+        "policy": policy, "lineage": lineage_block,
+    }
+    if state is not None:
+        record = state / f"{rnd.dataset_key}-r{rnd.round_index:02d}"
+        record.mkdir()
+        write_json(record / "decision.json", decision)
+    finish_config = {**config, "policy": policy, "lineage": compact_lineage(lineage_block)}
+    if plan is not None:
+        finish_config[history_guard.COMMIT_KEY] = history_guard.commitment(
+            plan, rnd, selected_parent=expected_next,
+            previous_parent=lineage.compact_identity(parent_block), candidate_id=None,
+            outcome={"action": "WAIT", "guard_passed": False, "public_parent": snapshot["parent_metrics"]},
+            snapshot=snapshot)
+        _check_guarded_state(rnd, state, history_evidence)
+    if state is not None:
+        rnd.save_state(state)
+    else:
+        log_event("trial2_parent_retained_without_state_upload", rnd, decision=decision)
+    finish_round(rnd, selected=selected,
+                 hypothesis="复核当前公开证据是否支持续训。",
+                 change_summary="等待新证据，沿用宿主父产物。", reason=reason,
+                 configuration=finish_config, seed=seed, history_ids=history_ids,
+                 model_call_ids=[str(strategy["receipt"]["model_call_id"])],
+                 expected_next_parent=expected_next, training_action="WAIT",
+                 extra={"parent_artifact_id": parent_id, "candidate_artifact_id": None})
+
+
+def trial2_wait(rnd, reason, recent_ids, policy, parent_block, *, strategy=None, snapshot=None,
+                seed=42, state=None, plan=None, history_evidence=None, inheritance=None):
+    if strategy is None:
+        # A valid receipt remains mandatory. SDK 1.0.4 owns ambiguous RPC
+        # outcomes. Such sessions must stop without replaying the request.
+        receipt = rnd.model([{"role": "user", "content": "训练前沿尚不可核验。保留父模型，请回复 WAIT。"}],
+                            max_tokens=min(32, rnd.max_output_tokens), temperature=0, enable_thinking=False)
+        strategy = {"receipt": {"model_call_id": receipt.call_id}}
+    decision = {**strategy, "action": "WAIT", "reason": reason, "drift_type": "INSUFFICIENT_EVIDENCE",
+                "origin": "deterministic_safety_fallback"}
+    finish_wait(rnd, state, decision, snapshot or {"parent_metrics": {}}, seed, recent_ids,
+                policy=policy, parent_block=parent_block, inheritance=inheritance or {},
+                plan=plan, history_evidence=history_evidence)
+
+
+def check_rollback(rnd, prior_records, root, before):
+    """Consider only the actual predecessor of the current promoted parent."""
+    parent_id = rnd.parent.artifact_id
+    parent_sha = rnd.parent.checkpoint_sha256.removeprefix("sha256:")
+    promotion = next((entry for entry in reversed(prior_records)
+                      if entry.get("selected_artifact_id") == entry.get("candidate_artifact_id") == parent_id
+                      and lineage.bare_sha256(entry.get("checkpoint_sha256")) == parent_sha), {})
+    previous_id = promotion.get("parent_artifact_id")
+    previous_sha = lineage.bare_sha256(promotion.get("parent_checkpoint_sha256"))
+    if not previous_id or previous_id == parent_id or not previous_sha:
+        return {"eligible": False, "reason": "no_verified_predecessor"}
+    matches = [item for item in rnd.artifacts if item.get("artifact_id") == previous_id]
+    if len(matches) != 1 or matches[0].get("artifact", {}).get("checkpoint_paths") != ["checkpoint.npz"]:
+        return {"eligible": False, "reason": "predecessor_not_offered_by_host"}
+    try:
+        restored = rnd.restore_artifact(previous_id, root / "rollback")
+    except HarnessError as exc:
+        if exc.code in {"ARTIFACT_INVALID", "ARTIFACT_RECEIPT_MISMATCH", "ARTIFACT_DIGEST_MISMATCH",
+                        "ARTIFACT_LIMIT", "ARTIFACT_READ_MISMATCH"}:
+            return {"eligible": False, "reason": "predecessor_verification_failed"}
+        raise
+    checkpoint = restored / "checkpoint.npz"
+    if digest(checkpoint) != previous_sha:
+        return {"eligible": False, "reason": "predecessor_digest_mismatch"}
+    model = Model.load(checkpoint)
+    predecessor = {"artifact_id": previous_id, "checkpoint_sha256": previous_sha,
+                   "steps": model.meta["steps"],
+                   "optimizer_sha256": lineage.optimizer_sha256(model),
+                   "identity": lineage.model_identity(model)}
+    verification = lineage.verify_predecessor(
+        model, promotion, artifact_id=previous_id, checkpoint_sha256=previous_sha,
+    )
+    rollback = {**predecessor, "predecessor_verification": verification,
+                "local_public_metrics": None, "eligible": False, "reason": None}
+    if verification["status"] in lineage.MISMATCH_STATUSES:
+        return {**rollback, "reason": "predecessor_identity_mismatch"}
+    if model.meta["task"] != TASK_BY_DATASET[rnd.dataset_key] or model.meta.get("profile") != rnd.dataset_key:
+        return {**rollback, "reason": "predecessor_task_mismatch"}
+    validation = read_dataset(rnd.data.validation_path, model.meta["task"],
+                              model.meta["classes"], model.meta["paths"])
+    scores = summary_metrics(metrics(model, validation))
+    passed = public_gate(rnd.dataset_key, before, scores)
+    return {**rollback, "eligible": passed, "local_public_metrics": scores,
+            "reason": None if passed else "rollback_guard_rejected"}
+
+
+def train(rnd):
+    trial2 = os.environ.get("CONTEST_TRIAL2") == "1"
+    started = time.monotonic()
+    if trial2:
+        import trial2_policy
+    dataset = rnd.dataset_key
+    task = TASK_BY_DATASET[dataset]
+    declared = rnd.task.get("task", rnd.task.get("task_type", task))
+    if declared != task:
+        raise ValueError("dataset and task contract disagree")
+    policy = round_policy()
+    log_event("round_policy", rnd, **policy)
+    history_resolution = history_policy_for(dataset, policy)
+    parent = parent_checkpoint(rnd)
+    parent_model = Model.load(parent)
+    parent_sha = rnd.parent.checkpoint_sha256.removeprefix("sha256:")
+    parent_block = identity_block(parent_model, rnd.parent.artifact_id, parent_sha)
+    history = rnd.history()
+    recent_ids = [item["id"] for item in history[-3:]]
+    root = Path(tempfile.mkdtemp(prefix=f"sdk-{dataset}-r{rnd.round_index}-",
+                                 dir=os.environ.get("CONTEST_WORK", "/workspace")))
+    plan, history_evidence, history_training = None, None, None
+    if history_resolution["applied"]:
+        history_config = gas_history.pool_config(profile_config(dataset))
+        try:
+            incoming_state = rnd.state_workspace(root / "incoming-state")
+        except (HarnessError, OSError) as exc:
+            log_event("history_state_mount_unavailable", rnd, error=getattr(exc, "code", type(exc).__name__))
+            incoming_state = root / "unavailable-state"
+        plan, history_evidence = history_guard.prepare(
+            rnd, state=incoming_state, root=root, parent=lineage.compact_identity(parent_block),
+            parent_model=parent_model, records=history, config=history_config,
+            mode=os.environ.get(history_guard.PROJECTION_ENV),
+            campaign_override=(trial2_policy.campaign_for(rnd, history, lineage.compact_identity(parent_block))
+                               if trial2 else None))
+        if plan is None:
+            if trial2:
+                log_event("history_guard", rnd, evidence=history_evidence)
+                trial2_wait(rnd, history_evidence["reason"], recent_ids, policy, parent_block,
+                            seed=parent_model.meta["seed"])
+                return
+            _degraded_history(rnd, history_evidence)
+        state = root / "state"
+        merged = plan["pool"]
+        manifest = gas_history.save_pool(state, merged, merged.record)
+        (state / history_guard.REGISTRY).write_bytes(plan["registry"])
+        try:
+            _check_guarded_state(rnd, state, history_evidence)
+        except HarnessError as exc:
+            if not trial2 or exc.code != "HISTORY_DEGRADED":
+                raise
+            trial2_wait(rnd, exc.detail, recent_ids, policy, parent_block, seed=parent_model.meta["seed"])
+            return
+        statuses = {item["source"]: item["status"] for item in history_evidence["attempts"]}
+        recovery = {"source": history_evidence["source"],
+                    "state_status": statuses.get("state"), "parent_status": statuses.get("parent_fallback")}
+        history_training = {
+            "record": merged.record, "summary": {
+                **_pool_summary(merged, manifest, history_config, recovery, merged.record),
+                "status": "COMPLETE", "projection_mode": plan["mode"],
+                "registry_sha256": plan["registry_sha256"], "public_train": history_evidence["projection"]}}
+        log_event("history_guard", rnd, evidence=history_evidence)
+        prior_records = history_guard.committed_decisions(plan["commits"])
+    else:
+        state = rnd.state_workspace(root / "state")
+        prior_records = lineage.prior_decisions(state, dataset, rnd.round_index)
+    inheritance = lineage.verify_inheritance(
+        prior_records, parent_artifact_id=rnd.parent.artifact_id, parent_sha=parent_sha,
+        parent_steps=parent_block["steps"], parent_optimizer_sha256=parent_block["optimizer_sha256"],
+    )
+    log_event("round_lineage_inheritance", rnd, **lineage.inheritance_summary(inheritance))
+    inheritance_blocked = inheritance["status"] in lineage.MISMATCH_STATUSES
+    used_past = [{
+        "round": entry["round"],
+        "training_action": (entry.get("training_decision") or {}).get("action", "TRAIN"),
+        "public_parent": summary_metrics(entry.get("local_public_parent")),
+        "public_candidate": summary_metrics(entry.get("local_public_candidate")),
+        "guard_passed": entry["deterministic_guard_passed"],
+        "promoted": entry["selected_artifact_id"] == entry["candidate_artifact_id"],
+        # R17: close the adaptive output-budget loop.  The analysis receipt of the
+        # previous round is the only token feedback the strategy call can see.
+        "analysis_output_tokens": (((entry.get("training_decision") or {}).get("receipt")) or {}).get("output_tokens"),
+        "analysis_max_tokens": (((entry.get("training_decision") or {}).get("receipt")) or {}).get("max_output_tokens_requested"),
+        "analysis_finish_reason": (((entry.get("training_decision") or {}).get("receipt")) or {}).get("finish_reason"),
+    } for entry in prior_records[-3:]]
+    strategy = None
+    snapshot = None
+    if policy["training_policy"] == "qwen":
+        if plan is not None:
+            previous = history_guard.prior_snapshot(incoming_state, plan["commits"].get(rnd.round_index - 1))
+        else:
+            previous = prior_records[-1].get("drift_snapshot") if prior_records else None
+        strategy, snapshot, seed = recommend_training(
+            rnd, parent, previous, LEARNING_RATES[dataset], recent_outcomes=used_past,
+            **({"fit_summary": {"class_counts": history_training["summary"]["class_counts"],
+                               "new_rows": history_training["record"]["n_current_added"],
+                               "pool_fingerprint": history_evidence["pool_fingerprint"]}}
+               if trial2 and plan is not None else {}),
+        )
+        if strategy["action"] == "WAIT":
+            finish_wait(rnd, state, strategy, snapshot, seed, recent_ids,
+                        policy=policy, parent_block=parent_block, inheritance=inheritance,
+                        plan=plan, history_evidence=history_evidence)
+            return
+    recipe = training_recipe_for(dataset, policy)
+    log_event("round_recipe", rnd, **recipe)
+    steps = step_preset_for(dataset, policy)
+    log_event("round_steps", rnd, **steps)
+    output = root / "training"
+    history_training_kwargs = {"canonical_history": plan} if plan is not None else {}
+    if recipe["applied"]:
+        fit_options = {"recipe_id": recipe["recipe_id"]}
+    elif steps["applied"]:
+        fit_options = {"epochs": steps["epochs"], "learning_rate": steps["learning_rate"]}
+    else:
+        fit_options = {"epochs": 1, "learning_rate": LEARNING_RATES[dataset]}
+    try:
+        window = trial2_policy.training_window(rnd, started) if trial2 else nullcontext()
+        with window:
+            report = train_run(dataset, rnd.data.train_path, rnd.data.validation_path, output,
+                               resume=parent, stage_id=f"sdk-{dataset}-r{rnd.round_index}",
+                               **fit_options, **history_training_kwargs)
+    except (TimeoutError, ValueError, OSError, FloatingPointError) as exc:
+        if not trial2:
+            raise
+        log_event("trial2_local_training_abandoned", rnd, error=type(exc).__name__, detail=short_text(exc))
+        trial2_wait(rnd, short_text(exc), recent_ids, policy, parent_block, strategy=strategy,
+                    snapshot=snapshot, seed=parent_model.meta["seed"], state=state, plan=plan,
+                    history_evidence=history_evidence, inheritance=inheritance)
+        return
+    b_calibration = None
+    if dataset == "B":
+        report, b_calibration = attach_b_prediction_calibration(
+            output / "checkpoint.npz", rnd.data.validation_path, report)
+        log_event("b_prediction_calibration", rnd, **b_calibration)
+    if history_training is not None:
+        history_report = report.get("history_fit")
+        if not isinstance(history_report, dict):
+            raise ValueError("history training evidence missing from the report")
+        record = history_training["record"]
+        if history_report.get("n_merged") != record["n_after"]:
+            raise ValueError("history FIT count is inconsistent with the merge record")
+        history_training["report"] = history_report
+    checkpoint = output / "checkpoint.npz"
+    candidate_sha = digest(checkpoint)
+    continued, continuation_reason = lineage.continuation_check(report, parent_sha, candidate_sha)
+    if not continued:
+        raise ValueError(f"continuation lineage is incomplete: {continuation_reason}")
+    candidate_model = Model.load(checkpoint)
+    candidate_identity = lineage.model_identity(candidate_model)
+    candidate_optimizer = lineage.optimizer_sha256(candidate_model)
+    recipe_evidence = None
+    recipe_summary = None
+    if recipe["applied"]:
+        recipe_evidence = report.get("training_recipe")
+        if not isinstance(recipe_evidence, dict) or not isinstance(recipe_evidence.get("identity"), dict):
+            raise ValueError("recipe training evidence missing from report")
+        if recipe_evidence["identity"].get("recipe_id") != recipe["recipe_id"]:
+            raise ValueError("recipe identity mismatch in training report")
+        expected_calibration = recipe_evidence.get("calibration")
+        actual_calibration = candidate_model.meta.get("predict_calibration")
+        if (expected_calibration is None) != (actual_calibration is None):
+            raise ValueError("candidate calibration presence differs from the frozen recipe")
+        if expected_calibration is not None:
+            if [float(v) for v in actual_calibration["boost"]] != [float(v) for v in expected_calibration["boost"]]:
+                raise ValueError("candidate calibration differs from the training report")
+            boost_sha = "sha256:" + hashlib.sha256(json.dumps(
+                [float(v) for v in expected_calibration["boost"]],
+                separators=(",", ":")).encode("utf-8")).hexdigest()
+            if recipe_evidence.get("calibration_boost_sha256") != boost_sha:
+                raise ValueError("recipe calibration identity is inconsistent")
+        fit_block = recipe_evidence.get("fit") or {}
+        recipe_summary = {
+            "selected": recipe["selected"],
+            "recipe_id": recipe["recipe_id"],
+            "identity": recipe_evidence["identity"],
+            "calibration_present": expected_calibration is not None,
+            "calibration_boost_sha256": recipe_evidence.get("calibration_boost_sha256"),
+            "fit_ids_sha256": fit_block.get("fit_ids_sha256"),
+            "n_samples": fit_block.get("n_samples"),
+            "class_counts": fit_block.get("class_counts"),
+            "resample": fit_block.get("resample"),
+            "class_weights": fit_block.get("class_weights"),
+            "validation_detail_before": report.get("validation_detail_before"),
+            "validation_detail_after": report.get("validation_detail_after"),
+        }
+    before = summary_metrics(report["validation_before"])
+    after = summary_metrics(report["validation_after"])
+    projection = {"train_sha256": report["train_sha256"],
+                  "validation_sha256": report["validation_sha256"],
+                  "validation_rows": report["validation_rows"],
+                  "profile_sha256": report["profile_sha256"],
+                  "stage_id": report["stage_id"]}
+    config = {"epochs": report["final_epochs"] - report["initial_epochs"],
+              "learning_rate": report["learning_rate"],
+              "batch_size": report["batch_size"], "primary_metric": PRIMARY[dataset],
+              "parent_checkpoint_sha256": parent_sha, "checkpoint_sha256": candidate_sha,
+              "initial_steps": report["initial_steps"], "final_steps": report["final_steps"],
+              "training_steps": steps}
+    if recipe_summary is not None:
+        config["recipe"] = recipe_summary
+    if b_calibration is not None:
+        config["b_calibration"] = b_calibration
+    if steps["applied"]:
+        hypothesis = ("按 R17 冻结步长预设继续训练，在当前获准公开验证集改善主指标并保持风险项。")
+        changed = ("从本轮平台父 checkpoint.npz 及 Adam 状态继续训练；只改变冻结预设登记的 "
+                   "epochs/learning_rate，MLP结构/缩放/类别顺序/优化器状态不变。")
+    hypothesis = "小步续训可在当前获准公开验证集改善主指标并保持辅助指标。"
+    if strategy is not None:
+        hypothesis = training_reason(strategy)
+    changed = "从本轮平台父 checkpoint.npz 及 Adam 状态续训一轮，保持结构和初始缩放。"
+    if recipe["applied"]:
+        hypothesis = ("从平台父模型继续训练并按冻结气体配方（边界难例重采样/类权重/平滑/可选校准）"
+                      "在当前获准公开验证集改善主指标并保持类别风险。")
+        changed = ("从本轮平台父 checkpoint.npz 及 Adam 状态继续训练；仅按冻结配置改变采样、"
+                   "损失权重、平滑与训练预算（及可选预测校准），MLP结构/缩放/类别顺序/优化器状态不变。")
+    candidate = root / "candidate"
+    candidate.mkdir()
+    checkpoint.replace(candidate / "checkpoint.npz")
+    history_candidate = None
+    code_paths = []
+    host_limit_block = host_limits(rnd)
+    byte_cap, byte_cap_source = candidate_byte_cap(rnd)
+    if history_training is not None:
+        # The merged pool travels inside the candidate artifact and is declared in
+        # code_paths, so the next round can recover it through the parent mount if
+        # the state mount is unavailable. The SDK's own 64 MiB / 64 file limits
+        # are re-checked here and recorded with the candidate bytes.
+        code_paths = gas_history.copy_state(state, candidate)
+        shutil.copyfile(state / history_guard.REGISTRY, candidate / history_guard.REGISTRY)
+        code_paths = [*code_paths, history_guard.REGISTRY]
+        for name in HISTORY_FILES:
+            if digest(candidate / name) != digest(state / name):
+                raise ValueError("candidate history file differs from the state file")
+        history_candidate = candidate_inventory(candidate, byte_limit=byte_cap)
+        config["history"] = {**history_training["summary"],
+                             "candidate": history_candidate,
+                             "candidate_byte_cap_source": byte_cap_source,
+                             "pool_files": list(code_paths),
+                             "host_limits": host_limit_block}
+    submission = rnd.submit_candidate(
+        candidate, hypothesis=hypothesis, change_summary=changed, configuration=config,
+        seed=report["seed"], checkpoint_paths=["checkpoint.npz"],
+        code_paths=list(code_paths), predict_argv=PREDICT_ARGV,
+    )
+    candidate_id = submission["artifact_id"]
+    parent_id = rnd.parent.artifact_id
+    if any(item.get("artifact_id") == candidate_id for item in rnd.artifacts) or candidate_id == parent_id:
+        raise HarnessError("CANDIDATE_ID_REUSED")
+    candidate_block = {"artifact_id": candidate_id, "checkpoint_sha256": candidate_sha,
+                       "steps": candidate_model.meta["steps"],
+                       "optimizer_sha256": candidate_optimizer,
+                       "identity": candidate_identity}
+    summary = submission.get("summary")
+    raw_metrics = summary.get("metrics") if isinstance(summary, dict) else None
+    host_metrics = summary_metrics(raw_metrics)
+    metric_diagnostics = metric_diagnostic(dataset, raw_metrics, host_metrics,
+                                           local_metrics=after, projection=projection)
+    passed, candidate_guard_reason = candidate_guard(dataset, before, after, host_metrics)
+    # R17 layered gate (versioned in trial2-gas-risk.json:gate_version).  Layer 1
+    # is legality, Layer 2 is evaluation adequacy (INSUFFICIENT_EVIDENCE is not a
+    # performance failure and never promotes by itself), Layer 3 is the paired
+    # performance/risk layer.  ``passed``/``checks`` of the frozen v1 rule stay
+    # visible through ``v1_compat`` for the historical records.
+    layered_risk = None
+    if trial2:
+        if dataset == "A":
+            layered_risk = trial2_policy.gas_risk(rnd, parent_model, candidate_model)
+        else:
+            layered_risk = trial2_policy.regression_risk(rnd, parent_model, candidate_model)
+        if passed and not layered_risk["passed"]:
+            passed = False
+            candidate_guard_reason = _layered_rejection_reason(dataset, layered_risk)
+    if inheritance_blocked:
+        # A contradicting parent identity disables every action that would change
+        # the host model; training still happens against the host parent and is
+        # recorded, but this round cannot promote or roll back.
+        passed = False
+        gate_reason = "inheritance_identity_mismatch"
+        rollback = {"eligible": False, "reason": "inheritance_identity_mismatch"}
+    else:
+        gate_reason = candidate_guard_reason
+        if gate_reason in ROLLBACK_ELIGIBLE_REASONS:
+            rollback = check_rollback(rnd, prior_records, root, before)
+        else:
+            rollback = {"eligible": False, "reason": "validation_projection_unverified"}
+    evidence = {"dataset": dataset, "round": rnd.round_index,
+                "primary_metric": PRIMARY[dataset], "history_records_read": len(history),
+                "recent_round_outcomes": used_past,
+                "local_public_parent": before, "local_public_candidate": after,
+                "host_public_candidate": host_metrics, "deterministic_guard_passed": passed,
+                "candidate_guard_reason": gate_reason,
+                "candidate_guard_reason_raw": candidate_guard_reason,
+                "inheritance_status": inheritance["status"],
+                "inheritance_reason": inheritance["reason"],
+                "inheritance_blocked": inheritance_blocked,
+                "training_recipe": recipe,
+                "training_steps": steps,
+                "projection": projection, "rollback": rollback}
+    if layered_risk is not None:
+        evidence["gas_key_class_risk" if dataset == "A" else "regression_layer_risk"] = layered_risk
+    if history_training is not None:
+        # Full merge record and pool evidence live in decision.json (<8KB); the
+        # bounded summary in ``config["history"]`` is what travels to finish and
+        # to the host candidate declaration.
+        evidence["history"] = {
+            **history_training["summary"],
+            "merge_record": history_training["record"],
+            "recovery_attempts": history_evidence["attempts"],
+            "training_fit": {
+                "n_current": history_training["report"]["n_current"],
+                "n_history": history_training["report"]["n_history"],
+                "n_merged": history_training["report"]["n_merged"],
+                "merged_ids_sha256": history_training["report"]["merged_ids_sha256"],
+                "class_counts": history_training["report"]["class_counts"],
+                "pool_source": history_training["report"]["pool_source"],
+            },
+            "candidate": history_candidate,
+            "policy": history_resolution,
+        }
+    else:
+        evidence["history"] = {"mode": policy["gas_history"], "enabled": False,
+                               "applied": False,
+                               "reason": history_resolution["reason"]}
+    identity = {"parent_artifact_id": parent_id, "candidate_artifact_id": candidate_id}
+    options_text = ['{"action":"KEEP"}']
+    if passed:
+        options_text.append('{"action":"PROMOTE"}')
+    if rollback["eligible"]:
+        options_text.append('{"action":"ROLLBACK"}')
+    # R17: the host authorisation is the hard limit; our previous 256-token soft
+    # cap is replaced by the adaptive decision budget (never lower than the
+    # useful minimum unless the host itself authorises less).
+    decision_history = [{
+        "requested": entry.get("max_output_tokens_requested"),
+        "output_tokens": entry.get("output_tokens"),
+        "finish_reason": entry.get("finish_reason"),
+    } for entry in prior_records[-3:]]
+    budget = r17_budget.decision_limit(
+        rnd, model_name=getattr(rnd, "model_name", None), options_count=len(options_text),
+        previous=decision_history)
+    token_limit = budget["requested"]
+    model_settings = {"thinking_requested": False, "platform_output_limit": rnd.max_output_tokens,
+                      "token_budget": budget}
+    options = {"max_tokens": token_limit, "temperature": 0, "enable_thinking": False}
+    # What we asked the SDK for, kept separately from what the gateway returned.
+    request = {**options, "response_format": None}
+    try:
+        receipt = rnd.model(
+            [{"role": "user", "content": (
+                "请选择有证据支持的动作。KEEP 保留父模型，PROMOTE 采用本轮候选，"
+                "ROLLBACK 采用已验证前任。仅输出以下一个 JSON 对象\n"
+                + " 或 ".join(options_text) + "\n"
+                + json.dumps(evidence, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+            )}], **options)
+    except HarnessError as exc:
+        # Without a valid call ID the SDK cannot legally complete the round.
+        log_event("decision_model_rpc_failed", rnd, **identity, error=exc.code,
+                  **model_settings, **metric_diagnostics, sdk_requested=request,
+                  max_output_tokens_requested=token_limit,
+                  fallback_reason="model_receipt_unavailable")
+        raise
+    diagnostic = {**model_settings, **receipt_diagnostic(receipt, token_limit, request=request),
+                  **metric_diagnostics}
+    action = diagnostic["parsed_action"]
+    selected_id, fallback = parent_id, None
+    if action == "PROMOTE" and passed:
+        selected_id = candidate_id
+        reason = "候选通过平台公开验证配对守卫，训练师建议采用候选。"
+    elif action == "ROLLBACK" and rollback["eligible"]:
+        selected_id = rollback["artifact_id"]
+        reason = "前任产物已核对摘要并通过当前公开验证配对守卫，训练师建议回滚。"
+    elif action == "KEEP":
+        reason = "训练师建议保留平台父模型。"
+    else:
+        fallback = {"PROMOTE": gate_reason, "ROLLBACK": rollback["reason"]}.get(action, "invalid_model_reply")
+        reason = "守卫拒绝训练师提议，保留平台父模型。" if action else "训练师回复无有效动作，保留平台父模型。"
+        reason += f" [{diagnostic['parse_error'] or fallback}]"
+    if strategy is not None:
+        reason = training_reason(strategy) + "。" + reason
+    selected = lineage.selected_lineage(
+        selected_id=selected_id, parent_id=parent_id, parent_identity=parent_block,
+        candidate_id=candidate_id, candidate_identity=candidate_block, rollback=rollback,
+    )
+    expected_next = lineage.expected_next_parent_block(selected)
+    lineage_block = {"format": lineage.FORMAT, "parent": parent_block, "candidate": candidate_block,
+                     "selected": selected, "expected_next_parent": expected_next,
+                     "inheritance": inheritance,
+                     "continuation": {"passed": continued, "reason": continuation_reason,
+                                      "initial_steps": report["initial_steps"],
+                                      "final_steps": report["final_steps"]}}
+    record = state / f"{dataset}-r{rnd.round_index:02d}"
+    record.mkdir()
+    (output / "training.json").replace(record / "training.json")
+    (output / "history.jsonl").replace(record / "history.jsonl")
+    selection = {**identity, **diagnostic, "selected_artifact_id": selected_id,
+                 "fallback_reason": fallback}
+    strategy_record = {}
+    if strategy is not None:
+        if selected_id == candidate_id:
+            snapshot.update(selected_checkpoint_sha256=candidate_sha, selected_metrics=after)
+        elif selected_id == rollback.get("artifact_id"):
+            snapshot.update(selected_checkpoint_sha256=rollback["checkpoint_sha256"],
+                            selected_metrics=rollback["local_public_metrics"])
+        strategy_record = {"training_decision": strategy, "drift_snapshot": snapshot}
+    decision_policy = {**policy, "decision_request": request}
+    decision_record = {**evidence, **config, **selection, **strategy_record,
+                       "recommendation": action or "INVALID", "used_history_ids": recent_ids,
+                       "reason": reason, "policy": decision_policy, "lineage": lineage_block}
+    if "history" in evidence:
+        # The candidate/finish configuration carries only the bounded summary;
+        # decision.json keeps the full merge/training/pool evidence block.
+        decision_record["history"] = evidence["history"]
+    if recipe_evidence is not None:
+        # Full frozen-recipe evidence stays in the per-round record; the bounded
+        # summary above is what travels in the finish configuration.
+        decision_record["recipe_evidence"] = recipe_evidence
+    write_json(record / "decision.json", decision_record)
+    log_event("decision_prepared", rnd, **selection)
+    finish_config = {**config, "policy": decision_policy,
+                     "lineage": compact_lineage(lineage_block),
+                     "decision_diagnostic": {
+                         **diagnostic, "candidate_guard_reason": gate_reason,
+                         "candidate_guard_reason_raw": candidate_guard_reason,
+                         "fallback_reason": fallback}}
+    call_ids = [receipt.call_id]
+    if strategy is not None:
+        finish_config["training_decision"] = strategy
+        call_ids.insert(0, strategy["receipt"]["model_call_id"])
+    if layered_risk is not None:
+        finish_config["gas_key_class_risk" if dataset == "A" else "regression_layer_risk"] = layered_risk
+    if plan is not None:
+        finish_config[history_guard.COMMIT_KEY] = history_guard.commitment(
+            plan, rnd, selected_parent=expected_next,
+            previous_parent=lineage.compact_identity(parent_block), candidate_id=candidate_id,
+            outcome={"action": "TRAIN", "guard_passed": passed,
+                     "public_parent": before, "public_candidate": after}, snapshot=snapshot)
+        _check_guarded_state(rnd, state, history_evidence)
+    aux_declaration = write_aux_declaration(state, dataset, report)
+    finish_config["aux"] = aux_declaration
+    changed = changed + "；" + aux_change_note(aux_declaration)
+    if b_calibration is not None and b_calibration.get("applied"):
+        changed = changed + "；B checkpoint 原生校准 scale=0.995（无额外训练步，父链主模型不变）"
+    rnd.save_state(state)
+    finish_round(rnd, selected=selected, hypothesis=hypothesis, change_summary=changed,
+                 reason=reason, configuration=finish_config, seed=report["seed"],
+                 history_ids=recent_ids, model_call_ids=call_ids,
+                 expected_next_parent=expected_next, training_action=action or "INVALID",
+                 extra=identity)
+
+
+@lru_cache(maxsize=1)
+def load_prediction_model(path):
+    return Model.load(path)
+
+
+def _log_aux_once(meta):
+    """Log the first occurrence of each aux fallback reason to stderr only."""
+    reason = str(meta.get("reason"))
+    if reason in _AUX_LOGGED:
+        return
+    _AUX_LOGGED.add(reason)
+    try:
+        print(json.dumps({"event": "predict_aux_fallback", "reason": reason,
+                          "detail": meta.get("detail"), "dataset": meta.get("dataset"),
+                          "mode": meta.get("mode")}, ensure_ascii=True, allow_nan=False),
+              file=sys.stderr, flush=True)
+    except (OSError, ValueError):
+        pass
+
+
+def predict(sample, model_dir):
+    mount = Path(model_dir).resolve()
+    raw = os.environ.get("CONTEST_ARTIFACT_PATH")
+    if not raw:
+        raise ValueError("CONTEST_ARTIFACT_PATH is required")
+    path = Path(raw)
+    if not path.is_absolute():
+        path = mount / path
+    path = path.resolve()
+    if not path.is_relative_to(mount) or not path.is_file():
+        raise ValueError("prediction checkpoint must be in the selected model mount")
+    model = load_prediction_model(path)
+    if model.meta["task"] != sample.task or (
+            sample.dataset_key is not None and sample.dataset_key != model.meta.get("profile")):
+        raise ValueError("prediction task or dataset differs from checkpoint")
+    outputs = baseline_prediction(model, sample.inputs)["outputs"]
+    dataset = model.meta.get("profile") or sample.dataset_key
+    try:
+        paths, values = flatten(sample.inputs)
+        outputs, aux_meta = aux_models.fuse(
+            dataset=dataset, task=sample.task, feature_paths=paths,
+            raw_values=values, model_classes=model.meta.get("classes") or [],
+            mlp_outputs=outputs)
+        if not aux_meta.get("applied") and aux_meta.get("reason") not in (
+                None, "aux_off", "dataset_not_enabled"):
+            _log_aux_once(aux_meta)
+    except (ValueError, TypeError, KeyError, IndexError, OSError) as exc:
+        # The aux slot must never break the formal prediction contract.
+        _log_aux_once({"reason": "aux_slot_exception", "detail": str(exc)[:200],
+                       "dataset": dataset})
+    if sample.task == "classification":
+        scores = [row["score"] for row in outputs]
+        top = max(range(len(scores)), key=scores.__getitem__)
+        if scores.count(scores[top]) > 1:
+            outputs[top]["score"] = math.nextafter(scores[top], 1.0)
+    return outputs

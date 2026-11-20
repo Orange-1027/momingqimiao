@@ -1,0 +1,282 @@
+{
+  "schema": "zxe-bearing-loo-prereg/1.0",
+  "config_id": "bearing-loo-r4",
+  "round": "round4",
+  "task_key": "B",
+  "task_slug": "bearing",
+  "evidence_class": "A_SIMULATED",
+  "evidence_scope": "WHOLE_BEARING_LEAVE_ONE_OUT_DEV",
+  "purpose": "第四轮轴承 B-RUL（分钟级）跨设备/跨工况候选筛选：整根轴承留一交叉（LOO）+ 官方 public/validation 独立评估 + 预注册门槛筛选；本文件在训练前冻结，运行期间不变。",
+  "created_at": "2026-11-12",
+  "author": "bearing-opt (task-3)",
+  "data_roles": {
+    "loo_pool": {
+      "split": "public/train.jsonl",
+      "units": [
+        "Bearing1_1",
+        "Bearing1_2",
+        "Bearing1_3",
+        "Bearing2_1",
+        "Bearing2_2",
+        "Bearing2_3",
+        "Bearing3_1",
+        "Bearing3_2",
+        "Bearing3_3"
+      ],
+      "rows": 7032,
+      "note": "整根拟合池：每折训练=其余 8 根整轴承，评估=留出 1 根整轴承；同一根轴承的行不跨折混用。"
+    },
+    "init_valid": {
+      "split": "public/validation.jsonl",
+      "units": [
+        "Bearing1_4",
+        "Bearing2_4",
+        "Bearing3_4"
+      ],
+      "rows": 1679,
+      "note": "官方独立验证设备：候选在 loo_pool 全部 9 根上训练后在此评估；报告逐设备指标。"
+    },
+    "old_domain_audit": {
+      "units": [
+        "Bearing1_5"
+      ],
+      "role": "audit_only",
+      "note": "旧域审计；LOO 筛选阶段不读取、不拟合。"
+    },
+    "candidate_gate": {
+      "units": [
+        "Bearing2_4",
+        "Bearing2_5"
+      ],
+      "role": "gate_only",
+      "note": "Bearing2_4 属官方 validation 公开行（init_valid 评估可用）；Bearing2_5 为 raw 门控设备，仅 stream 门控阶段使用，永不用作候选筛选/调参。"
+    },
+    "locked_final": {
+      "units": [
+        "Bearing3_5"
+      ],
+      "role": "locked",
+      "note": "锁定终测轴承：永不构造路径、永不读取。"
+    }
+  },
+  "loo_design": {
+    "mode": "leave-one-bearing-out",
+    "folds": [
+      {
+        "fold_id": "loo-Bearing1_1",
+        "unit": "Bearing1_1",
+        "condition": "35Hz12kN",
+        "held_out_rows": 123,
+        "train_units": 8,
+        "train_rows": 6909
+      },
+      {
+        "fold_id": "loo-Bearing1_2",
+        "unit": "Bearing1_2",
+        "condition": "35Hz12kN",
+        "held_out_rows": 161,
+        "train_units": 8,
+        "train_rows": 6871
+      },
+      {
+        "fold_id": "loo-Bearing1_3",
+        "unit": "Bearing1_3",
+        "condition": "35Hz12kN",
+        "held_out_rows": 158,
+        "train_units": 8,
+        "train_rows": 6874
+      },
+      {
+        "fold_id": "loo-Bearing2_1",
+        "unit": "Bearing2_1",
+        "condition": "37.5Hz11kN",
+        "held_out_rows": 491,
+        "train_units": 8,
+        "train_rows": 6541
+      },
+      {
+        "fold_id": "loo-Bearing2_2",
+        "unit": "Bearing2_2",
+        "condition": "37.5Hz11kN",
+        "held_out_rows": 161,
+        "train_units": 8,
+        "train_rows": 6871
+      },
+      {
+        "fold_id": "loo-Bearing2_3",
+        "unit": "Bearing2_3",
+        "condition": "37.5Hz11kN",
+        "held_out_rows": 533,
+        "train_units": 8,
+        "train_rows": 6499
+      },
+      {
+        "fold_id": "loo-Bearing3_1",
+        "unit": "Bearing3_1",
+        "condition": "40Hz10kN",
+        "held_out_rows": 2538,
+        "train_units": 8,
+        "train_rows": 4494
+      },
+      {
+        "fold_id": "loo-Bearing3_2",
+        "unit": "Bearing3_2",
+        "condition": "40Hz10kN",
+        "held_out_rows": 2496,
+        "train_units": 8,
+        "train_rows": 4536
+      },
+      {
+        "fold_id": "loo-Bearing3_3",
+        "unit": "Bearing3_3",
+        "condition": "40Hz10kN",
+        "held_out_rows": 371,
+        "train_units": 8,
+        "train_rows": 6661
+      }
+    ],
+    "metrics": [
+      "rmse",
+      "mae",
+      "overestimate_rate",
+      "positive_error_p95",
+      "mean_error"
+    ],
+    "error_direction": "e = prediction - truth; e>0 means the RUL is overestimated",
+    "condition_aggregation": "同一工况内只并列统计，不跨工况汇池成单一结论",
+    "primary_evidence": "LOO 交叉逐根指标（9 折）",
+    "independent_eval": "init_valid（1_4/2_4/3_4）独立评估"
+  },
+  "candidates": [
+    {
+      "candidate_id": "control-official",
+      "family": "control",
+      "description": "官方 checkpoint 原样（不更新），作为所有候选的对照基线",
+      "stream_executable": true,
+      "artifact_loadable": true
+    },
+    {
+      "candidate_id": "continuation-lr3e-4-e1",
+      "family": "full_layer_continuation",
+      "description": "官方 checkpoint 全层续训 1 epoch，lr=3e-4（D0-3 已登记档位，保留 Adam/标准化/目标缩放/批次语义）",
+      "epochs": 1,
+      "learning_rate": 0.0003,
+      "batch_size": 128,
+      "seed": 42,
+      "stream_executable": true,
+      "artifact_loadable": true
+    },
+    {
+      "candidate_id": "continuation-lr3e-4-e3",
+      "family": "full_layer_continuation",
+      "description": "官方 checkpoint 全层续训 3 epoch，lr=3e-4（更充分拟合同一整根训练集）",
+      "epochs": 3,
+      "learning_rate": 0.0003,
+      "batch_size": 128,
+      "seed": 42,
+      "stream_executable": true,
+      "artifact_loadable": true
+    },
+    {
+      "candidate_id": "continuation-lr1e-4-e3",
+      "family": "full_layer_continuation",
+      "description": "官方 checkpoint 全层续训 3 epoch，lr=1e-4（更小步长、更多轮次）",
+      "epochs": 3,
+      "learning_rate": 0.0001,
+      "batch_size": 128,
+      "seed": 42,
+      "stream_executable": true,
+      "artifact_loadable": true
+    },
+    {
+      "candidate_id": "continuation-lr1e-3-e1",
+      "family": "full_layer_continuation",
+      "description": "官方 checkpoint 全层续训 1 epoch，lr=1e-3（D0-3 已登记档位）",
+      "epochs": 1,
+      "learning_rate": 0.001,
+      "batch_size": 128,
+      "seed": 42,
+      "stream_executable": true,
+      "artifact_loadable": true
+    },
+    {
+      "candidate_id": "continuation-lr3e-4-e1-devcap400",
+      "family": "condition_balance_replay",
+      "description": "条件平衡/回放加权：每根训练轴承按 sha256(样本 id) 确定性排序后最多保留 400 行（长轨迹不主导更新），再全层续训 1 epoch lr=3e-4；实现为官方 worker 的自定义 fit JSONL，无样本权重接口改动",
+      "epochs": 1,
+      "learning_rate": 0.0003,
+      "per_unit_cap": 400,
+      "cap_rank": "sha256(sample_id) 升序",
+      "batch_size": 128,
+      "seed": 42,
+      "stream_executable": false,
+      "stream_note": "stream driver 的 build_fit_samples 仅支持全局 max_samples 的 sha256 截断，不支持逐设备 cap；离线筛选证据用，若要上线需在 tasks/bearing 增加 fit_rule 支持（本写范围外）",
+      "artifact_loadable": true
+    },
+    {
+      "candidate_id": "head-only-lr1e-3-e3",
+      "family": "head_only",
+      "description": "仅训练输出层（w2/b2），冻结 24 隐单元 w1/b1；沿用父 checkpoint 的标准化/目标缩放/Adam 语义，输出官方格式 checkpoint（可被官方 worker 直接加载预测）",
+      "epochs": 3,
+      "learning_rate": 0.001,
+      "batch_size": 128,
+      "seed": 42,
+      "stream_executable": false,
+      "stream_note": "官方 trainer 无冻结参数接口；需在 driver train_candidate 增加分支（写范围外），本轮作为离线可加载性证据",
+      "artifact_loadable": true
+    },
+    {
+      "candidate_id": "residual-affine-scale",
+      "family": "residual_correction",
+      "description": "残差校正（输出尺度）：在训练折上拟合标量 a=argmin||a*官方预测 - 真值||^2，通过 checkpoint metadata 的 target_scale/target_mean 同乘 a 实现（pred'=a*pred 在 relu 输出上精确成立），产出官方格式 checkpoint（可加载）",
+      "stream_executable": false,
+      "stream_note": "需在 driver train_candidate 增加 metadata 校准分支（写范围外）；离线证明可加载性与收益",
+      "artifact_loadable": true
+    },
+    {
+      "candidate_id": "residual-ridge-feature",
+      "family": "residual_correction",
+      "description": "残差校正（特征 Ridge）：训练折上用 34 维官方特征拟合 Ridge 到残差 y-官方预测，预测时 corrected=max(0, 官方预测 + Ridge 残差)；非官方 checkpoint 格式，需 wrapper 才能上线",
+      "ridge_alpha": 10.0,
+      "stream_executable": false,
+      "stream_note": "需要新推理 wrapper，不在官方 checkpoint 加载链路内；仅作离线对照事实",
+      "artifact_loadable": false
+    }
+  ],
+  "thresholds": {
+    "min_relative_improvement": 0.01,
+    "key_group_rmse_worsen_limit_relative": 0.02,
+    "overestimate_rate_increase_limit_pp": 2.0,
+    "positive_error_p95_relative_increase_limit": 0.05,
+    "min_folds_improved_1pct": 5,
+    "min_folds_total": 9,
+    "condition_consistency": "每个工况的 3 折中至少 2 折相对改善（<0），且 3 个工况全部满足",
+    "primary_metric": "rmse_minutes",
+    "note": "沿用 D0-3 已登记回归门槛（相对改善≥1% 记 IMPROVED；关键组恶化≥2% / 高估风险+2pp / P95+5% 记 REGRESSED），把 LOO 折作为独立整根组。"
+  },
+  "selection_rule": [
+    "候选在 9 折 LOO 上 mean_relative_rmse_delta <= -1%；",
+    "最差折 relative_rmse_delta <= +2%（关键设备不恶化）；",
+    "折均 high_estimate delta <= +2pp；",
+    "折最大 positive_error_p95 relative delta <= +5%；",
+    "至少 5/9 折相对改善且每个工况 >=2/3 折相对改善（多独立整根方向一致）；",
+    "满足以上全部条件才记 ELIGIBLE；多个 ELIGIBLE 时优先 stream_executable=true，其次 mean_relative_rmse_delta 更小、方向一致性更高。",
+    "若没有 stream_executable 的 ELIGIBLE 候选：离线交付最佳候选+跨设备证据，stream 保持 E0/E2 语义并如实记录 DEFER/REJECT（不伪造收益）。",
+    "公开/validation 的 init_valid 评估只作独立确认，不参与挑选（防止对验证集过拟合）。"
+  ],
+  "stream_mapping": {
+    "primary": "仅 full_layer_continuation 家族可由现役 stream driver 的 fit_rule preset 直接执行（train_candidate 读取 epochs/learning_rate，官方 worker 续训）。",
+    "secondary_evidence": "stream-fit 迁移检查：用 init_fit(1_1,1_2)+dev-01(2_1)=775 行（与 r1/r4 stream 首候选同拟合集）训练，评估 6 根未参与拟合的整轴承 Bearing1_3/2_2/2_3/3_1/3_2/3_3；只用于把 LOO 结论映射到 stream 预算（步数不同），不替代 LOO 筛选。",
+    "gate_support_note": "门控支持不足的结构性瓶颈：dev-02 161 样本<200、dev-03 533 样本但 1 独立设备<2。若 LOO 显示候选多整根方向一致，r4 预注册可把独立设备数要求与「整根 LOO 方向一致性」证据互换，但样本支持>=200、封存-评分顺序、门控/审计永不拟合等证据完整性要求不放宽。"
+  },
+  "cost_budget": {
+    "worker_train_runs_max": 60,
+    "worker_predict_runs_max": 150,
+    "wall_clock_minutes_max": 30,
+    "note": "官方 worker=.venv-d01 numpy 1.26.4；主环境 .venv 只做汇总/head-only/ridge（显式标注非官方车间）"
+  },
+  "reproduction": [
+    ". D:\\zhixun-engine\\logs\\set_env.ps1",
+    ".venv\\Scripts\\python.exe scripts\\run_bearing_loo_r4.py --zip-dir \"$env:BASELINE_ROOT\" --data-root \"$env:ZHIXUN_DATA_ROOT\""
+  ]
+}

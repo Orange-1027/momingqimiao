@@ -1,0 +1,391 @@
+{
+  "schema": "zhixun-engine-delivery-identity/1",
+  "purpose": "唯一正式交付入口的确定性身份清单：不含时间戳、数据、历史实验制品、密钥与动态输出",
+  "entry": {
+    "formal_entrypoint": [
+      "python3",
+      "/app/harness.py"
+    ],
+    "commands": [
+      "describe",
+      "train",
+      "predict"
+    ],
+    "command_lines": {
+      "describe": "python3 /app/harness.py describe",
+      "train": "python3 /app/harness.py train",
+      "predict": "python3 /app/harness.py predict"
+    },
+    "cmd_default": [
+      "describe"
+    ],
+    "submission": {
+      "env": "CONTEST_SUBMISSION",
+      "default": "contest_submission",
+      "module": "platform_sdk/contest_submission.py",
+      "required_attributes": [
+        "train",
+        "predict"
+      ],
+      "declared_tasks": [
+        "classification",
+        "regression"
+      ]
+    },
+    "protocol": "contest.harness.workspace.v2",
+    "model_access": "host_gateway_rpc",
+    "sdk": {
+      "name": "contest_harness",
+      "version": "1.0.2",
+      "package": "platform_sdk/sdk"
+    },
+    "image": {
+      "dockerfile": "platform_sdk/Dockerfile",
+      "dockerfile_sha256": "da177ba86c391b42f2f7df5745cfe2de49b2981cbf1db867d28b79734e150185",
+      "build_context": "platform_sdk",
+      "build_command": "docker build --network none --provenance=false --sbom=false --platform linux/amd64 -t <local-tag> platform_sdk",
+      "base_image": {
+        "arg": "BASE_IMAGE",
+        "default": "zhixun-r11-delivery:local"
+      },
+      "image_id_recorded_here": false,
+      "copy_source_ignored_artifacts": [
+        "__pycache__/",
+        "*.py[cod]",
+        ".DS_Store"
+      ],
+      "build_context_note": "构建前应保证 platform_sdk 工作区无 __pycache__/字节码，或由 .dockerignore 排除；它们不属于源码身份",
+      "note": "本清单只记录可重建的构建入口与 base image tag；image ID / docker save tar digest / docker tag 是不同身份，由实际构建后的证据单独记录，不在此伪造"
+    },
+    "predict_argv": [
+      "python3",
+      "/app/harness.py",
+      "predict"
+    ]
+  },
+  "policy": {
+    "training_policy": {
+      "env": "CONTEST_TRAINING_POLICY",
+      "default": "legacy",
+      "allowed": [
+        "legacy",
+        "qwen"
+      ],
+      "read_at": "platform_sdk/contest_submission.py:round_policy",
+      "default_evidence": "unset value resolved by 'literal if raw is None else raw'",
+      "strategy_source": "platform_sdk/training_strategy.py:recommend_training",
+      "image_arg": {
+        "name": "TRAINING_POLICY",
+        "default": "legacy",
+        "wired_to": "CONTEST_TRAINING_POLICY"
+      },
+      "meaning": "legacy: 每轮固定小步续训后按确定性守卫选产物；qwen: 训练前先做公开证据漂移诊断，可 WAIT 无训练"
+    },
+    "strategy_thinking": {
+      "env": "CONTEST_STRATEGY_THINKING",
+      "default": "0",
+      "default_requested": false,
+      "allowed_values": [
+        "0",
+        "1"
+      ],
+      "read_at": "platform_sdk/training_strategy.py:strategy_thinking",
+      "default_evidence": "unset value returns requested=False; env default recorded as '0'",
+      "note": "默认 0=不请求思考；策略 smoke 显式传 1 时与默认不同，且 requested 不等于 Gateway 实际生效"
+    },
+    "gas_recipe": {
+      "env": "CONTEST_GAS_RECIPE",
+      "default": "legacy",
+      "allowed": [
+        "legacy",
+        "r6_boundary_hard",
+        "r6_boundary_hard_nocalib"
+      ],
+      "read_at": "platform_sdk/contest_submission.py:gas_recipe_switch",
+      "default_evidence": "unset value resolved by 'literal if raw is None else raw'",
+      "meaning": "legacy: 第一轮已验收训练路线（默认，行为不变）；r6_boundary_hard: 迁移的R6配方（含冻结先验校准）；r6_boundary_hard_nocalib: 仅训练机制的消融臂",
+      "frozen_in": "platform_sdk/baselines/configs/A.json:training_recipes",
+      "scope": "仅数据集 A；B/C 始终使用 legacy 配方"
+    },
+    "gas_history": {
+      "env": "CONTEST_GAS_HISTORY",
+      "default": "off",
+      "allowed": [
+        "off",
+        "state"
+      ],
+      "read_at": "platform_sdk/contest_submission.py:history_switch",
+      "default_evidence": "unset value resolved by 'literal if raw is None else raw'",
+      "meaning": "off: 默认关闭，不读取任何历史池、不额外携带候选文件，训练/决策行为与第一轮及第二轮验收一致；state: 通过 rnd.state_workspace + gas_history 池恢复历轮平台下发的 /data/train 行，合并池写入 state 工作区并在候选 code_paths 中携带 pool.npz/manifest.json，供下一轮 state 缺失时父产物回退",
+      "frozen_in": "platform_sdk/baselines/configs/A.json:history_replay",
+      "implementation": "platform_sdk/baselines/history.py",
+      "scope": "仅数据集 A；B/C 即使设置该开关也不生效",
+      "causal_note": "池只含平台下发的 /data/train 公开投影行；不含 validation/test 标签、未来标签或本地研究历史文件"
+    },
+    "training_steps": {
+      "env": "CONTEST_TRAINING_STEPS",
+      "default": "off",
+      "read_at": "platform_sdk/contest_submission.py:steps_switch",
+      "default_evidence": "unset value resolved to STEPS_OFF by 'STEPS_OFF if raw is None else raw'",
+      "meaning": "off: 默认，B/C/A 均保持 R16 legacy 续训强度；r17_default: 读取对应 profile 的 numbers-only step_presets 覆盖续训 epochs/learning_rate（不含采样/加权/校准机制）",
+      "frozen_in": "platform_sdk/baselines/configs/{A,C}.json:step_presets",
+      "registered_presets": {
+        "A": {
+          "r17_default": {
+            "epochs": 1,
+            "learning_rate": 0.003
+          }
+        },
+        "B": {},
+        "C": {
+          "r17_default": {
+            "epochs": 10,
+            "learning_rate": 0.0002
+          }
+        }
+      },
+      "scope": "A/C 登记 r17_default；B 未登记，设置该变量也不会改变 B 的 legacy 续训",
+      "deployment": "R17 候选镜像由 build_r17_candidate.py 以追加的 Dockerfile ENV 显式打开 r17_default；platform_sdk/Dockerfile 保持 unset=off 的 legacy 默认",
+      "resolver": "platform_sdk/contest_submission.py:step_preset_for"
+    },
+    "token_budget": {
+      "module": "platform_sdk/r17_budget.py",
+      "schema": "zhixun-r17-token-budget/1.0",
+      "policy_version": "r17-v1",
+      "read_at": "platform_sdk/r17_budget.py:analysis_limit / platform_sdk/r17_budget.py:decision_limit",
+      "callers": {
+        "analysis": "platform_sdk/training_strategy.py:recommend_training",
+        "decision": "platform_sdk/contest_submission.py:decision"
+      },
+      "recorded_in": "platform_sdk/contest_submission.py:round_policy (token_budget_policy)",
+      "hard_limit": "rnd.max_output_tokens（本轮授权上限）为硬限制，请求永不超过它；未授权时退化为本模块 ceiling",
+      "replaces": "R11-R16 的自设软上限 analysis min(1024, …) 与 decision min(256, …)；DECISION_TOKEN_LIMIT 仅作历史常量保留",
+      "gateway_evidence": "REAL_GATEWAY 2026-11-20: sampling_max_tokens=65536 (r17_budget.GATEWAY_SAMPLING_MAX_TOKENS)"
+    },
+    "decision_token_limit": {
+      "name": "DECISION_TOKEN_LIMIT",
+      "value": 256,
+      "read_at": "platform_sdk/contest_submission.py:DECISION_TOKEN_LIMIT",
+      "effective_request": "historical R11-R16 cap only: R17 requests the decision budget from r17_budget.decision_limit(rnd, ...) and never caps it with this constant; the host authorisation rnd.max_output_tokens remains the hard limit",
+      "r17_note": "DECISION_TOKEN_LIMIT=256 is kept as a re-readable history constant (pinned by tests), not as a live request cap"
+    },
+    "consistency": {
+      "source_training_policy_default": "legacy",
+      "dockerfile_training_policy_arg_default": "legacy",
+      "source_strategy_thinking_default": "0",
+      "source_gas_recipe_default": "legacy",
+      "source_gas_history_default": "off",
+      "source_training_steps_default": "off"
+    }
+  },
+  "identity_kinds": {
+    "note": "镜像 tag、docker image ID、docker save tar digest、checkpoint 字节 sha256、源码文件 sha256 是不同身份，不可互换",
+    "kinds": {
+      "source_sha256": {
+        "unit": "文件字节的 sha256 十六进制摘要",
+        "scope": "进入镜像的 runtime 源文件与官方 SDK 文件；对应 source_files / sdk_pristine.files",
+        "source_of_truth": "按当前工作区文件内容重算",
+        "produced_by": "sha256(file.read_bytes())",
+        "not_interchangeable_with": [
+          "git commit",
+          "image_id",
+          "tar_digest"
+        ]
+      },
+      "dependency_lock": {
+        "unit": "依赖声明文件的 sha256",
+        "scope": "requirements.lock.txt 与 platform_sdk/sdk/pyproject.toml",
+        "source_of_truth": "文件内容；不复制整份依赖",
+        "produced_by": "sha256(file.read_bytes())",
+        "not_interchangeable_with": [
+          "已安装 wheel 集合",
+          "base image ID"
+        ]
+      },
+      "image_id": {
+        "unit": "docker 构建产物的内容身份（local image ID / repo digest）",
+        "scope": "实际构建出的镜像；本清单只记录 Dockerfile 与 base image tag 入口",
+        "source_of_truth": "实际 docker build 后的证据记录",
+        "produced_by": "构建证据（由构建执行者记录）",
+        "not_interchangeable_with": [
+          "docker tag（可变名字）",
+          "docker save tar digest",
+          "source_sha256",
+          "checkpoint_sha256"
+        ],
+        "recorded_here": false
+      },
+      "config_sha256": {
+        "unit": "baselines 配置文件的 sha256",
+        "scope": "platform_sdk/baselines/configs/{A,B,C}.json 及其关键字段",
+        "source_of_truth": "配置文件内容",
+        "produced_by": "sha256(file.read_bytes())",
+        "not_interchangeable_with": [
+          "source_sha256 整体",
+          "image_id"
+        ]
+      },
+      "checkpoint_sha256": {
+        "unit": "checkpoint.npz 文件字节的 sha256",
+        "scope": "运行时模型产物；由 SDK 在轮次中校验，属于运行状态而非交付源码",
+        "source_of_truth": "checkpoint 文件字节；跨 OS 的 ZIP 元数据差异需固定 create_system",
+        "produced_by": "sha256(checkpoint.read_bytes())",
+        "not_interchangeable_with": [
+          "image_id",
+          "tar_digest",
+          "source_sha256"
+        ],
+        "recorded_here": false
+      }
+    }
+  },
+  "dependency": {
+    "requirements_lock": {
+      "path": "requirements.lock.txt",
+      "sha256": "b2bbefd70a0176205bd9bd5c1ac4d94eff1a8e9cbf264bfbc7550e8eea1e6ed0",
+      "role": "主环境依赖锁（研究链 / deploy 基础镜像构建输入）；platform_sdk 镜像的依赖来自 BASE_IMAGE，不直接安装该文件"
+    },
+    "sdk_pyproject": {
+      "path": "platform_sdk/sdk/pyproject.toml",
+      "sha256": "9759ac66ce9e47cb6d6ae7ade793b132709c7ae0452d4723aedbcb9f2af1ab9f",
+      "name": "contest-harness",
+      "version": "1.0.2",
+      "dependencies": []
+    },
+    "note": "只记录依赖声明身份，不复制整份依赖；实际安装结果属于 base image"
+  },
+  "config_files": {
+    "platform_sdk/baselines/configs/A.json": {
+      "sha256": "8011a13e0e7bd6eca4fe13d5d214a7048605fa0850769ead04fbeae6a7e230f3",
+      "profile": "A",
+      "task": "classification",
+      "target_unit": null
+    },
+    "platform_sdk/baselines/configs/B.json": {
+      "sha256": "ecbee0f2dd0a6ec9b262f1fd830f8031b79b202cebfd56c12e47f10b19c87b06",
+      "profile": "B",
+      "task": "regression",
+      "target_unit": "minutes"
+    },
+    "platform_sdk/baselines/configs/C.json": {
+      "sha256": "ae9fb2f8c5795a97cc2196ba9e69af1e7596deb5dd6674846d57da5e9be7fdd6",
+      "profile": "C",
+      "task": "regression",
+      "target_unit": null
+    }
+  },
+  "source_files": {
+    "platform_sdk/aux/README.md": "0575b0503ac33bd5500977f44df8d0016771f7cfbcf4c55cb35ea7d4b7bbc98a",
+    "platform_sdk/aux/manifest.json": "c9ec71a4cb7bbe10736391055fe1592c99240bbbd9e89df0b7cecd3b521b0c29",
+    "platform_sdk/aux_models.py": "dcb9ec9a1ceb62a9c63cb06ed05945ca5d9dedf576ae88f8f2a1d623cca14311",
+    "platform_sdk/baselines/__init__.py": "3363d6112a78e5b4de3508da13e543708fc6a9019c65f3c8bcecb5178a321d7a",
+    "platform_sdk/baselines/configs/A.json": "8011a13e0e7bd6eca4fe13d5d214a7048605fa0850769ead04fbeae6a7e230f3",
+    "platform_sdk/baselines/configs/B.json": "ecbee0f2dd0a6ec9b262f1fd830f8031b79b202cebfd56c12e47f10b19c87b06",
+    "platform_sdk/baselines/configs/C.json": "ae9fb2f8c5795a97cc2196ba9e69af1e7596deb5dd6674846d57da5e9be7fdd6",
+    "platform_sdk/baselines/data.py": "6099e312829ac3aaf48209ec1f618532c4a8552fedf73f09cf31c8876261db65",
+    "platform_sdk/baselines/history.py": "d488122c46d0fb00f9ca09c11b207ea23f1b6b2e39582169b9c5a49868e44543",
+    "platform_sdk/baselines/model.py": "fdd420bab66e9f283b7e59cbe6907a112e01c83ce671f4967dd71df7c5406905",
+    "platform_sdk/baselines/predict.py": "80e6787cd862dfefd85cd6bfcd73b5577dd90e202dd3d5bb9f18a52761807452",
+    "platform_sdk/baselines/train.py": "3a8354c02567a528d39fae107cb764390fa0787860989cba73b6f8e10cc204eb",
+    "platform_sdk/contest_submission.py": "290bb50110ff3394ff387159eb4160455d5b50fad37d882725442d3dc45a3a5e",
+    "platform_sdk/eval_adequacy.py": "e06ef018a23edd76b6b228841f0e3186f2016338e79c8d3e76c1effc66e854ab",
+    "platform_sdk/lineage.py": "d9c750d9d65144c2d192a31ce9cc0187b488cde9c045185d0d1959aa3f19ebd3",
+    "platform_sdk/r17_budget.py": "5be9265bfdce569f92309ac816567b30f3852551f4ab4dd76655f372654408eb",
+    "platform_sdk/r3_history_guard.py": "b31c7b8cc1662783ac8aa5e4de9653c0857a2b82a850a8d6ed8f875beaa98c60",
+    "platform_sdk/round_decision.py": "528912c1f528ae0bd34f1ea4d24488b91cffc46c48ab472198d0b5268eb56a6e",
+    "platform_sdk/sdk/README.md": "6b575e9236d11119ed3b5bddfe4c210f1475534d93fe380e558c06dd1338c73c",
+    "platform_sdk/sdk/contest_harness/__init__.py": "eb610b6a10989bb099b5d8ff17f6fa21fbe0ec74d1755fdd49c8334b7b69d390",
+    "platform_sdk/sdk/contest_harness/__main__.py": "f7823547b47bbcd01220fb07ed71a2f0555e5ad5f5f3862cf2fbd149e3002f3a",
+    "platform_sdk/sdk/contest_harness/cli.py": "989160095a767588eac1bedb599369a23b631396b0d7b8053d9fbefdad64ed7e",
+    "platform_sdk/sdk/contest_harness/data.py": "b4337be78fd48154702ec34520448185c670979f6de2caeb37b0b358694b5508",
+    "platform_sdk/sdk/contest_harness/errors.py": "34bade6079dd8ee3224313d4a6808f13598d7fe18dd0fe99c2a56aa375a5ea7a",
+    "platform_sdk/sdk/contest_harness/predict.py": "2d6a4d5f5a5d41ed3103e7f2783bfd27c0e47581379e1d7390a09c5c28311df5",
+    "platform_sdk/sdk/contest_harness/protocol.py": "3ecf411165153d51302f91acb5a5f9436916b1885fb984873bc42340e1c6452f",
+    "platform_sdk/sdk/contest_harness/round.py": "2d9f359e99627b8ce2b83bf0cbce9ea0992f4a0edb5c21d5f03f1692f1d385da",
+    "platform_sdk/sdk/contest_harness/transport.py": "ad44a367c6b75b2b0ea067dcdd9432834cb5dd3c739d994a62ec86dcb19888f8",
+    "platform_sdk/sdk/pyproject.toml": "9759ac66ce9e47cb6d6ae7ade793b132709c7ae0452d4723aedbcb9f2af1ab9f",
+    "platform_sdk/sdk/template/harness.py": "6ef17e7dfd73558daf8464f7be8b1e963ccf103c76638c623911ec5c334c93f5",
+    "platform_sdk/training_strategy.py": "c736bb52198d9c05d4b9f1b85901a1b8f28bf985285f25e66fbb1974a01fee83",
+    "platform_sdk/trial2-gas-risk.json": "1a7604f1299e8d9f36aec23a1f1dc705816f47b415fad6b294e86e9cac302b6c",
+    "platform_sdk/trial2_policy.py": "8e1ece1dd212fde1a7e6ade489f4153c239642149255028bf0e629febc095a75"
+  },
+  "sdk_pristine": {
+    "expected_version": "1.0.2",
+    "required_patterns": [
+      "**/*.py",
+      "pyproject.toml",
+      "HARNESS_SDK.md"
+    ],
+    "file_count": 18,
+    "provenance": {
+      "archive_name": "zhixun-engine-r11-sdk-source.zip",
+      "archive_sha256": "68ce7fceb586e4ab79432dd5d63f6b913e7887fd6bf24246e0467a8db86f0be8",
+      "member_prefix": "platform_sdk/sdk/",
+      "evidence_location": "配套材料/正式交付/2026-11-17_SDK1.0.2首轮送测/zhixun-engine-r11-sdk-source.zip",
+      "note": "sha256 期望值由首轮送测源码 zip 内的官方 SDK 文件计算；--check 只与当前工作区文件逐项比较，不访问外部归档"
+    },
+    "files": {
+      "platform_sdk/sdk/HARNESS_SDK.md": "0433a8a3c7b6641985b1abf90c9ce5de349b1b3efdad1c6494ed6680c9ebc99c",
+      "platform_sdk/sdk/contest_harness/__init__.py": "eb610b6a10989bb099b5d8ff17f6fa21fbe0ec74d1755fdd49c8334b7b69d390",
+      "platform_sdk/sdk/contest_harness/__main__.py": "f7823547b47bbcd01220fb07ed71a2f0555e5ad5f5f3862cf2fbd149e3002f3a",
+      "platform_sdk/sdk/contest_harness/cli.py": "989160095a767588eac1bedb599369a23b631396b0d7b8053d9fbefdad64ed7e",
+      "platform_sdk/sdk/contest_harness/data.py": "b4337be78fd48154702ec34520448185c670979f6de2caeb37b0b358694b5508",
+      "platform_sdk/sdk/contest_harness/errors.py": "34bade6079dd8ee3224313d4a6808f13598d7fe18dd0fe99c2a56aa375a5ea7a",
+      "platform_sdk/sdk/contest_harness/predict.py": "2d6a4d5f5a5d41ed3103e7f2783bfd27c0e47581379e1d7390a09c5c28311df5",
+      "platform_sdk/sdk/contest_harness/protocol.py": "3ecf411165153d51302f91acb5a5f9436916b1885fb984873bc42340e1c6452f",
+      "platform_sdk/sdk/contest_harness/round.py": "2d9f359e99627b8ce2b83bf0cbce9ea0992f4a0edb5c21d5f03f1692f1d385da",
+      "platform_sdk/sdk/contest_harness/transport.py": "ad44a367c6b75b2b0ea067dcdd9432834cb5dd3c739d994a62ec86dcb19888f8",
+      "platform_sdk/sdk/example/contest_submission.py": "2268c16b686dc960b43186bb0bfffd99e105d4b4a4330081b8d62ee1bebdd278",
+      "platform_sdk/sdk/pyproject.toml": "9759ac66ce9e47cb6d6ae7ade793b132709c7ae0452d4723aedbcb9f2af1ab9f",
+      "platform_sdk/sdk/template/harness.py": "6ef17e7dfd73558daf8464f7be8b1e963ccf103c76638c623911ec5c334c93f5",
+      "platform_sdk/sdk/tests/__init__.py": "033f07752c3e74fbbcef152d9b511c100c57f7f436e656e03cb5c5f482225719",
+      "platform_sdk/sdk/tests/support.py": "32fc3fa3029ed568171c77e2d6e4a3841158fb73881c5389b2b8a1dfbe33f67f",
+      "platform_sdk/sdk/tests/test_contract_regressions.py": "30f1c3902b568e0822c2869a20e82b249d8841cf395b891690ba9ee7a62c32b4",
+      "platform_sdk/sdk/tests/test_sdk.py": "dc65ef735671589a7789fe3cca4ef222bb6929654ff158b15a1d4ac3a6cdd0ef",
+      "platform_sdk/sdk/tests/test_transport_regressions.py": "8f0f4fb2267545e669e71faf68938720b7e0fdc51885d070057df9278c5d90fb"
+    }
+  },
+  "git": {
+    "status": "unversioned_no_commits",
+    "commit": null,
+    "tracked_file_count": 0,
+    "note": "本仓 main 尚无提交、文件未跟踪；Git 不能恢复可信历史，本轮只做可版本化审查，不 add/commit/push"
+  },
+  "exclusions": {
+    "policy": "清单只收录进入镜像的源码、官方 SDK 文件、依赖声明、配置与Git 身份；数据、历史实验制品、动态输出、密钥永不进入清单",
+    "forbidden_prefixes": [
+      "data",
+      "outputs",
+      "logs",
+      "reports",
+      "state",
+      "history",
+      "archive",
+      ".venv",
+      ".venv-d01",
+      ".git"
+    ],
+    "forbidden_names": [
+      ".env"
+    ],
+    "forbidden_globs": [
+      ".env.*",
+      "*.npz",
+      "*.sqlite",
+      "*.sqlite3",
+      "*.db",
+      "*.log",
+      "*.pem",
+      "*.key"
+    ],
+    "no_host_absolute_paths": true,
+    "no_timestamps": true,
+    "checked_sections": [
+      "source_files",
+      "config_files",
+      "dependency.requirements_lock",
+      "dependency.sdk_pyproject",
+      "sdk_pristine.files"
+    ]
+  }
+}

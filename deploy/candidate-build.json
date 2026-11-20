@@ -1,0 +1,104 @@
+{
+  "schema": "r18-p4-candidate-build/1.0",
+  "created_at": "2026-11-20T14:03:18+0800",
+  "build_commands": {
+    "candidate": "docker build --network none --provenance=false --sbom=false --platform linux/amd64 -t zhixun-r11-sdk:r18-candidate platform_sdk",
+    "parity": "docker build --network none --provenance=false --sbom=false --platform linux/amd64 --build-arg AUX_MODE=off --build-arg B_TEMPER=off -t zhixun-r11-sdk:r18-parity platform_sdk"
+  },
+  "build_defaults": {
+    "TRAINING_POLICY": "legacy",
+    "AUX_MODE": "off",
+    "B_TEMPER": "0.995"
+  },
+  "images": {
+    "base": {
+      "image": "zhixun-r11-delivery:local",
+      "present": true,
+      "id": "sha256:a4fb38029ab4fe4f1e7544c4aaf793f831284d7047a76b32ab5b83dc4b6dd92b",
+      "size_bytes": 1155167239,
+      "created": "2026-11-13T20:40:08.342183463Z",
+      "layer_count": 15
+    },
+    "candidate": {
+      "image": "zhixun-r11-sdk:r18-candidate",
+      "present": true,
+      "id": "sha256:513ca56de562d3b1b83f1b609eb045d502859338f972ea238fe17c151a7f3e2e",
+      "size_bytes": 1156677451,
+      "created": "2026-11-20T05:39:18.160736657Z",
+      "layer_count": 23
+    },
+    "parity": {
+      "image": "zhixun-r11-sdk:r18-parity",
+      "present": true,
+      "id": "sha256:18e210ff4e115ef28849f54ee0d4a545d486e24e9aa127c57aad266c50291b24",
+      "size_bytes": 1156677436,
+      "created": "2026-11-20T05:39:38.374823055Z",
+      "layer_count": 23
+    },
+    "r17_candidate_reference": {
+      "image": "zhixun-r11-sdk:r17-candidate",
+      "present": true,
+      "id": "sha256:8f6c177a318369763aeafe8775751081e777b211ac64f8dff12e57b89100f6b7",
+      "size_bytes": 309597729,
+      "created": "2026-11-19T19:10:24.897338867Z",
+      "layer_count": 7
+    }
+  },
+  "candidate_save": {
+    "command": [
+      "docker",
+      "save",
+      "-o",
+      "C:\\Users\\17138\\AppData\\Local\\Temp\\r18-save-uskjadna\\image.tar",
+      "zhixun-r11-sdk:r18-candidate"
+    ],
+    "returncode": 0,
+    "timed_out": false,
+    "wall_seconds": 6.118,
+    "tar_bytes": 313132544,
+    "tar_sha256": "7d2ff4e52e60da6c82ecbfe47eee92f6110fd1ebd032af966eef48023b2038c8",
+    "under_2gb": true,
+    "under_1_5gb": true
+  },
+  "size_analysis": {
+    "candidate_size_bytes": 1156677451,
+    "base_size_bytes": 1155167239,
+    "candidate_minus_base_bytes": 1510212,
+    "harness_tar_bytes": 313132544,
+    "under_2gb": true,
+    "under_1_5gb": true,
+    "r17_candidate_reference_bytes": 309597729,
+    "r17_delta_reason": "The R17 candidate (309,597,729 B) was built against the then-current delivery base; the current local zhixun-r11-delivery:local base image is ~1.16 GB, so the R18 candidate is base-dominated. No optimisation was claimed beyond the base; the 2 GiB transcript limit still has margin."
+  },
+  "dockerfile_sha256": "da177ba86c391b42f2f7df5745cfe2de49b2981cbf1db867d28b79734e150185",
+  "image_surface": {
+    "copy_source_files": 33,
+    "copy_instructions": 5,
+    "runtime_imports": 9,
+    "aux_dir_files": [
+      "aux\\README.md",
+      "aux\\manifest.json"
+    ],
+    "delivery_identity_manifest_sha256": "7bc113d3ac2dbf398b9e75e35331f40997a890aa988d0cb71f2365f67bcdeefa"
+  },
+  "sdk": {
+    "image_sdk_version": "1.0.2",
+    "official_sdk_available": "1.0.4",
+    "known_gap": "The repo platform_sdk/sdk is still SDK 1.0.2 (delivery-identity pins 1.0.2 and the SDK files are untouched by P4). R16/R17 official trial images used 1.0.4. P4 did not synchronise to 1.0.4; hosting/upload compatibility of the 1.0.2 inline protocol with the current official host is NOT verified."
+  },
+  "source_sha256": {
+    "aux_models": "dcb9ec9a1ceb62a9c63cb06ed05945ca5d9dedf576ae88f8f2a1d623cca14311",
+    "contest_submission": "290bb50110ff3394ff387159eb4160455d5b50fad37d882725442d3dc45a3a5e",
+    "dockerfile": "da177ba86c391b42f2f7df5745cfe2de49b2981cbf1db867d28b79734e150185",
+    "aux_manifest": "c9ec71a4cb7bbe10736391055fe1592c99240bbbd9e89df0b7cecd3b521b0c29",
+    "aux_readme": "0575b0503ac33bd5500977f44df8d0016771f7cfbcf4c55cb35ea7d4b7bbc98a",
+    "delivery_identity": "7bc113d3ac2dbf398b9e75e35331f40997a890aa988d0cb71f2365f67bcdeefa",
+    "run_acceptance_script": "72ae3c6a768bcd10300b99a3545b4c7b4a347b00ddf8e68997a8306117e18c3b",
+    "test_aux_models": "92e08ffdc3e30fab5e5d4cbec6d56c5a6a4a5987c7e74a872539b8bd269e5024"
+  },
+  "aux_dir_files": {
+    "aux\\manifest.json": "c9ec71a4cb7bbe10736391055fe1592c99240bbbd9e89df0b7cecd3b521b0c29",
+    "aux\\README.md": "0575b0503ac33bd5500977f44df8d0016771f7cfbcf4c55cb35ea7d4b7bbc98a"
+  },
+  "acceptance_evidence": "D:\\zhixun-engine\\deploy\\docker-acceptance\\docker-acceptance.json"
+}

@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0",
+  "plan_id": "P2-E2-TRIGGERED",
+  "plan_version": "zxe-plan/2026-11-11-r4-p2-e2-r1",
+  "task": "gas",
+  "status": "pre_registered_before_run",
+  "status_note": "E2 触发条件、预算、候选选择在运行前冻结；本文件生成后未按本轮成绩调整。",
+  "base_plan": {
+    "path": "configs/data_splits/gas_p2.json",
+    "sha256": "5c7a630ea197984d49826c375d7c623105f6a402c850931271814ae1e3fa0492",
+    "plan_id": "P2-FORWARD-SHADOW-DEV",
+    "plan_version": "zxe-plan/2026-11-11-r4-p2-r2"
+  },
+  "revision": {
+    "version": "zxe-plan/2026-11-11-r4-p2-e2-r1",
+    "date": "2026-11-11",
+    "summary": "E2触发式更新：与E0/E1共用同一冻结初始制品、P2事件顺序(batch4-8)和评分口径；仅在预注册性能下降触发时训练候选，经同批决策PASS后晋升；batch9/10锁定。"
+  },
+  "arms": {
+    "E0": {"kind": "E0_STATIC", "source": "frozen_e0_artifact", "update": "never"},
+    "E1": {"kind": "E1_FIXED_PERIOD", "reference_experiment": "gas-p2-forward-shadow-20261111T024748Z-seed42", "update": "every_event_with_next_scoring_event"},
+    "E2": {"kind": "E2_TRIGGERED", "source": "frozen_e0_artifact", "update": "only_on_frozen_trigger"}
+  },
+  "trigger_rule": {
+    "rule_id": "gas-e2-perf-drop-trigger-r1",
+    "mode": "champion_performance_drop",
+    "metric": "eval/current/macro_f1",
+    "reference": "previous_dev_event_champion_score",
+    "drop_threshold": 0.05,
+    "min_history_events": 2,
+    "cooldown_events": 1,
+    "require_next_scoring_event": true,
+    "max_trainings": 2,
+    "max_promotions": 1,
+    "per_trigger_candidates": 1,
+    "pre_registered": true,
+    "note": "运行前预注册：当前E2现役在事件k的Macro-F1相对上一开发事件下降>=0.05，且历史>=2、距上次训练>=1事件、预算未用尽、存在下一评分事件时触发训练；触发原因逐事件记录。"
+  },
+  "decision_rule": {
+    "rule_id": "gas-p2-forward-shadow-decision-r2",
+    "mode": "forward_shadow_same_batch",
+    "metric": "eval/current/macro_f1",
+    "delta_min": 0.02,
+    "epsilon_max": 0.10,
+    "min_samples": 100,
+    "min_class_support": 20,
+    "max_candidates_per_event": 1,
+    "max_promotions": 1,
+    "max_evidence_age_events": 1,
+    "decision_event_role": "dev_stream",
+    "promotion_target_role": "dev_stream",
+    "delta_units": "absolute_macro_f1",
+    "pre_registered": true,
+    "note": "与P2 r2相同的评分/门控口径；E2晋升预算单独为1。"
+  },
+  "training_eligibility": {
+    "fit_eligible_rule": "round >= fit_eligible_from_round",
+    "fit_scope": "init_fit + 所有已评分且满足 fit_eligible_from_round 的 dev 事件",
+    "candidate_freeze": "训练后在下一事件到达前冻结；不得用下一事件标签",
+    "max_trainings": 2
+  },
+  "budget": {
+    "max_trainings": 2,
+    "max_promotions": 1,
+    "backend": "local CPU single process",
+    "note": "预算运行前冻结；E2必须记录训练次数与触发原因。"
+  },
+  "evaluation_coverage": {
+    "reference_events": ["gas-p2-dev-01", "gas-p2-dev-02", "gas-p2-dev-03", "gas-p2-dev-04", "gas-p2-dev-05"],
+    "note": "E2与E1共用P2事件顺序；E2对照使用E1原始P2运行的封存/账本指标，二者复用同一初始制品与评分口径。"
+  },
+  "provenance": {
+    "created_at": "2026-11-11",
+    "author": "data-protocol-engineer",
+    "rule_source": "复核意见：修正晋升后评分汇总后实现E2触发式更新；batch9/10保持锁定",
+    "config_version_note": "独立E2配置文件；不修改r3 gas.json与P2计划。"
+  }
+}

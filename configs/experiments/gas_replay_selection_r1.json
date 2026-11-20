@@ -1,0 +1,225 @@
+{
+  "schema_version": "1.0",
+  "plan_id": "GAS-REPLAY-SELECTION-DEV",
+  "plan_version": "zxe-plan/2026-11-12-gas-replay-r1",
+  "task": "gas",
+  "title": "气体回放样本选择单变量对照（类别均衡 + 25% 近期历史 + 优先乙醛误报样本；DEV_CONTROL）",
+  "status": "pre_registered_before_run",
+  "status_note": "本文件在运行前写入并冻结；两臂同父检查点/同 lr/同 epoch/同 batch/同 seed/同总样本数与同字节量，唯一变量是回放样本选取规则。运行期不得修改。",
+  "created_at": "2026-11-12T05:44:12Z",
+  "author": "gas-harness",
+  "evidence_class": "A_SIMULATED",
+  "evidence_scope": "DEV_CONTROL_OBSERVED_BATCHES",
+  "independent_evidence": false,
+  "dev_control_statement": "batch3–8 已被 T1/r2/T6 等开发过程观察；本实验是 DEV_CONTROL 离线/影子对照，不是独立证据，不晋升正式模型，不写云端。batch9/10 不读取。结论与 r1/r2 分列。",
+  "reference_cycles": {
+    "r2_plan_path": "configs/data_splits/gas_e0e2_mlp_full.json",
+    "r2_plan_sha256": "sha256:ef367c5f35afe53640a19f7fce17f73d8b243a373b1a941795945f7529a9db70",
+    "r2_run_id": "gas-mlp-e0e2-full-20261111T202231Z-c9782883",
+    "r2_run_path": "outputs/experiments/d1-mlp-e0e2/gas-mlp-e0e2-full-20261111T202231Z-c9782883",
+    "r1_plan_path": "configs/data_splits/gas_e0e2_mlp.json",
+    "r1_plan_sha256": "sha256:f2c62a4c62aee6ada54a0c5e36fbb4b136906c829650707ddbf72d689dc59ac9",
+    "t6_run_id": "gas-strategy-20261111T201002Z-2f0eb680",
+    "note": "r1/r2 运行与结果只读引用，不得修改。"
+  },
+  "arms": {
+    "baseline_r2_rule": {
+      "description": "r2 全层续训基线：init_fit + 当时已评分且获准训练的 dev 样本，逐类上限 400（sha256 salt 排序），全层续训（父=当时 E2 现役；5 epoch、lr=0.003、bs=128、seed=42，官方 worker .venv-d01 numpy 1.26.4 执行）",
+      "sample_rule": "init_fit + scored_dev_events<=k，per_class_cap=400，salt=zxe-mlp-e0e2-classcap-2026-11-12（与 r1/r2 完全一致）",
+      "trainer": "full_layer_continuation_official_train_py_semantics",
+      "epochs": 5,
+      "learning_rate": 0.003,
+      "batch_size": 128,
+      "seed": 42,
+      "parent_rule": "parent = 该时点 r2 实际 E2 现役冠军 checkpoint（D4/D5 均为 r2 候选1 sha256:3065f554aa1ca7d67881dcd52ed9fb479ed1d04b2a6c19f0be2133cbd08c7bdf）"
+    },
+    "treatment_replay_selection": {
+      "description": "类别均衡回放选择：严格按设计手册 7.4 固定顺序实现；25% 配额来自最近 3 个已评分批次的历史回放；优先覆盖历史上被现役模型错报为乙醛(class4)的非乙醛样本（优先甲苯 class6）；其余按确定性 sha256 排序补齐。",
+      "trainer": "full_layer_continuation_official_train_py_semantics",
+      "epochs": 5,
+      "learning_rate": 0.003,
+      "batch_size": 128,
+      "seed": 42,
+      "parent_rule": "同 baseline_r2_rule（同父/同 lr/同步数）",
+      "single_variable": "两臂唯一差异 = 回放样本选取规则；父检查点、epoch、lr、batch、seed、训练样本总数、逐类配额、特征/标签字节量均相同"
+    }
+  },
+  "selection_pipeline": {
+    "description": "设计手册第七部分 7.4 固定顺序；处理臂逐步记录剩余样本数，并同时落账本/trace。",
+    "steps": [
+      {"order": 1, "id": "authorization_filter", "rule": "只保留角色 init_fit 与 dev_stream 且已获准用于训练的样本；candidate_gate / locked_final / old_domain_audit / init_valid 一律排除", "record": "每类剩余样本数"},
+      {"order": 2, "id": "time_point_filter", "rule": "保留 init_fit 与 order<=k 的已评分 dev 事件样本（round>=fit_eligible_from_round；本计划所有 dev 事件 fit_eligible_from_round=order）", "record": "每类剩余样本数、每事件剩余样本数"},
+      {"order": 3, "id": "fit_validation_exclusion", "rule": "排除未来批次（order>k）、下一到达门控批（order=k+1）与任何评估批次（本实验评估批次 order>k 已由时间过滤排除；显式登记排除集合）", "record": "排除事件列表与剩余样本数"},
+      {"order": 4, "id": "dedup", "rule": "按 sample_id 去重（保留首条，确定性）", "record": "去重删除数"},
+      {"order": 5, "id": "task_stratification", "rule": "按固定六类标签分层；逐类配额 = baseline 臂逐类实际选中数（样本守恒，两臂逐类配额一致）", "record": "每类配额/可用数"},
+      {"order": 6, "id": "capacity_truncation", "rule": "样本数上限 + 字节上限 + 元数据上限三项同时截断；处理臂三项上限与 baseline 臂实际值对齐", "record": "截断前后样本数/字节数/元数据条数"}
+    ],
+    "capacity_limits": {
+      "sample_count_max": "= baseline 臂实际选中样本数（每个时点由 baseline 选择结果确定；D4/D5 预期 2400）",
+      "feature_label_bytes_max": "= n*128*8 + n*8 字节（float64 特征 + int64 标签；两臂 n 与逐类分布相同 => 字节量相同）",
+      "metadata_limits": {
+        "max_distinct_source_events": 6,
+        "max_selection_records": 3000,
+        "max_selection_metadata_bytes": 262144
+      },
+      "alignment_rule": "若处理臂任一上限先到，则按确定性 sha256 顺序裁剪到与 baseline 完全相同的样本数/逐类配额/字节量；记录裁剪原因"
+    }
+  },
+  "treatment_rule": {
+    "rule_id": "gas-replay-selection-r1",
+    "historical_window": "最近 3 个已评分 dev 批次（按事件 order 降序；D4=[dev-02,dev-03,dev-04]，D5=[dev-03,dev-04,dev-05]）",
+    "historical_share_target": 0.25,
+    "historical_share_allocation": "逐类历史配额 = floor(0.25 * 该类配额)；历史窗口该类可用不足时从更早批次（init_fit 与更早事件）补齐，并记录该类历史缺口",
+    "priority_rule": "逐类优先选择『历史上被现役/参照模型错报为 class4 的非 class4 样本』（优先级：class6 甲苯最高，其次其它非 class4 类；同类内按 sha256(salt|sample_id) 升序）；该类优先集合超出剩余配额时按同一顺序截断",
+    "balance_rule": "固定六类逐类配额 = baseline 逐类实际选中数（类别均衡；保留真实乙醛与乙醇覆盖：class4/class1 的逐类配额与 baseline 相同）",
+    "fill_rule": "未用配额按确定性 sha256(salt|sample_id) 升序从授权池补齐（排除已选）",
+    "salt": "zxe-gas-replay-select-2026-11-12",
+    "determinism": "全部排序/截断仅依赖 sha256(salt|sample_id) 与已冻结的样本集合；同一输入重复运行结果一致",
+    "misreport_reference": {
+      "source": "r2 运行中 E2 现役冠军在各事件的封存预测（seals/arm-E2/*.json，模型 sha 与 r2 per_batch 记录一致；文件 sha256 与 r2 ledgers/events.jsonl 的 seal_registered.file_sha256 交叉核验）",
+      "definition": "非乙醛样本 = true_label != 4；错报为乙醛 = sealed_predicted_label == 4",
+      "evidence_id_rule": "ev-<sha256('zxe-gas-replay-evidence|<r2_run_id>|<event_id>|<seal_id>|<seal_file_sha256>|<sample_id>')[:16]>",
+      "expected_history_counts_from_r2_evidence": {
+        "at_D4_scope_events_le_4": {"false_alarm_c4_total": 407, "by_true_class": {"6": 399, "5": 8}, "note": "来自 r2 per_batch E2 混淆矩阵 CM[i][4] 汇总（D1/D2 无 class4 预测；D3=2 条 class5；D4=405 条，其中 399 条真值甲苯）"},
+        "at_D5_scope_events_le_5": {"false_alarm_c4_total": 442, "by_true_class": {"6": 434, "5": 8}, "note": "D5 追加 batch7 的 35 条真值甲苯误报"},
+        "sample_level_identification": "运行期用 r2 封存预测 + 原始真值逐样本识别；计数须与上述证据汇总一致（不一致则说明不可比并记录）"
+      }
+    }
+  },
+  "time_points": {
+    "choice": ["D4", "D5"],
+    "choice_rationale": "与 Lead 建议的 D2/D3 不同：r2 封存证据显示 D1–D2 现役模型完全不做 class4 预测（class4 预测支持=0），D3 仅 2 条 class4 误报；因此 D2/D3 时点回放优先规则几乎无目标样本，无法形成有意义的单变量对照。D4 是首个误报历史显著的时点（407 条），且是 r2 实际候选3 的训练时点（可逐字节校准）；D5 增加 batch7 的 35 条误报（442 条）但 r2 已因预算未训练，登记为反事实基线（无 r2 封存对照）。该偏离已登记并如实报告。",
+    "points": [
+      {
+        "id": "D4",
+        "after_event_id": "gas-mlp-dev-04",
+        "after_batch": 6,
+        "fit_scope_events": ["gas-mlp-dev-01", "gas-mlp-dev-02", "gas-mlp-dev-03", "gas-mlp-dev-04"],
+        "parent_checkpoint_sha256": "sha256:3065f554aa1ca7d67881dcd52ed9fb479ed1d04b2a6c19f0be2133cbd08c7bdf",
+        "parent_checkpoint_path": "outputs/experiments/d1-mlp-e0e2/gas-mlp-e0e2-full-20261111T202231Z-c9782883/arms/arm-E2/candidates/e2-full-cand-gas-mlp-dev-01-1.npz",
+        "evaluation_batches": ["gas-mlp-dev-05", "gas-mlp-dev-06"],
+        "calibration_target": {
+          "baseline_checkpoint_must_equal_r2_candidate": "e2-full-cand-gas-mlp-dev-04-3",
+          "r2_candidate_sha256": "sha256:eae6812bbf7e524eee3b1fec81f36af69a9368bd7e8c9e51b986b31d7b90a166",
+          "baseline_shadow_on_gas-mlp-dev-05_must_equal_r2_gate_candidate_metrics": {
+            "r2_gate_evaluation_id": "eval-gas-mlp-dev-05-e2-full-cand-gas-mlp-dev-04-3",
+            "r2_candidate_macro_f1": 0.766570413959792,
+            "r2_metrics_key": "fixed six-class macro_f1",
+            "note": "r2 候选3 的 dev-05 门控影子封存预测（seals/candidates/e2-full-cand-gas-mlp-dev-04-3__gas-mlp-dev-05.json）"
+          }
+        }
+      },
+      {
+        "id": "D5",
+        "after_event_id": "gas-mlp-dev-05",
+        "after_batch": 7,
+        "fit_scope_events": ["gas-mlp-dev-01", "gas-mlp-dev-02", "gas-mlp-dev-03", "gas-mlp-dev-04", "gas-mlp-dev-05"],
+        "parent_checkpoint_sha256": "sha256:3065f554aa1ca7d67881dcd52ed9fb479ed1d04b2a6c19f0be2133cbd08c7bdf",
+        "parent_checkpoint_path": "outputs/experiments/d1-mlp-e0e2/gas-mlp-e0e2-full-20261111T202231Z-c9782883/arms/arm-E2/candidates/e2-full-cand-gas-mlp-dev-01-1.npz",
+        "evaluation_batches": ["gas-mlp-dev-06"],
+        "calibration_target": {"note": "r2 在 D5 后因预算未训练候选，本时点基线为反事实（不可与 r2 封存成绩逐字节校准），已如实登记；只校准父检查点身份"}
+      }
+    ]
+  },
+  "metric_keys_frozen": {
+    "note": "按 Lead 2026-11-12 冻结：气体诊断与监测统一使用以下固定键；本实验逐批/聚合一律使用这些键名，不改名、不换分母。",
+    "support_share_c4": "乙醛真值支持占比 = support(class4)/n",
+    "precision_c4": "CM[4][4] / Σ_i CM[i][4]（即预测为 class4 中真值 class4 的比例）；分母为 0 时记 0",
+    "false_alarm_rate_c4": "(true!=4 且 pred==4) / (n − support(class4))；分母为 0 时不可判（null + reason），不得按 0 补齐",
+    "recall_c4": "CM[4][4]/support(class4)；support=0 时不可判（null + reason）",
+    "class1_recall": "CM[1][1]/support(class1)；support=0 时不可判",
+    "macro_f1": "固定六类 labels=1..6、average=macro、zero_division=0（gas-fixed6-r2）"
+  },
+  "evaluation": {
+    "mode": "shadow_on_subsequent_not_in_fit_batches",
+    "per_timepoint": {
+      "D4": {"eval_batches": ["gas-mlp-dev-05", "gas-mlp-dev-06"], "fits_do_not_include": ["gas-mlp-dev-05", "gas-mlp-dev-06"]},
+      "D5": {"eval_batches": ["gas-mlp-dev-06"], "fits_do_not_include": ["gas-mlp-dev-06"]}
+    },
+    "per_batch_keys": ["macro_f1", "accuracy", "support_share_c4", "recall_c4", "precision_c4", "false_alarm_rate_c4", "class1_recall", "confusion_matrix", "support_class4", "support_class1"],
+    "aggregation": {
+      "macro_f1_mean": "评估批 macro_f1 等权均值",
+      "worst_batch_macro_f1": "评估批 macro_f1 最小值",
+      "recall_c4_mean": "评估批 recall_c4 等权均值（support=0 的批不参与）",
+      "class1_recall_mean": "评估批 class1_recall 等权均值（support=0 的批不参与）",
+      "false_alarm_rate_c4_pooled": "评估批合并分母：(Σ 误报条数) / (Σ(n−support_c4))",
+      "precision_c4_pooled": "(Σ CM[4][4]) / (Σ Σ_i CM[i][4])，分母 0 记 0",
+      "support_share_c4_mean": "评估批 support_share_c4 等权均值（仅报告）"
+    },
+    "gate_rule": {
+      "rule_id": "gas-replay-selection-gate-r1",
+      "mode": "DEV_CONTROL offline shadow gate (no promotion)",
+      "conditions": [
+        {"id": "delta_false_alarm_rate_c4", "definition": "pooled treat − pooled baseline", "threshold": -0.05, "compare": "<=", "unit": "absolute rate"},
+        {"id": "delta_macro_f1_mean", "definition": "macro_f1_mean treat − baseline", "threshold": 0.0, "compare": ">=", "unit": "absolute macro_f1"},
+        {"id": "delta_recall_c4_mean", "definition": "recall_c4_mean treat − baseline", "threshold": -0.05, "compare": ">=", "unit": "absolute recall（=乙醛召回损失≤5pp）"},
+        {"id": "delta_worst_batch_macro_f1", "definition": "worst_batch_macro_f1 treat − baseline", "threshold": 0.0, "compare": ">=", "unit": "absolute macro_f1（最差批不恶化）"}
+      ],
+      "pass_rule": "PASS 当且仅当 4 个条件全部满足，否则 REJECT；逐条件记录实际值/阈值/是否满足/首个失败条件",
+      "overall_recommendation_rule": "两个时点均 PASS 且校准 PASS 才建议进入下一预注册周期；否则只作为 DEV_CONTROL 事实记录",
+      "no_promotion": true
+    }
+  },
+  "calibration_with_r2": {
+    "rules": [
+      "baseline 臂在 D4 的 checkpoint sha256 必须等于 r2 候选3 sha256:eae6812bbf7e524eee3b1fec81f36af69a9368bd7e8c9e51b986b31d7b90a166（同父/同样本/同规则/同 worker 环境）",
+      "baseline 臂 D4 在 dev-05（batch7）上的封存预测标签必须与 r2 候选3 的 dev-05 门控影子封存预测完全一致，macro_f1 必须等于 0.766570413959792（r2 gate_evaluations 记录）",
+      "baseline 臂逐类样本数必须等于 r2 候选3 per_class_selected（D4 全 400；D5 全 400）",
+      "任一项不满足 => calibration PASS=false，记录不可比原因（不同预设/不同模型/不同环境等），overall_recommendation_rule 不成立，但对照数字仍如实报告"
+    ]
+  },
+  "cpu_cost_policy": {
+    "measured_per_training": ["wall_seconds", "child_process_user_cpu_seconds", "child_process_system_cpu_seconds", "child_process_peak_rss_mib", "candidate_bytes"],
+    "measured_per_prediction": ["wall_seconds", "worker_predict_seconds（官方 worker report timing）", "rows"],
+    "measured_per_run": ["wall_seconds_total", "main_process_cpu_seconds", "peak_rss_main_mib"],
+    "method": "主进程 psutil 以 ≤100ms 间隔采样官方 worker 子进程 RSS（峰值），退出后记录墙钟；官方 worker report 提供其自身 predict_seconds；主进程 CPU 用 time.process_time。",
+    "not_measured": ["container_peak_memory", "image_size", "gpu_seconds", "token_usage"],
+    "note": "CPU 成本口径在运行前冻结，不按结果调整；两臂同预算（5 epoch × ceil(n/128) 步），成本差异仅来自样本内容。"
+  },
+  "evidence_registry": {
+    "rule": "每个被优先选中的历史误报样本记录 evidence_id（见 treatment_rule.misreport_reference.evidence_id_rule）；另记录 per-batch/per-class 实际样本数与来源事件；r2 封存文件 sha256 必须与 r2 ledgers/events.jsonl seal_registered.file_sha256 一致，否则该项不纳入优先集合并记 INVALID_EVIDENCE。",
+    "required_outputs": ["每时点每臂 selection.json：逐步剩余样本数、逐类配额/实际数、每批每类实际数、优先样本 source_event+evidence_id、截断记录、字节量"],
+    "invalid_evidence_handling": "记录 flags=[INVALID_EVIDENCE]，不纳入优先集合、不伪造；若 r2 证据不可读则整体不可比并报告"
+  },
+  "budget_and_scope": {
+    "trainings": "2 时点 × 2 臂 = 4 次全层续训（每次 5 epoch × ceil(n/128) 步；两臂同 n）",
+    "predictions": "每时点 2 臂 × 其评估批次（官方 worker 预测）",
+    "no_promotion": true,
+    "no_qwen": true,
+    "no_cloud": true,
+    "batch9_10_unread": true,
+    "r1_r2_untouched": "只读引用 r1/r2 计划、运行结果、封存证据；运行前后校验其 sha 不变"
+  },
+  "checks_required": [
+    "预注册 sha256 运行前后不变",
+    "两臂父检查点 sha 相同且等于预注册值",
+    "两臂逐类配额/总样本数/特征标签字节量完全一致（单变量）",
+    "处理臂逐步过滤计数记录完整（授权→时点→排斥→去重→分层→容量截断）",
+    "处理臂容量截断三项上限均记录且与 baseline 对齐",
+    "处理臂优先集合样本都来自授权池且带稳定 evidence ID；r2 封存文件 sha 与账本记录一致",
+    "类别覆盖保留：六类均出现、class4/class1 逐类配额与 baseline 相同",
+    "确定性：重复构建选择结果 sha 一致",
+    "baseline D4 checkpoint 复现 r2 候选3 sha（否则 calibration FAIL 并注明原因）",
+    "baseline D4 在 dev-05 影子指标复现 r2 门控候选 macro_f1=0.766570413959792",
+    "评估批次均未参与拟合（含 D4→D5/D6、D5→D6）",
+    "逐条件输出门控结论（与实际值/阈值/是否满足/首个失败条件）",
+    "CPU 成本记录（训练/预测/运行级）",
+    "batch9/batch10 打开次数 0",
+    "无 Qwen/云端调用；不晋升正式模型；r1/r2 运行与结果未被修改",
+    "固定指标键使用 support_share_c4/precision_c4/false_alarm_rate_c4/recall_c4/class1_recall/macro_f1，不换名换分母"
+  ],
+  "reproduce_hint": "$env:ZHIXUN_DATA_ROOT='<数据集目录>'; $env:PYTHONUTF8='1'; cd D:/zhixun-engine; ./.venv/Scripts/python.exe ./scripts/run_gas_replay_selection.py --worker-python ./.venv-d01/Scripts/python.exe --operator lead",
+  "provenance": {
+    "created_at": "2026-11-12T05:44:12Z",
+    "author": "gas-harness",
+    "basis": [
+      "设计手册第七部分 7.4 固定回放选取顺序：授权过滤→时点过滤→拟合/验证排斥→去重→任务分层→容量截断（样本+字节+元数据三项上限）",
+      "设计手册 6.1 气体回放参考规则：类别均衡回放、历史回放约 25%（最近 1 批或最近 3 批）",
+      "Lead 2026-11-12 冻结指标键：support_share_c4 / precision_c4 / false_alarm_rate_c4，监测告警/回滚另用 class1_recall + macro_f1",
+      "T1 r2 运行（gas-mlp-e0e2-full-20261111T202231Z-c9782883）封存预测与门控记录作为误报历史与校准来源",
+      "configs/data_splits/gas_e0e2_mlp_full.json（r2 全层续训语义）"
+    ],
+    "written_before": "本实验运行之前写入；不使用 batch9/10 内容。",
+    "change_control": "冻结后不得修改；如需调整必须提升 plan_version 并作为新实验重新登记。"
+  }
+}

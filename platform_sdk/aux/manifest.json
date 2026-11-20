@@ -1,0 +1,89 @@
+{
+  "schema": "r18-nested-aux/1.0",
+  "purpose": "Nested auxiliary model slot carried with the image. Post-processing only: the main checkpoint must always be the platform-parent continuation, and this release-defaults to OFF after the R18 final-round-aux leakage correction.",
+  "policy_ref": "ORG-20261120: model nesting and pre-trained auxiliary weights may travel with the image; the main checkpoint must still be continued from the platform parent every round; auxiliaries must be declared (purpose, training data, legal fit time); only legally released labels may fit any component.",
+  "release_defaults": {
+    "CONTEST_AUX_MODE": "off",
+    "CONTEST_AUX_DIR": "/app/aux",
+    "B_checkpoint_calibration": {
+      "enabled": true,
+      "mechanism": "baselines.Model.predict applies checkpoint metadata.predict_calibration (format contest.affine-calib.v1, kind affine)",
+      "scale": 0.995,
+      "offset": 0.0,
+      "attached_by": "contest_submission.attach_b_prediction_calibration (after the parent-continued training run; no extra training steps)",
+      "evidence": {
+        "forward_mean_event_rmse": 322.4460185858468,
+        "static_mean_event_rmse": 322.82590126546694,
+        "delta_mean_event_rmse": -0.37988267962015243,
+        "trainings": 2,
+        "promotions": 1,
+        "arms_json_sha256": "52b47f24076a9f5faf204c3bdb4e135130da9719d72847c44f582ba702d568fb",
+        "matrix_json_sha256": "a7aa38f7d1f94828f917c4dc5695554011164ca9652a446ce7d008fd7bb95e5d",
+        "provenance": {
+          "source": "R18 bearing C2 tempered hedge (repro/bearing/candidates.json)",
+          "rows": 7032,
+          "fit_ids_sha256": "sha256:71b2663fffd3d7ef6dca8a7b3feb31c3feb96c57f385335d03041a5fa431054a",
+          "causal_note": "declared frozen prior 0.995; no validation/test/hidden label used; EIN-LOO -0.57%, 40Hz worst root +0.92%"
+        }
+      }
+    }
+  },
+  "aux_total_byte_cap": 5242880,
+  "artifacts": {
+    "C": {
+      "enabled": false,
+      "status": "CONDITIONAL_NOT_DEPLOYED_DEFAULT",
+      "file": null,
+      "format": "r18.c-aux-histgb-residual/1.0",
+      "reason_not_deployed": "The harvested repro/engine/models/cand_E3p_aux.npz is the FINAL-ROUND refit aux: matrix_families.py E3p uses refit=True and the exported npz is fitted on fit_pool(stream, ROUNDS), i.e. it already contains all 12 released events. Freezing that artifact into the image and using it for forward/formal prediction leaks later-event labels (the Lead has marked the R_aux/R_aux_1ep forward arms LEAKED and retracted 49.34). No C artifact is shipped.",
+      "legal_deployment_path": "per-round ONLINE refit on the round's own authorised FIT pool only (3.7 s/round, 300 MB peak, 44 s for 12 rounds in the engine repro; event mean RMSE 51.215, -1.96 vs E0, all three stages improve, FD003 gate +0.49 slight regression). This requires (a) a numpy-only or offline per-round fitter inside the round, and (b) a verified host channel that carries the round's aux artifact into predict.",
+      "unverified_links": [
+        "host acceptance of a custom aux artifact reaching the selected artifact's predict entry",
+        "candidate/state carriage of a per-round refit aux under the official size/file limits"
+      ],
+      "research_evidence_only": {
+        "frozen_aux_artifact": "repro/engine/models/cand_E3p_aux.npz",
+        "frozen_aux_sha256": "7db3271d93ea6fa4a43b30940af6106e60836bd694ce2a2e50b0bd9616045be7",
+        "frozen_aux_bytes": 501088,
+        "expected_if_online_refit": {
+          "mean_event_rmse": 51.214564450446936,
+          "e0_mean_event_rmse": 53.179291619544934,
+          "delta_mean_event_rmse": -1.9647271690979977,
+          "improved_gt_1pct": 9,
+          "degraded_gt_1pct": 0
+        },
+        "leak_warning": "Do not freeze this artifact; it is fit on labels released after the events it would predict."
+      },
+      "interface": {
+        "file_expected": "cand_<round>_aux.bin",
+        "format": "r18.c-aux-histgb-residual/1.0",
+        "feature_dim": 24,
+        "feature_order": "sensors[0..20] then settings[0..2]",
+        "design": "condition = argmin_k ||settings - cond_centroids[k]||^2; z=(sensors-cond_mean[k])/cond_scale[k]; features=concat(z[21], onehot[6]); design=concat(features, mlp_pred/100)",
+        "transform": "corr=clip(histgb(design), -15, +15); pred=max(0, mlp_pred+corr)"
+      }
+    },
+    "A": {
+      "enabled": false,
+      "status": "CONDITIONAL_NOT_DEPLOYED_DEFAULT",
+      "file": null,
+      "format": "r18.a-aux-histgb-classifier/1.0",
+      "reason_not_deployed": "Only an aux trained on the official public train 445 rows is discussable (aux@445: official batch2 projection +0.016, gas_risk PASS; but on the forward event domain 0.326 is worse than static 0.4203). No portable npz was delivered inside the deployment window; the classifier interface and synthetic-model unit test exist, the release image keeps A disabled.",
+      "expected_schema": {
+        "meta_json": {"kind": "histgb_classifier", "feature_dim": 128, "classes": ["Ethanol", "Ethylene", "Ammonia", "Acetaldehyde", "Acetone", "Toluene"], "fusion_weight": 0.5},
+        "fusion": "p_fused = (1-w)*p_mlp + w*softmax(aux logits), renormalised; model class order preserved",
+        "legal_fit": "official public/train 445 rows only; no validation/hidden labels"
+      }
+    },
+    "B": {
+      "enabled": false,
+      "status": "NOT_APPLICABLE_AUX_NOT_USED",
+      "reason": "B's zero-risk deployable calibration is the checkpoint-native affine scale (release_defaults.B_checkpoint_calibration), not an aux model. C1 guarded per-condition scale needs block-level routing and is default off/conditional (repro/bearing/deploy/candidate_c1).",
+      "alternative": {
+        "C1": {"status": "CONDITIONAL_DEFAULT_OFF", "reason": "block-level guard cannot aggregate rows in the per-row stdin predict"},
+        "C2": {"status": "DEPLOYED_DEFAULT", "scale": 0.995, "offset": 0.0}
+      }
+    }
+  },
+  "fail_closed": "Any manifest/artifact/inference failure returns the plain MLP prediction with a bounded reason code; predict never raises because of the aux slot."
+}

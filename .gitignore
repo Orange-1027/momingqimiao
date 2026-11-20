@@ -1,0 +1,67 @@
+# Python 虚拟环境（含 .venv-d01 等变体）
+.venv*/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+
+# 测试缓存
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 敏感配置
+.env
+.env.*
+!.env.example
+
+# 密钥文件
+*.pem
+*.key
+
+# SwanLab 项目级登录凭证
+.swanlab/
+
+# 本地数据
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# 模型与数据制品（运行期生成，不入库；仓库没有必需的 npz 夹具）
+*.npz
+
+# 日志和运行结果
+logs/*
+!logs/.gitkeep
+outputs/*
+!outputs/.gitkeep
+
+# 人工报告应输出到仓库外；防止误提交
+/reports/
+
+# 本地数据库
+*.sqlite3
+*.sqlite
+*.db
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.db-wal
+*.db-wal
+*.db-shm
+*.sqlite-journal
+*.db-journal
+*.log
+*.swanlab
+swanlog/
+swanlab/
+/state/
+/history/
+/archive/
+/历史实验归档/
+
+# 编辑器配置
+.vscode/
+.idea/

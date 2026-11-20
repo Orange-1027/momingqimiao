@@ -1,0 +1,18 @@
+{
+  "schema": "zxe-unified-run-config/1.0",
+  "config_id": "unified-synthetic-real-adapter-C",
+  "task_key": "C",
+  "mode": "local_stream",
+  "description": "发动机RUL真实适配器（官方C包24维官方特征顺序、循环单位）+ 合成数据流（SYNTHETIC_ONLY）。",
+  "core": {"seed": 42, "operator": "lead"},
+  "fixture": {
+    "fixture_id": "real-adapter-synthetic-C",
+    "source": "synthetic",
+    "adapter_kind": "real",
+    "n_events": 4,
+    "samples_per_event": {"C": 96},
+    "init_fit_samples": {"C": 192},
+    "fit_eligible_from_round_base": 1,
+    "trigger_rule": {"kind": "event_orders", "orders": [1]}
+  }
+}

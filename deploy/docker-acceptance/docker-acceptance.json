@@ -1,0 +1,873 @@
+{
+  "schema": "r18-p4-docker-acceptance/1.0",
+  "created_at": "2026-11-20T14:03:18+0800",
+  "images": {
+    "candidate": {
+      "image": "zhixun-r11-sdk:r18-candidate",
+      "id": "sha256:513ca56de562d3b1b83f1b609eb045d502859338f972ea238fe17c151a7f3e2e",
+      "size_bytes": 1156677451,
+      "inspect_returncode": 0,
+      "save": {
+        "command": [
+          "docker",
+          "save",
+          "-o",
+          "C:\\Users\\17138\\AppData\\Local\\Temp\\r18-save-uskjadna\\image.tar",
+          "zhixun-r11-sdk:r18-candidate"
+        ],
+        "returncode": 0,
+        "timed_out": false,
+        "wall_seconds": 6.118,
+        "tar_bytes": 313132544,
+        "tar_sha256": "7d2ff4e52e60da6c82ecbfe47eee92f6110fd1ebd032af966eef48023b2038c8",
+        "under_2gb": true,
+        "under_1_5gb": true
+      }
+    },
+    "parity": {
+      "image": "zhixun-r11-sdk:r18-parity",
+      "id": "sha256:18e210ff4e115ef28849f54ee0d4a545d486e24e9aa127c57aad266c50291b24",
+      "size_bytes": 1156677436,
+      "inspect_returncode": 0
+    },
+    "base": {
+      "image": "zhixun-r11-delivery:local",
+      "id": "sha256:a4fb38029ab4fe4f1e7544c4aaf793f831284d7047a76b32ab5b83dc4b6dd92b",
+      "size_bytes": 1155167239,
+      "inspect_returncode": 0
+    }
+  },
+  "checks": {
+    "describe": {
+      "status": "PASS",
+      "detail": "image describe",
+      "exit": 0,
+      "parsed": {
+        "protocol": "contest.harness.workspace.v2",
+        "model_access": "host_gateway_rpc",
+        "sdk": "contest_harness",
+        "sdk_version": "1.0.2",
+        "tasks": [
+          "classification",
+          "regression"
+        ]
+      },
+      "wall_seconds": 0.628
+    },
+    "environment": {
+      "status": "PASS",
+      "detail": "release defaults + shipped aux dir",
+      "exit": 0,
+      "parsed": {
+        "mode": "off",
+        "dir": "/app/aux",
+        "b_temper": "0.995",
+        "files": [
+          "README.md",
+          "manifest.json"
+        ],
+        "npz_files": [],
+        "manifest_sha256": "c9ec71a4cb7bbe10736391055fe1592c99240bbbd9e89df0b7cecd3b521b0c29"
+      }
+    },
+    "c_predict_default_off": {
+      "status": "PASS",
+      "detail": "C predict with shipped default == plain MLP",
+      "exit": 0,
+      "rows": 64,
+      "max_abs_delta_vs_local_mlp": 8.526512829121202e-14,
+      "wall_seconds": 1.055,
+      "memory_peak_bytes": 28037120,
+      "stderr_tail": ""
+    },
+    "c_predict_conditional_aux": {
+      "status": "PASS",
+      "detail": "C conditional aux plumbing (synthetic bundle; not shipped)",
+      "exit": 0,
+      "rows": 64,
+      "max_abs_delta_vs_local_aux": 8.526512829121202e-14,
+      "max_abs_delta_vs_default_off": 1.5051874902210898,
+      "wall_seconds": 1.516,
+      "memory_peak_bytes": 28471296,
+      "stderr_tail": ""
+    },
+    "c_aux_fallback": {
+      "status": "PASS",
+      "detail": "missing/corrupt aux falls back to plain MLP without an exception",
+      "missing_exit": 0,
+      "corrupt_exit": 0,
+      "missing_delta": 0.0,
+      "corrupt_delta": 0.0,
+      "corrupt_stderr_tail": "{\"event\": \"predict_aux_fallback\", \"reason\": \"artifact_sha256_mismatch\", \"detail\": \"C\", \"dataset\": \"C\", \"mode\": \"auto\"}\n"
+    },
+    "b_checkpoint_calibration": {
+      "status": "PASS",
+      "detail": "B checkpoint predict_calibration scale=0.995 applied on load",
+      "uncal_vs_local": 5.684341886080801e-13,
+      "cal_vs_0p995": 0.0,
+      "rows": 32,
+      "memory_peak_bytes": 27512832
+    },
+    "smoke_round1_parity": {
+      "label": "round1 parity (aux off, B temper off)",
+      "output": "D:\\zhixun-engine\\deploy\\docker-acceptance\\smoke-round1-parity.json",
+      "reused_existing": true,
+      "returncode": 0,
+      "timed_out": false,
+      "evidence_class": "LOCAL_OFFLINE_HOST_STUB",
+      "acceptance_passed": true,
+      "reference_passed": true,
+      "tasks": {
+        "A": {
+          "prediction_rows": 2490,
+          "lineage_chain": {
+            "dataset": "A",
+            "format": "zhixun.offline-smoke.lineage-chain/1",
+            "passed": true,
+            "problems": [],
+            "rounds": [
+              {
+                "round": 1,
+                "lineage_present": true,
+                "inheritance_status": "UNVERIFIED_NO_PRIOR_RECORD",
+                "inheritance_expected_status": "UNVERIFIED_NO_PRIOR_RECORD",
+                "inheritance_optimizer_verified": false,
+                "parent_artifact_id": "local-base-A",
+                "parent_checkpoint_sha256": "fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757",
+                "parent_steps": 80,
+                "parent_optimizer_sha256": "7594698ff0fce7f35e69a2d3f7363624504c845946e07ad9b311b4709fe4bcc7",
+                "selected_artifact_id": "local-base-A",
+                "selected_checkpoint_sha256": "fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-base-A",
+                  "checkpoint_sha256": "fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757",
+                  "steps": 80,
+                  "optimizer_sha256": "7594698ff0fce7f35e69a2d3f7363624504c845946e07ad9b311b4709fe4bcc7"
+                }
+              }
+            ],
+            "first_parent_checkpoint_sha256": "fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757"
+          },
+          "predict_consistency_passed": true
+        },
+        "B": {
+          "prediction_rows": 3360,
+          "lineage_chain": {
+            "dataset": "B",
+            "format": "zhixun.offline-smoke.lineage-chain/1",
+            "passed": true,
+            "problems": [],
+            "rounds": [
+              {
+                "round": 1,
+                "lineage_present": true,
+                "inheritance_status": "UNVERIFIED_NO_PRIOR_RECORD",
+                "inheritance_expected_status": "UNVERIFIED_NO_PRIOR_RECORD",
+                "inheritance_optimizer_verified": false,
+                "parent_artifact_id": "local-base-B",
+                "parent_checkpoint_sha256": "c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4",
+                "parent_steps": 825,
+                "parent_optimizer_sha256": "eba5f998a555ff761143419a8f6d81db82ed5366e8741c2c8d1eeffb47473581",
+                "selected_artifact_id": "local-base-B",
+                "selected_checkpoint_sha256": "c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-base-B",
+                  "checkpoint_sha256": "c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4",
+                  "steps": 825,
+                  "optimizer_sha256": "eba5f998a555ff761143419a8f6d81db82ed5366e8741c2c8d1eeffb47473581"
+                }
+              }
+            ],
+            "first_parent_checkpoint_sha256": "c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4"
+          },
+          "predict_consistency_passed": true
+        },
+        "C": {
+          "prediction_rows": 46100,
+          "lineage_chain": {
+            "dataset": "C",
+            "format": "zhixun.offline-smoke.lineage-chain/1",
+            "passed": true,
+            "problems": [],
+            "rounds": [
+              {
+                "round": 1,
+                "lineage_present": true,
+                "inheritance_status": "UNVERIFIED_NO_PRIOR_RECORD",
+                "inheritance_expected_status": "UNVERIFIED_NO_PRIOR_RECORD",
+                "inheritance_optimizer_verified": false,
+                "parent_artifact_id": "local-base-C",
+                "parent_checkpoint_sha256": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e",
+                "parent_steps": 6630,
+                "parent_optimizer_sha256": "d4de9e60b44ed88daa4745a2d902957940240a33a342ae5e1366d8cebfad695c",
+                "selected_artifact_id": "local-base-C",
+                "selected_checkpoint_sha256": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-base-C",
+                  "checkpoint_sha256": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e",
+                  "steps": 6630,
+                  "optimizer_sha256": "d4de9e60b44ed88daa4745a2d902957940240a33a342ae5e1366d8cebfad695c"
+                }
+              }
+            ],
+            "first_parent_checkpoint_sha256": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e"
+          },
+          "predict_consistency_passed": true
+        }
+      },
+      "promotions": null,
+      "output_sha256": "8fd3fac8b41848e8c6fd19ab67b410e193c41de8c2f1783b07e4be40678889b1",
+      "image_id": "sha256:18e210ff4e115ef28849f54ee0d4a545d486e24e9aa127c57aad266c50291b24",
+      "image_size_bytes": 1156677436,
+      "status": "PASS"
+    },
+    "smoke_multiround_parity": {
+      "label": "multiround parity: train/state-recovery/promotion/rollback (all R18 switches off)",
+      "output": "D:\\zhixun-engine\\deploy\\docker-acceptance\\smoke-multiround-parity.json",
+      "reused_existing": true,
+      "returncode": 0,
+      "timed_out": false,
+      "evidence_class": "LOCAL_OFFLINE_HOST_STUB",
+      "acceptance_passed": true,
+      "reference_passed": true,
+      "tasks": {
+        "A": {
+          "prediction_rows": 4536,
+          "lineage_chain": {
+            "dataset": "A",
+            "format": "zhixun.offline-smoke.lineage-chain/1",
+            "passed": true,
+            "problems": [],
+            "rounds": [
+              {
+                "round": 1,
+                "lineage_present": true,
+                "inheritance_status": "UNVERIFIED_NO_PRIOR_RECORD",
+                "inheritance_expected_status": "UNVERIFIED_NO_PRIOR_RECORD",
+                "inheritance_optimizer_verified": false,
+                "parent_artifact_id": "local-base-A",
+                "parent_checkpoint_sha256": "fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757",
+                "parent_steps": 80,
+                "parent_optimizer_sha256": "7594698ff0fce7f35e69a2d3f7363624504c845946e07ad9b311b4709fe4bcc7",
+                "selected_artifact_id": "local-A-candidate-1",
+                "selected_checkpoint_sha256": "2f5227570c289ac40c605bdcff94a7fc38aaa9e54710cedaa91bd0ec634d9c60",
+                "selected_source": "candidate",
+                "expected_next_parent": {
+                  "artifact_id": "local-A-candidate-1",
+                  "checkpoint_sha256": "2f5227570c289ac40c605bdcff94a7fc38aaa9e54710cedaa91bd0ec634d9c60",
+                  "steps": 84,
+                  "optimizer_sha256": "5ba53cad93f9a767caef3ade8d0eb855243d7d464b140b3819dda3e762a8a2f2"
+                }
+              },
+              {
+                "round": 2,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-A-candidate-1",
+                "parent_checkpoint_sha256": "2f5227570c289ac40c605bdcff94a7fc38aaa9e54710cedaa91bd0ec634d9c60",
+                "parent_steps": 84,
+                "parent_optimizer_sha256": "5ba53cad93f9a767caef3ade8d0eb855243d7d464b140b3819dda3e762a8a2f2",
+                "selected_artifact_id": "local-A-candidate-2",
+                "selected_checkpoint_sha256": "583ef184b15ce7349ebd7474b2a6d27c74c5ddb92733b2c17cef80fb6def5956",
+                "selected_source": "candidate",
+                "expected_next_parent": {
+                  "artifact_id": "local-A-candidate-2",
+                  "checkpoint_sha256": "583ef184b15ce7349ebd7474b2a6d27c74c5ddb92733b2c17cef80fb6def5956",
+                  "steps": 88,
+                  "optimizer_sha256": "c66017b8ada9575f7be338e5bd0a43cd0a4222492117d465f33e8ab5e3abe7dd"
+                }
+              },
+              {
+                "round": 3,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-A-candidate-2",
+                "parent_checkpoint_sha256": "583ef184b15ce7349ebd7474b2a6d27c74c5ddb92733b2c17cef80fb6def5956",
+                "parent_steps": 88,
+                "parent_optimizer_sha256": "c66017b8ada9575f7be338e5bd0a43cd0a4222492117d465f33e8ab5e3abe7dd",
+                "selected_artifact_id": "local-A-candidate-2",
+                "selected_checkpoint_sha256": "583ef184b15ce7349ebd7474b2a6d27c74c5ddb92733b2c17cef80fb6def5956",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-A-candidate-2",
+                  "checkpoint_sha256": "583ef184b15ce7349ebd7474b2a6d27c74c5ddb92733b2c17cef80fb6def5956",
+                  "steps": 88,
+                  "optimizer_sha256": "c66017b8ada9575f7be338e5bd0a43cd0a4222492117d465f33e8ab5e3abe7dd"
+                }
+              },
+              {
+                "round": 4,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-A-candidate-2",
+                "parent_checkpoint_sha256": "583ef184b15ce7349ebd7474b2a6d27c74c5ddb92733b2c17cef80fb6def5956",
+                "parent_steps": 88,
+                "parent_optimizer_sha256": "c66017b8ada9575f7be338e5bd0a43cd0a4222492117d465f33e8ab5e3abe7dd",
+                "selected_artifact_id": "local-A-candidate-2",
+                "selected_checkpoint_sha256": "583ef184b15ce7349ebd7474b2a6d27c74c5ddb92733b2c17cef80fb6def5956",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-A-candidate-2",
+                  "checkpoint_sha256": "583ef184b15ce7349ebd7474b2a6d27c74c5ddb92733b2c17cef80fb6def5956",
+                  "steps": 88,
+                  "optimizer_sha256": "c66017b8ada9575f7be338e5bd0a43cd0a4222492117d465f33e8ab5e3abe7dd"
+                }
+              },
+              {
+                "round": 5,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-A-candidate-2",
+                "parent_checkpoint_sha256": "583ef184b15ce7349ebd7474b2a6d27c74c5ddb92733b2c17cef80fb6def5956",
+                "parent_steps": 88,
+                "parent_optimizer_sha256": "c66017b8ada9575f7be338e5bd0a43cd0a4222492117d465f33e8ab5e3abe7dd",
+                "selected_artifact_id": "local-A-candidate-2",
+                "selected_checkpoint_sha256": "583ef184b15ce7349ebd7474b2a6d27c74c5ddb92733b2c17cef80fb6def5956",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-A-candidate-2",
+                  "checkpoint_sha256": "583ef184b15ce7349ebd7474b2a6d27c74c5ddb92733b2c17cef80fb6def5956",
+                  "steps": 88,
+                  "optimizer_sha256": "c66017b8ada9575f7be338e5bd0a43cd0a4222492117d465f33e8ab5e3abe7dd"
+                }
+              },
+              {
+                "round": 6,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-A-candidate-2",
+                "parent_checkpoint_sha256": "583ef184b15ce7349ebd7474b2a6d27c74c5ddb92733b2c17cef80fb6def5956",
+                "parent_steps": 88,
+                "parent_optimizer_sha256": "c66017b8ada9575f7be338e5bd0a43cd0a4222492117d465f33e8ab5e3abe7dd",
+                "selected_artifact_id": "local-A-candidate-1",
+                "selected_checkpoint_sha256": "2f5227570c289ac40c605bdcff94a7fc38aaa9e54710cedaa91bd0ec634d9c60",
+                "selected_source": "rollback",
+                "expected_next_parent": {
+                  "artifact_id": "local-A-candidate-1",
+                  "checkpoint_sha256": "2f5227570c289ac40c605bdcff94a7fc38aaa9e54710cedaa91bd0ec634d9c60",
+                  "steps": 84,
+                  "optimizer_sha256": "5ba53cad93f9a767caef3ade8d0eb855243d7d464b140b3819dda3e762a8a2f2"
+                }
+              },
+              {
+                "round": 7,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-A-candidate-1",
+                "parent_checkpoint_sha256": "2f5227570c289ac40c605bdcff94a7fc38aaa9e54710cedaa91bd0ec634d9c60",
+                "parent_steps": 84,
+                "parent_optimizer_sha256": "5ba53cad93f9a767caef3ade8d0eb855243d7d464b140b3819dda3e762a8a2f2",
+                "selected_artifact_id": "local-A-candidate-1",
+                "selected_checkpoint_sha256": "2f5227570c289ac40c605bdcff94a7fc38aaa9e54710cedaa91bd0ec634d9c60",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-A-candidate-1",
+                  "checkpoint_sha256": "2f5227570c289ac40c605bdcff94a7fc38aaa9e54710cedaa91bd0ec634d9c60",
+                  "steps": 84,
+                  "optimizer_sha256": "5ba53cad93f9a767caef3ade8d0eb855243d7d464b140b3819dda3e762a8a2f2"
+                }
+              },
+              {
+                "round": 8,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-A-candidate-1",
+                "parent_checkpoint_sha256": "2f5227570c289ac40c605bdcff94a7fc38aaa9e54710cedaa91bd0ec634d9c60",
+                "parent_steps": 84,
+                "parent_optimizer_sha256": "5ba53cad93f9a767caef3ade8d0eb855243d7d464b140b3819dda3e762a8a2f2",
+                "selected_artifact_id": "local-A-candidate-1",
+                "selected_checkpoint_sha256": "2f5227570c289ac40c605bdcff94a7fc38aaa9e54710cedaa91bd0ec634d9c60",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-A-candidate-1",
+                  "checkpoint_sha256": "2f5227570c289ac40c605bdcff94a7fc38aaa9e54710cedaa91bd0ec634d9c60",
+                  "steps": 84,
+                  "optimizer_sha256": "5ba53cad93f9a767caef3ade8d0eb855243d7d464b140b3819dda3e762a8a2f2"
+                }
+              },
+              {
+                "round": 9,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-A-candidate-1",
+                "parent_checkpoint_sha256": "2f5227570c289ac40c605bdcff94a7fc38aaa9e54710cedaa91bd0ec634d9c60",
+                "parent_steps": 84,
+                "parent_optimizer_sha256": "5ba53cad93f9a767caef3ade8d0eb855243d7d464b140b3819dda3e762a8a2f2",
+                "selected_artifact_id": "local-A-candidate-1",
+                "selected_checkpoint_sha256": "2f5227570c289ac40c605bdcff94a7fc38aaa9e54710cedaa91bd0ec634d9c60",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-A-candidate-1",
+                  "checkpoint_sha256": "2f5227570c289ac40c605bdcff94a7fc38aaa9e54710cedaa91bd0ec634d9c60",
+                  "steps": 84,
+                  "optimizer_sha256": "5ba53cad93f9a767caef3ade8d0eb855243d7d464b140b3819dda3e762a8a2f2"
+                }
+              }
+            ],
+            "first_parent_checkpoint_sha256": "fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757"
+          },
+          "predict_consistency_passed": true
+        },
+        "B": {
+          "prediction_rows": 5408,
+          "lineage_chain": {
+            "dataset": "B",
+            "format": "zhixun.offline-smoke.lineage-chain/1",
+            "passed": true,
+            "problems": [],
+            "rounds": [
+              {
+                "round": 1,
+                "lineage_present": true,
+                "inheritance_status": "UNVERIFIED_NO_PRIOR_RECORD",
+                "inheritance_expected_status": "UNVERIFIED_NO_PRIOR_RECORD",
+                "inheritance_optimizer_verified": false,
+                "parent_artifact_id": "local-base-B",
+                "parent_checkpoint_sha256": "c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4",
+                "parent_steps": 825,
+                "parent_optimizer_sha256": "eba5f998a555ff761143419a8f6d81db82ed5366e8741c2c8d1eeffb47473581",
+                "selected_artifact_id": "local-B-candidate-1",
+                "selected_checkpoint_sha256": "ea4da13a8c80c8a2404ef6a5d8918368bbc49e1d6f35b49c884fb9f9c35f7e20",
+                "selected_source": "candidate",
+                "expected_next_parent": {
+                  "artifact_id": "local-B-candidate-1",
+                  "checkpoint_sha256": "ea4da13a8c80c8a2404ef6a5d8918368bbc49e1d6f35b49c884fb9f9c35f7e20",
+                  "steps": 880,
+                  "optimizer_sha256": "44afe79f4023069b038c41938238bc7de9d8fc61cc9dc2de07a0a71d35085f85"
+                }
+              },
+              {
+                "round": 2,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-B-candidate-1",
+                "parent_checkpoint_sha256": "ea4da13a8c80c8a2404ef6a5d8918368bbc49e1d6f35b49c884fb9f9c35f7e20",
+                "parent_steps": 880,
+                "parent_optimizer_sha256": "44afe79f4023069b038c41938238bc7de9d8fc61cc9dc2de07a0a71d35085f85",
+                "selected_artifact_id": "local-B-candidate-2",
+                "selected_checkpoint_sha256": "e2d5fb3f1e2f386ee44bd7c30b0d22e1d42a478c259e286aef3e3e049efb163f",
+                "selected_source": "candidate",
+                "expected_next_parent": {
+                  "artifact_id": "local-B-candidate-2",
+                  "checkpoint_sha256": "e2d5fb3f1e2f386ee44bd7c30b0d22e1d42a478c259e286aef3e3e049efb163f",
+                  "steps": 935,
+                  "optimizer_sha256": "87b25ee524699ce80cac683c8bb58550ee6a1c45d760e0b4004656a333fd5c32"
+                }
+              },
+              {
+                "round": 3,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-B-candidate-2",
+                "parent_checkpoint_sha256": "e2d5fb3f1e2f386ee44bd7c30b0d22e1d42a478c259e286aef3e3e049efb163f",
+                "parent_steps": 935,
+                "parent_optimizer_sha256": "87b25ee524699ce80cac683c8bb58550ee6a1c45d760e0b4004656a333fd5c32",
+                "selected_artifact_id": "local-B-candidate-2",
+                "selected_checkpoint_sha256": "e2d5fb3f1e2f386ee44bd7c30b0d22e1d42a478c259e286aef3e3e049efb163f",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-B-candidate-2",
+                  "checkpoint_sha256": "e2d5fb3f1e2f386ee44bd7c30b0d22e1d42a478c259e286aef3e3e049efb163f",
+                  "steps": 935,
+                  "optimizer_sha256": "87b25ee524699ce80cac683c8bb58550ee6a1c45d760e0b4004656a333fd5c32"
+                }
+              },
+              {
+                "round": 4,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-B-candidate-2",
+                "parent_checkpoint_sha256": "e2d5fb3f1e2f386ee44bd7c30b0d22e1d42a478c259e286aef3e3e049efb163f",
+                "parent_steps": 935,
+                "parent_optimizer_sha256": "87b25ee524699ce80cac683c8bb58550ee6a1c45d760e0b4004656a333fd5c32",
+                "selected_artifact_id": "local-B-candidate-2",
+                "selected_checkpoint_sha256": "e2d5fb3f1e2f386ee44bd7c30b0d22e1d42a478c259e286aef3e3e049efb163f",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-B-candidate-2",
+                  "checkpoint_sha256": "e2d5fb3f1e2f386ee44bd7c30b0d22e1d42a478c259e286aef3e3e049efb163f",
+                  "steps": 935,
+                  "optimizer_sha256": "87b25ee524699ce80cac683c8bb58550ee6a1c45d760e0b4004656a333fd5c32"
+                }
+              },
+              {
+                "round": 5,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-B-candidate-2",
+                "parent_checkpoint_sha256": "e2d5fb3f1e2f386ee44bd7c30b0d22e1d42a478c259e286aef3e3e049efb163f",
+                "parent_steps": 935,
+                "parent_optimizer_sha256": "87b25ee524699ce80cac683c8bb58550ee6a1c45d760e0b4004656a333fd5c32",
+                "selected_artifact_id": "local-B-candidate-2",
+                "selected_checkpoint_sha256": "e2d5fb3f1e2f386ee44bd7c30b0d22e1d42a478c259e286aef3e3e049efb163f",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-B-candidate-2",
+                  "checkpoint_sha256": "e2d5fb3f1e2f386ee44bd7c30b0d22e1d42a478c259e286aef3e3e049efb163f",
+                  "steps": 935,
+                  "optimizer_sha256": "87b25ee524699ce80cac683c8bb58550ee6a1c45d760e0b4004656a333fd5c32"
+                }
+              },
+              {
+                "round": 6,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-B-candidate-2",
+                "parent_checkpoint_sha256": "e2d5fb3f1e2f386ee44bd7c30b0d22e1d42a478c259e286aef3e3e049efb163f",
+                "parent_steps": 935,
+                "parent_optimizer_sha256": "87b25ee524699ce80cac683c8bb58550ee6a1c45d760e0b4004656a333fd5c32",
+                "selected_artifact_id": "local-B-candidate-1",
+                "selected_checkpoint_sha256": "ea4da13a8c80c8a2404ef6a5d8918368bbc49e1d6f35b49c884fb9f9c35f7e20",
+                "selected_source": "rollback",
+                "expected_next_parent": {
+                  "artifact_id": "local-B-candidate-1",
+                  "checkpoint_sha256": "ea4da13a8c80c8a2404ef6a5d8918368bbc49e1d6f35b49c884fb9f9c35f7e20",
+                  "steps": 880,
+                  "optimizer_sha256": "44afe79f4023069b038c41938238bc7de9d8fc61cc9dc2de07a0a71d35085f85"
+                }
+              },
+              {
+                "round": 7,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-B-candidate-1",
+                "parent_checkpoint_sha256": "ea4da13a8c80c8a2404ef6a5d8918368bbc49e1d6f35b49c884fb9f9c35f7e20",
+                "parent_steps": 880,
+                "parent_optimizer_sha256": "44afe79f4023069b038c41938238bc7de9d8fc61cc9dc2de07a0a71d35085f85",
+                "selected_artifact_id": "local-B-candidate-1",
+                "selected_checkpoint_sha256": "ea4da13a8c80c8a2404ef6a5d8918368bbc49e1d6f35b49c884fb9f9c35f7e20",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-B-candidate-1",
+                  "checkpoint_sha256": "ea4da13a8c80c8a2404ef6a5d8918368bbc49e1d6f35b49c884fb9f9c35f7e20",
+                  "steps": 880,
+                  "optimizer_sha256": "44afe79f4023069b038c41938238bc7de9d8fc61cc9dc2de07a0a71d35085f85"
+                }
+              },
+              {
+                "round": 8,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-B-candidate-1",
+                "parent_checkpoint_sha256": "ea4da13a8c80c8a2404ef6a5d8918368bbc49e1d6f35b49c884fb9f9c35f7e20",
+                "parent_steps": 880,
+                "parent_optimizer_sha256": "44afe79f4023069b038c41938238bc7de9d8fc61cc9dc2de07a0a71d35085f85",
+                "selected_artifact_id": "local-B-candidate-1",
+                "selected_checkpoint_sha256": "ea4da13a8c80c8a2404ef6a5d8918368bbc49e1d6f35b49c884fb9f9c35f7e20",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-B-candidate-1",
+                  "checkpoint_sha256": "ea4da13a8c80c8a2404ef6a5d8918368bbc49e1d6f35b49c884fb9f9c35f7e20",
+                  "steps": 880,
+                  "optimizer_sha256": "44afe79f4023069b038c41938238bc7de9d8fc61cc9dc2de07a0a71d35085f85"
+                }
+              },
+              {
+                "round": 9,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-B-candidate-1",
+                "parent_checkpoint_sha256": "ea4da13a8c80c8a2404ef6a5d8918368bbc49e1d6f35b49c884fb9f9c35f7e20",
+                "parent_steps": 880,
+                "parent_optimizer_sha256": "44afe79f4023069b038c41938238bc7de9d8fc61cc9dc2de07a0a71d35085f85",
+                "selected_artifact_id": "local-B-candidate-1",
+                "selected_checkpoint_sha256": "ea4da13a8c80c8a2404ef6a5d8918368bbc49e1d6f35b49c884fb9f9c35f7e20",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-B-candidate-1",
+                  "checkpoint_sha256": "ea4da13a8c80c8a2404ef6a5d8918368bbc49e1d6f35b49c884fb9f9c35f7e20",
+                  "steps": 880,
+                  "optimizer_sha256": "44afe79f4023069b038c41938238bc7de9d8fc61cc9dc2de07a0a71d35085f85"
+                }
+              }
+            ],
+            "first_parent_checkpoint_sha256": "c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4"
+          },
+          "predict_consistency_passed": true
+        },
+        "C": {
+          "prediction_rows": 48148,
+          "lineage_chain": {
+            "dataset": "C",
+            "format": "zhixun.offline-smoke.lineage-chain/1",
+            "passed": true,
+            "problems": [],
+            "rounds": [
+              {
+                "round": 1,
+                "lineage_present": true,
+                "inheritance_status": "UNVERIFIED_NO_PRIOR_RECORD",
+                "inheritance_expected_status": "UNVERIFIED_NO_PRIOR_RECORD",
+                "inheritance_optimizer_verified": false,
+                "parent_artifact_id": "local-base-C",
+                "parent_checkpoint_sha256": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e",
+                "parent_steps": 6630,
+                "parent_optimizer_sha256": "d4de9e60b44ed88daa4745a2d902957940240a33a342ae5e1366d8cebfad695c",
+                "selected_artifact_id": "local-C-candidate-1",
+                "selected_checkpoint_sha256": "dc044cba459b784b89b291a040a86ea837705c69af4d15312213d4228cf81487",
+                "selected_source": "candidate",
+                "expected_next_parent": {
+                  "artifact_id": "local-C-candidate-1",
+                  "checkpoint_sha256": "dc044cba459b784b89b291a040a86ea837705c69af4d15312213d4228cf81487",
+                  "steps": 7072,
+                  "optimizer_sha256": "f1b3683809f90e1d86ad4a49009f925c5636efd54a7ff9a479b42f337a319476"
+                }
+              },
+              {
+                "round": 2,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-C-candidate-1",
+                "parent_checkpoint_sha256": "dc044cba459b784b89b291a040a86ea837705c69af4d15312213d4228cf81487",
+                "parent_steps": 7072,
+                "parent_optimizer_sha256": "f1b3683809f90e1d86ad4a49009f925c5636efd54a7ff9a479b42f337a319476",
+                "selected_artifact_id": "local-C-candidate-2",
+                "selected_checkpoint_sha256": "f38992d4a0431b9e9535b3c89c0a974a660416eeb92fd959689dd612e5534198",
+                "selected_source": "candidate",
+                "expected_next_parent": {
+                  "artifact_id": "local-C-candidate-2",
+                  "checkpoint_sha256": "f38992d4a0431b9e9535b3c89c0a974a660416eeb92fd959689dd612e5534198",
+                  "steps": 7514,
+                  "optimizer_sha256": "46ac9fc0fcccf84ae2b57cb91388162a135ce1d825d62999192d57ffb093a86a"
+                }
+              },
+              {
+                "round": 3,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-C-candidate-2",
+                "parent_checkpoint_sha256": "f38992d4a0431b9e9535b3c89c0a974a660416eeb92fd959689dd612e5534198",
+                "parent_steps": 7514,
+                "parent_optimizer_sha256": "46ac9fc0fcccf84ae2b57cb91388162a135ce1d825d62999192d57ffb093a86a",
+                "selected_artifact_id": "local-C-candidate-2",
+                "selected_checkpoint_sha256": "f38992d4a0431b9e9535b3c89c0a974a660416eeb92fd959689dd612e5534198",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-C-candidate-2",
+                  "checkpoint_sha256": "f38992d4a0431b9e9535b3c89c0a974a660416eeb92fd959689dd612e5534198",
+                  "steps": 7514,
+                  "optimizer_sha256": "46ac9fc0fcccf84ae2b57cb91388162a135ce1d825d62999192d57ffb093a86a"
+                }
+              },
+              {
+                "round": 4,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-C-candidate-2",
+                "parent_checkpoint_sha256": "f38992d4a0431b9e9535b3c89c0a974a660416eeb92fd959689dd612e5534198",
+                "parent_steps": 7514,
+                "parent_optimizer_sha256": "46ac9fc0fcccf84ae2b57cb91388162a135ce1d825d62999192d57ffb093a86a",
+                "selected_artifact_id": "local-C-candidate-2",
+                "selected_checkpoint_sha256": "f38992d4a0431b9e9535b3c89c0a974a660416eeb92fd959689dd612e5534198",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-C-candidate-2",
+                  "checkpoint_sha256": "f38992d4a0431b9e9535b3c89c0a974a660416eeb92fd959689dd612e5534198",
+                  "steps": 7514,
+                  "optimizer_sha256": "46ac9fc0fcccf84ae2b57cb91388162a135ce1d825d62999192d57ffb093a86a"
+                }
+              },
+              {
+                "round": 5,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-C-candidate-2",
+                "parent_checkpoint_sha256": "f38992d4a0431b9e9535b3c89c0a974a660416eeb92fd959689dd612e5534198",
+                "parent_steps": 7514,
+                "parent_optimizer_sha256": "46ac9fc0fcccf84ae2b57cb91388162a135ce1d825d62999192d57ffb093a86a",
+                "selected_artifact_id": "local-C-candidate-2",
+                "selected_checkpoint_sha256": "f38992d4a0431b9e9535b3c89c0a974a660416eeb92fd959689dd612e5534198",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-C-candidate-2",
+                  "checkpoint_sha256": "f38992d4a0431b9e9535b3c89c0a974a660416eeb92fd959689dd612e5534198",
+                  "steps": 7514,
+                  "optimizer_sha256": "46ac9fc0fcccf84ae2b57cb91388162a135ce1d825d62999192d57ffb093a86a"
+                }
+              },
+              {
+                "round": 6,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-C-candidate-2",
+                "parent_checkpoint_sha256": "f38992d4a0431b9e9535b3c89c0a974a660416eeb92fd959689dd612e5534198",
+                "parent_steps": 7514,
+                "parent_optimizer_sha256": "46ac9fc0fcccf84ae2b57cb91388162a135ce1d825d62999192d57ffb093a86a",
+                "selected_artifact_id": "local-C-candidate-1",
+                "selected_checkpoint_sha256": "dc044cba459b784b89b291a040a86ea837705c69af4d15312213d4228cf81487",
+                "selected_source": "rollback",
+                "expected_next_parent": {
+                  "artifact_id": "local-C-candidate-1",
+                  "checkpoint_sha256": "dc044cba459b784b89b291a040a86ea837705c69af4d15312213d4228cf81487",
+                  "steps": 7072,
+                  "optimizer_sha256": "f1b3683809f90e1d86ad4a49009f925c5636efd54a7ff9a479b42f337a319476"
+                }
+              },
+              {
+                "round": 7,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-C-candidate-1",
+                "parent_checkpoint_sha256": "dc044cba459b784b89b291a040a86ea837705c69af4d15312213d4228cf81487",
+                "parent_steps": 7072,
+                "parent_optimizer_sha256": "f1b3683809f90e1d86ad4a49009f925c5636efd54a7ff9a479b42f337a319476",
+                "selected_artifact_id": "local-C-candidate-1",
+                "selected_checkpoint_sha256": "dc044cba459b784b89b291a040a86ea837705c69af4d15312213d4228cf81487",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-C-candidate-1",
+                  "checkpoint_sha256": "dc044cba459b784b89b291a040a86ea837705c69af4d15312213d4228cf81487",
+                  "steps": 7072,
+                  "optimizer_sha256": "f1b3683809f90e1d86ad4a49009f925c5636efd54a7ff9a479b42f337a319476"
+                }
+              },
+              {
+                "round": 8,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-C-candidate-1",
+                "parent_checkpoint_sha256": "dc044cba459b784b89b291a040a86ea837705c69af4d15312213d4228cf81487",
+                "parent_steps": 7072,
+                "parent_optimizer_sha256": "f1b3683809f90e1d86ad4a49009f925c5636efd54a7ff9a479b42f337a319476",
+                "selected_artifact_id": "local-C-candidate-1",
+                "selected_checkpoint_sha256": "dc044cba459b784b89b291a040a86ea837705c69af4d15312213d4228cf81487",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-C-candidate-1",
+                  "checkpoint_sha256": "dc044cba459b784b89b291a040a86ea837705c69af4d15312213d4228cf81487",
+                  "steps": 7072,
+                  "optimizer_sha256": "f1b3683809f90e1d86ad4a49009f925c5636efd54a7ff9a479b42f337a319476"
+                }
+              },
+              {
+                "round": 9,
+                "lineage_present": true,
+                "inheritance_status": "MATCH",
+                "inheritance_expected_status": "MATCH",
+                "inheritance_optimizer_verified": true,
+                "parent_artifact_id": "local-C-candidate-1",
+                "parent_checkpoint_sha256": "dc044cba459b784b89b291a040a86ea837705c69af4d15312213d4228cf81487",
+                "parent_steps": 7072,
+                "parent_optimizer_sha256": "f1b3683809f90e1d86ad4a49009f925c5636efd54a7ff9a479b42f337a319476",
+                "selected_artifact_id": "local-C-candidate-1",
+                "selected_checkpoint_sha256": "dc044cba459b784b89b291a040a86ea837705c69af4d15312213d4228cf81487",
+                "selected_source": "parent",
+                "expected_next_parent": {
+                  "artifact_id": "local-C-candidate-1",
+                  "checkpoint_sha256": "dc044cba459b784b89b291a040a86ea837705c69af4d15312213d4228cf81487",
+                  "steps": 7072,
+                  "optimizer_sha256": "f1b3683809f90e1d86ad4a49009f925c5636efd54a7ff9a479b42f337a319476"
+                }
+              }
+            ],
+            "first_parent_checkpoint_sha256": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e"
+          },
+          "predict_consistency_passed": true
+        }
+      },
+      "promotions": null,
+      "output_sha256": "5151d63328ef4884ea509ca1dc25b482bb71d84286f0dc70833d29fc4770cff4",
+      "image_id": "sha256:18e210ff4e115ef28849f54ee0d4a545d486e24e9aa127c57aad266c50291b24",
+      "image_size_bytes": 1156677436,
+      "status": "PASS"
+    },
+    "smoke_multiround_candidate": {
+      "label": "multiround candidate (shipped defaults): EXPECTED_DRIFT_STUB",
+      "status": "EXPECTED_DRIFT_STUB",
+      "detail": "offline_smoke host stub asserts whole-dict metadata equality (offline_smoke.py:969), so the intentional B predict_calibration block is rejected there; runtime calibration path is verified by b_checkpoint_calibration and the unit roundtrip test.",
+      "expected": true,
+      "blocking": false,
+      "note": "D:\\zhixun-engine\\deploy\\docker-acceptance\\expected-drift-multiround-candidate.txt",
+      "note_sha256": "97355b42818819f84c58d83e44f28ed5fe07447702e3aef26269bbfa2b4ef31e"
+    }
+  },
+  "resources": {
+    "c_predict_wall_seconds": 1.055,
+    "c_predict_memory_peak_bytes": 28037120,
+    "c_aux_predict_wall_seconds": 1.516,
+    "c_aux_predict_memory_peak_bytes": 28471296,
+    "b_predict_wall_seconds": 0.956,
+    "b_predict_memory_peak_bytes": 27512832,
+    "total_acceptance_wall_seconds": 17.242
+  },
+  "unverified": [
+    "real host acceptance of a custom predict-time aux artifact",
+    "real host candidate scoring entry (DEL-006)",
+    "real Gateway behaviour (no network in these checks)"
+  ],
+  "fixtures": {
+    "c_checkpoint_sha256": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e",
+    "b_checkpoint_sha256": "c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4",
+    "c_rows": 64,
+    "b_rows": 32,
+    "b_calibrated_sha256": "09d0d9644c288354ea8115c0c1adcb53591eeda21232aa88dd725e1ae7722ab0",
+    "aux_conditional_sha256": "6511b8a77fa66e53eb447bb7de591da8c3b41004d1671d35c206d15927736a42",
+    "aux_conditional_manifest_sha256": "96ed217386a6a7516c6363a8d6208a3ca70ae0050e5bf337ba62b97f5ec3688a",
+    "aux_corrupt_manifest_sha256": "b8d56aff49911f1a670a271da46c4f8bedf0696e8dccb1b999bab165617258ef",
+    "fixtures_dir": "C:\\Users\\17138\\AppData\\Local\\Temp\\r18-p4-docker-acceptance\\fixtures"
+  },
+  "overall": {
+    "status": "PASS",
+    "failed_checks": [],
+    "checks": {
+      "describe": "PASS",
+      "environment": "PASS",
+      "c_predict_default_off": "PASS",
+      "c_predict_conditional_aux": "PASS",
+      "c_aux_fallback": "PASS",
+      "b_checkpoint_calibration": "PASS",
+      "smoke_round1_parity": "PASS",
+      "smoke_multiround_parity": "PASS",
+      "smoke_multiround_candidate": "EXPECTED_DRIFT_STUB"
+    }
+  }
+}

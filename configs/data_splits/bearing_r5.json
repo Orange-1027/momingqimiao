@@ -1,0 +1,142 @@
+{
+  "schema_version": "1.0",
+  "protocol_version": "zxe-data-split/2026-11-13-r5",
+  "task": "bearing",
+  "title": "轴承退化预测——r5 数据角色扩展预注册（Arm-B，仅离线对照，不入在线候选）",
+  "status": "preregistered_offline_arm_B_only",
+  "supersedes_note": "本文件**不**替换 configs/data_splits/bearing.json（r3 冻结版）；它只登记 r5 的一个预注册离线对照臂（Arm-B：init_fit 扩展），用于回答『扩大合法初始数据能否解决 40Hz 未见工况』。本轮在线 stream 仍使用 r3 角色（init_fit=1_1/1_2），Lead 2026-11-13 条件 4：Arm-B 只做离线对照并如实报『安全但收益归零』，不用其模型做在线候选；budget/门控/manifest 不变。",
+  "created_at": "2026-11-13",
+  "author": "bearing-opt (task-2)",
+  "approval": {
+    "requested_by": "lead",
+    "scope": "仅离线对照（Arm-B）；线上角色不变",
+    "conditions": [
+      "与 dev(2_1/2_2/2_3)/gate(2_4/2_5)/audit(1_5)/locked(3_5) 不相交",
+      "dev/gate 事件顺序与到达顺序不变",
+      "报告其对 stream 指标（37.5Hz 设备）与 substitute-LOO 证据的分别影响",
+      "不宣称跨工况泛化"
+    ]
+  },
+  "legality_argument": {
+    "data_protocol_rule": "data_protocol 规定 init_fit 仅限『获准公开初始数据』；官方 B 包 public/train.jsonl 的 7032 行按整根轴承覆盖 Bearing1_1/1_2/1_3/2_1/2_2/2_3/3_1/3_2/3_3 共 9 根（官方包 baseline-info/training.json train_rows=7032 可核验）。",
+    "official_release": "Bearing3_1/3_2/3_3 与 Bearing1_3 均属官方 public/train 公开行，官方已作为训练数据释放；把它们用作 init_fit 不引入任何未公开标签。",
+    "no_overlap": "新增 init_fit 单元 {1_3, 3_1, 3_2, 3_3} 与 dev 事件单元 {2_1,2_2,2_3}、gate 单元 {2_4,2_5}、audit {1_5}、locked {3_5} 全部不相交；不读取 3_5 任何内容。",
+    "r3_locked_semantics": "r3 把 3_1/3_2/3_3/3_4/3_5 归为 locked_final（静态终测）；本 r5 臂只在**离线对照**里把 public/train 中已公开的 3_1/3_2/3_3 当 init_fit 用，3_4（validation）与 3_5（锁定、包内不存在）仍不作拟合；离线对照不产生官方成绩声明。",
+    "single_change": "相对 r3 的角色改动只有一处：init_fit 由 {1_1,1_2} 扩为 {1_1,1_2,1_3,3_1,3_2,3_3}；init_valid 由 {1_3} 改为 {3_4}（official validation 40Hz 公开行，保持独立验证存在）；old_domain_audit 仍 {1_4,1_5}；dev/gate/locked 事件与到达顺序逐字不变。"
+  },
+  "data_source": {
+    "dataset_key": "xjtu_sy_bearing",
+    "official_package_identity": "confirmed_official_A_package",
+    "provenance_class": "official_A_package_local_copy",
+    "source_kind": "A_SIMULATED",
+    "package_id": "cpu-b-rul-20261110-v1",
+    "raw_data_subdir": "XJTU-SY_Bearing_Datasets",
+    "sampling": {
+      "fs_hz": 25600,
+      "points_per_file": 32768,
+      "duration_s": 1.28,
+      "file_interval_min": 1,
+      "channels": ["Horizontal_vibration_signals", "Vertical_vibration_signals"]
+    },
+    "operating_conditions_official": {
+      "source": "Introduction_to_XJTU-SY_Bearing_Dataset.pdf §2.3 (local official dataset document, rendered page evidence)",
+      "35Hz12kN": {"rpm": 2100, "f_rot_hz": 35.0, "radial_load_kN": 12},
+      "37.5Hz11kN": {"rpm": 2250, "f_rot_hz": 37.5, "radial_load_kN": 11},
+      "40Hz10kN": {"rpm": 2400, "f_rot_hz": 40.0, "radial_load_kN": 10}
+    },
+    "bearing_geometry_official": {
+      "source": "Introduction_to_XJTU-SY_Bearing_Dataset.pdf §2.2 Table 1 (LDK UER204, local official dataset document; values verified by rendering the PDF page to image and reading Table 1)",
+      "bearing_type": "LDK UER204",
+      "outer_race_diameter_mm": 39.80,
+      "inner_race_diameter_mm": 29.30,
+      "bearing_mean_diameter_mm": 34.55,
+      "ball_diameter_mm": 7.92,
+      "number_of_balls": 8,
+      "contact_angle_deg": 0.0,
+      "static_load_rating_kN": 6.65,
+      "dynamic_load_rating_kN": 12.82,
+      "derived_fault_orders": {
+        "note": "order = f / f_rot；由官方几何参数按标准滚动轴承运动学推导（非数据集提供，明确登记为推导量）",
+        "FTF": 0.385377,
+        "BSF": 2.066544,
+        "BPFO": 3.083075,
+        "BPFI": 4.916925
+      },
+      "derivation_formulas": {
+        "BPFO": "(n/2)*f_rot*(1 - d/D*cos(alpha))",
+        "BPFI": "(n/2)*f_rot*(1 + d/D*cos(alpha))",
+        "FTF": "(f_rot/2)*(1 - d/D*cos(alpha))",
+        "BSF": "(D/(2d))*f_rot*(1 - (d/D)^2*cos(alpha)^2)"
+      }
+    }
+  },
+  "roles_arm_B": {
+    "init_fit": {
+      "unit_ids": [
+        "bearing.35Hz12kN.Bearing1_1",
+        "bearing.35Hz12kN.Bearing1_2",
+        "bearing.35Hz12kN.Bearing1_3",
+        "bearing.40Hz10kN.Bearing3_1",
+        "bearing.40Hz10kN.Bearing3_2",
+        "bearing.40Hz10kN.Bearing3_3"
+      ],
+      "rows": 5847,
+      "row_selection": {"mode": "all_rows"},
+      "fit_eligible": true,
+      "note": "6 根整根轨迹（35Hz×3 + 40Hz×3），覆盖两个工况；无 37.5Hz（dev 工况）样本——与 r4 相同结构。"
+    },
+    "init_valid": {
+      "unit_ids": ["bearing.40Hz10kN.Bearing3_4"],
+      "rows": 1515,
+      "row_selection": {"mode": "all_rows"},
+      "fit_eligible": false,
+      "note": "官方 validation 公开行；独立验证。"
+    },
+    "dev_stream": {
+      "unit_ids": [
+        "bearing.37.5Hz11kN.Bearing2_1",
+        "bearing.37.5Hz11kN.Bearing2_2",
+        "bearing.37.5Hz11kN.Bearing2_3"
+      ],
+      "events": ["bearing-dev-01", "bearing-dev-02", "bearing-dev-03"],
+      "note": "与 r3 逐字相同，到达顺序 1/2/3 不变。"
+    },
+    "candidate_gate": {
+      "unit_ids": [
+        "bearing.37.5Hz11kN.Bearing2_4",
+        "bearing.37.5Hz11kN.Bearing2_5"
+      ],
+      "gate_blocks": [
+        {"block_id": "bearing-gate-block-01", "arrival_order": 4},
+        {"block_id": "bearing-gate-block-02", "arrival_order": 5}
+      ],
+      "fit_eligible": false,
+      "note": "与 r3 相同；门控数据永不拟合。"
+    },
+    "old_domain_audit": {
+      "unit_ids": [
+        "bearing.35Hz12kN.Bearing1_4",
+        "bearing.35Hz12kN.Bearing1_5"
+      ],
+      "fit_eligible": false,
+      "note": "与 r3 相同。"
+    },
+    "locked_final": {
+      "unit_ids": ["bearing.40Hz10kN.Bearing3_5"],
+      "fit_eligible": false,
+      "note": "3_5 锁定永不读；3_1/3_2/3_3 在本臂改归 init_fit（r3 的 locked_final 语义仅在本离线臂内放宽，且它们本就是官方 public/train 公开行）。"
+    }
+  },
+  "expected_effect": {
+    "stream_metric": "S1 拟合池 5847+491=6338 行，a_B≈1.0129（40Hz 长轨迹主导最小二乘）→ 候选≈identity；gate 设备 2_4/2_5（37.5Hz）不再被收缩，E2≈E0（收益归零）。",
+    "substitute_loo": "40Hz 整根进入拟合池后不再有 40Hz 留出折；in-domain 折（2_2/2_3）ΔRMSE≈0，安全但不改善；min_conditions=2 需借 3_4（validation 40Hz）或 1_4（35Hz）。",
+    "conclusion_preview": "Arm-B = 安全性修复，不是收益来源；不得用其模型做在线候选（Lead 条件 4）。"
+  },
+  "verification_plan": [
+    "整根角色不相交断言（init_fit ∩ dev/gate/audit/locked = ∅）",
+    "Bearing3_5 从未构造路径/打开（打开计数 0）",
+    "dev/gate 事件与到达顺序与 r3 逐字相同",
+    "官方 public/train 行数 7032 = 9 根可核验",
+    "Arm-A（r3 分类）与 Arm-B 的 stream/LOO 影响离线对照，见 docs/bearing-round5.md"
+  ]
+}

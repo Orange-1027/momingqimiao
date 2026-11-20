@@ -1,0 +1,1337 @@
+{
+  "describe": {
+    "protocol": "contest.harness.workspace.v2",
+    "model_access": "host_gateway_rpc",
+    "sdk": "contest_harness",
+    "sdk_version": "1.0.2",
+    "tasks": [
+      "classification",
+      "regression"
+    ]
+  },
+  "image_describe": {
+    "protocol": "contest.harness.workspace.v2",
+    "model_access": "host_gateway_rpc",
+    "sdk": "contest_harness",
+    "sdk_version": "1.0.2",
+    "tasks": [
+      "classification",
+      "regression"
+    ]
+  },
+  "image_id": "sha256:18e210ff4e115ef28849f54ee0d4a545d486e24e9aa127c57aad266c50291b24",
+  "image_size_bytes": 1156677436,
+  "image": {
+    "tag": "zhixun-r11-sdk:r18-parity",
+    "id": "sha256:18e210ff4e115ef28849f54ee0d4a545d486e24e9aa127c57aad266c50291b24",
+    "size_bytes": 1156677436
+  },
+  "source_manifest": {
+    "path": "delivery-identity.json",
+    "present": true,
+    "sha256": "sha256:6cfc2dbe51f31cc86e3a1390169a9cc8f2951783b69689e43f99ecdc098552fe"
+  },
+  "source_manifest_sha256": "sha256:6cfc2dbe51f31cc86e3a1390169a9cc8f2951783b69689e43f99ecdc098552fe",
+  "evidence": "LOCAL_OFFLINE_HOST_STUB",
+  "evidence_class": "LOCAL_OFFLINE_HOST_STUB",
+  "platform_contacted": false,
+  "real_model_calls": 0,
+  "docker_run_options": [
+    "docker",
+    "run",
+    "--rm",
+    "-i",
+    "--platform",
+    "linux/amd64",
+    "--network",
+    "none",
+    "--read-only",
+    "--cpus",
+    "4",
+    "--memory",
+    "8g",
+    "--tmpfs",
+    "/workspace:rw,mode=1777",
+    "--tmpfs",
+    "/tmp:rw,mode=1777"
+  ],
+  "docker_run_options_summary": {
+    "platform": "linux/amd64",
+    "cpus": 4,
+    "memory": "8g",
+    "network": "none",
+    "read_only": true,
+    "tmpfs": [
+      "/workspace:rw,mode=1777",
+      "/tmp:rw,mode=1777"
+    ]
+  },
+  "known_deltas": [
+    {
+      "id": "host_candidate_metric_contract_unverified",
+      "detail": "真实宿主 candidate summary 的字段名/单位/精度/投影身份仍无脱敏样例 (REAL_GATEWAY_UNVERIFIED)；本地 mock 宿主使用 A observed-class macro_f1+accuracy、B/C rmse+mae(+C nasa_score)。A 的 fixed-six Macro-F1 由本地 baselines.train.metrics 同时提供，宿主是否提供该定义未验证。"
+    }
+  ],
+  "policy": {
+    "training_policy_default": "legacy",
+    "strategy_thinking_default": false,
+    "observed": {
+      "A": {
+        "training_policies": [
+          "legacy"
+        ],
+        "training_policy_sources": [
+          "env"
+        ],
+        "strategy_thinking_sources": [
+          "default"
+        ],
+        "strategy_thinking_requested": [
+          false
+        ]
+      },
+      "B": {
+        "training_policies": [
+          "legacy"
+        ],
+        "training_policy_sources": [
+          "env"
+        ],
+        "strategy_thinking_sources": [
+          "default"
+        ],
+        "strategy_thinking_requested": [
+          false
+        ]
+      },
+      "C": {
+        "training_policies": [
+          "legacy"
+        ],
+        "training_policy_sources": [
+          "env"
+        ],
+        "strategy_thinking_sources": [
+          "default"
+        ],
+        "strategy_thinking_requested": [
+          false
+        ]
+      }
+    }
+  },
+  "strategy_thinking_default": false,
+  "predict_consistency_passed": true,
+  "lineage_chain_passed": true,
+  "data_scope": "official_public_round_1_projection",
+  "tasks": {
+    "A": {
+      "rounds": [
+        {
+          "dataset": "A",
+          "round": 1,
+          "primary_metric": "macro_f1",
+          "history_records_read": 0,
+          "recent_round_outcomes": [],
+          "local_public_parent": {
+            "macro_f1": 0.7140297220788709,
+            "macro_f1_fixed6": 0.7140297220788709,
+            "accuracy": 0.8786173633440515
+          },
+          "local_public_candidate": {
+            "macro_f1": 0.7150736884591663,
+            "macro_f1_fixed6": 0.7150736884591663,
+            "accuracy": 0.8802250803858521
+          },
+          "host_public_candidate": {
+            "macro_f1": 0.7150736884591663,
+            "accuracy": 0.8802250803858521
+          },
+          "deterministic_guard_passed": true,
+          "candidate_guard_reason": null,
+          "candidate_guard_reason_raw": null,
+          "inheritance_status": "UNVERIFIED_NO_PRIOR_RECORD",
+          "inheritance_reason": "no_prior_decision_record",
+          "inheritance_blocked": false,
+          "training_recipe": {
+            "selected": "legacy",
+            "applied": false,
+            "recipe_id": null,
+            "reason": "legacy_default"
+          },
+          "training_steps": {
+            "selected": "off",
+            "applied": false,
+            "fit": null,
+            "reason": "legacy_default"
+          },
+          "projection": {
+            "train_sha256": "sha256:c724014feb2c968d144e167f4997d2ad2125df3825abf4306c9c87c8f08de6c0",
+            "validation_sha256": "sha256:6be1370388bf67d017f7426a51e149a65baf9bc1186f5f41f6731ce5006ffbee",
+            "validation_rows": 1244,
+            "profile_sha256": "sha256:8011a13e0e7bd6eca4fe13d5d214a7048605fa0850769ead04fbeae6a7e230f3",
+            "stage_id": "sdk-A-r1"
+          },
+          "rollback": {
+            "eligible": false,
+            "reason": "no_verified_predecessor"
+          },
+          "history": {
+            "mode": "off",
+            "enabled": false,
+            "applied": false,
+            "reason": "history_default_off"
+          },
+          "epochs": 1,
+          "learning_rate": 0.0003,
+          "batch_size": 128,
+          "parent_checkpoint_sha256": "fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757",
+          "checkpoint_sha256": "2f5227570c289ac40c605bdcff94a7fc38aaa9e54710cedaa91bd0ec634d9c60",
+          "initial_steps": 80,
+          "final_steps": 84,
+          "parent_artifact_id": "local-base-A",
+          "candidate_artifact_id": "local-A-candidate-1",
+          "thinking_requested": false,
+          "platform_output_limit": 512,
+          "token_budget": {
+            "schema": "zhixun-r17-token-budget/1.0",
+            "version": "r17-v1",
+            "kind": "decision",
+            "model_name": "offline-stub",
+            "requested": 512,
+            "authorised": 512,
+            "ceiling": 512,
+            "gateway_sampling_max_tokens": 65536,
+            "observations": 0,
+            "reason": "host_authorisation_applied",
+            "options_count": 2
+          },
+          "model_call_id": "local-A-call-1",
+          "max_output_tokens_requested": 512,
+          "output_tokens": 8,
+          "finish_reason": "stop",
+          "finish_reason_raw": "stop",
+          "output_at_limit": false,
+          "reasoning_present": false,
+          "reasoning_tokens": null,
+          "inline_think": false,
+          "visible_output_type": "str",
+          "visible_output_length": 17,
+          "visible_output_sha256": "4e28856cc57315ab8a5a8731303341a99b40af245791c7a34801b3b97e159af4",
+          "visible_output_preview": "{\"action\":\"KEEP\"}",
+          "visible_output_preview_truncated": false,
+          "receipt_status": "VALID_ACTION",
+          "parsed_action": "KEEP",
+          "parse_error": null,
+          "content_parse_error": null,
+          "structure_error": null,
+          "sdk_requested": {
+            "max_tokens": 512,
+            "temperature": 0,
+            "enable_thinking": false,
+            "response_format": null
+          },
+          "response_fields": {
+            "has_id": false,
+            "model": null,
+            "object": null,
+            "has_created": false
+          },
+          "choice_fields": [
+            "finish_reason",
+            "message"
+          ],
+          "message_fields": [
+            "content",
+            "role"
+          ],
+          "host_metrics_type": "dict",
+          "host_metric_fields": {
+            "accuracy": "float",
+            "macro_f1": "float"
+          },
+          "missing_or_invalid_host_metrics": [],
+          "official_metric_keys": [
+            "macro_f1",
+            "accuracy"
+          ],
+          "local_metric_keys_present": [
+            "macro_f1",
+            "macro_f1_fixed6",
+            "accuracy"
+          ],
+          "metric_definitions": {
+            "observed_class_macro_f1": "macro_f1",
+            "fixed6_macro_f1": "macro_f1_fixed6",
+            "primary": "macro_f1",
+            "observed_class_available_in_host": true,
+            "fixed6_available_in_host": false,
+            "accuracy": "accuracy"
+          },
+          "host_projection_verifiable": false,
+          "selected_artifact_id": "local-base-A",
+          "fallback_reason": null,
+          "recommendation": "KEEP",
+          "used_history_ids": [],
+          "reason": "训练师建议保留平台父模型。",
+          "policy": {
+            "training_policy": "legacy",
+            "training_policy_source": "env",
+            "strategy_thinking_requested": false,
+            "strategy_thinking_env_raw": null,
+            "strategy_thinking_source": "default",
+            "decision_thinking_requested": false,
+            "decision_token_limit": 256,
+            "token_budget_policy": "r17-v1",
+            "gas_recipe": "legacy",
+            "gas_recipe_source": "default",
+            "gas_history": "off",
+            "gas_history_source": "default",
+            "training_steps": "off",
+            "training_steps_source": "default",
+            "decision_request": {
+              "max_tokens": 512,
+              "temperature": 0,
+              "enable_thinking": false,
+              "response_format": null
+            }
+          },
+          "lineage": {
+            "format": "zhixun.platform-sdk.lineage/1",
+            "parent": {
+              "artifact_id": "local-base-A",
+              "checkpoint_sha256": "fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757",
+              "steps": 80,
+              "optimizer_sha256": "7594698ff0fce7f35e69a2d3f7363624504c845946e07ad9b311b4709fe4bcc7",
+              "identity": {
+                "task": "classification",
+                "profile": "A",
+                "steps": 80,
+                "epochs": 20,
+                "hidden": 32,
+                "seed": 42,
+                "parameter_count": 4326,
+                "classes": [
+                  "Ethanol",
+                  "Ethylene",
+                  "Ammonia",
+                  "Acetaldehyde",
+                  "Acetone",
+                  "Toluene"
+                ],
+                "feature_schema_sha256": "2a3eca8272470e394a1ec38eb8bede2afea55f2e6f08250fba6204bae9c64ff7"
+              }
+            },
+            "candidate": {
+              "artifact_id": "local-A-candidate-1",
+              "checkpoint_sha256": "2f5227570c289ac40c605bdcff94a7fc38aaa9e54710cedaa91bd0ec634d9c60",
+              "steps": 84,
+              "optimizer_sha256": "5ba53cad93f9a767caef3ade8d0eb855243d7d464b140b3819dda3e762a8a2f2",
+              "identity": {
+                "task": "classification",
+                "profile": "A",
+                "steps": 84,
+                "epochs": 21,
+                "hidden": 32,
+                "seed": 42,
+                "parameter_count": 4326,
+                "classes": [
+                  "Ethanol",
+                  "Ethylene",
+                  "Ammonia",
+                  "Acetaldehyde",
+                  "Acetone",
+                  "Toluene"
+                ],
+                "feature_schema_sha256": "2a3eca8272470e394a1ec38eb8bede2afea55f2e6f08250fba6204bae9c64ff7"
+              }
+            },
+            "selected": {
+              "selected_artifact_id": "local-base-A",
+              "selected_checkpoint_sha256": "fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757",
+              "selected_steps": 80,
+              "selected_optimizer_sha256": "7594698ff0fce7f35e69a2d3f7363624504c845946e07ad9b311b4709fe4bcc7",
+              "source": "parent"
+            },
+            "expected_next_parent": {
+              "artifact_id": "local-base-A",
+              "checkpoint_sha256": "fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757",
+              "steps": 80,
+              "optimizer_sha256": "7594698ff0fce7f35e69a2d3f7363624504c845946e07ad9b311b4709fe4bcc7"
+            },
+            "inheritance": {
+              "format": "zhixun.platform-sdk.lineage/1",
+              "expected": {},
+              "observed": {
+                "artifact_id": "local-base-A",
+                "checkpoint_sha256": "fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757",
+                "steps": 80,
+                "optimizer_sha256": "7594698ff0fce7f35e69a2d3f7363624504c845946e07ad9b311b4709fe4bcc7"
+              },
+              "prior_round": null,
+              "artifact_id_matches": null,
+              "optimizer_verified": false,
+              "status": "UNVERIFIED_NO_PRIOR_RECORD",
+              "reason": "no_prior_decision_record"
+            },
+            "continuation": {
+              "passed": true,
+              "reason": null,
+              "initial_steps": 80,
+              "final_steps": 84
+            }
+          },
+          "measured_fixture_candidate": {
+            "macro_f1": 0.7150736884591663,
+            "accuracy": 0.8802250803858521
+          },
+          "prediction_rows": 1244,
+          "restored_artifact_ids": [],
+          "model_fixture": {
+            "thinking_requested": false,
+            "analysis_thinking_requested": null,
+            "selection_thinking_requested": false,
+            "reasoning_present": false,
+            "sent_metric_keys": [
+              "accuracy",
+              "macro_f1"
+            ]
+          },
+          "model_request_options": {
+            "analysis": null,
+            "selection": {
+              "enable_thinking": false,
+              "temperature": 0,
+              "max_tokens": 512,
+              "response_format_present": false,
+              "response_format": null
+            }
+          },
+          "a_metric_evidence": {
+            "local_parent": {
+              "macro_f1": 0.7140297220788709,
+              "macro_f1_fixed6": 0.7140297220788709,
+              "accuracy": 0.8786173633440515
+            },
+            "local_candidate": {
+              "macro_f1": 0.7150736884591663,
+              "macro_f1_fixed6": 0.7150736884591663,
+              "accuracy": 0.8802250803858521
+            },
+            "host_keys_sent": [
+              "accuracy",
+              "macro_f1"
+            ],
+            "guard_passed": true,
+            "guard_reason": null
+          },
+          "candidate_files": [
+            {
+              "path": "checkpoint.npz",
+              "size_bytes": 132184,
+              "sha256": "sha256:2f5227570c289ac40c605bdcff94a7fc38aaa9e54710cedaa91bd0ec634d9c60"
+            }
+          ],
+          "candidate_bytes": 132184,
+          "mode": {
+            "training_policy": null,
+            "strategy_thinking": null,
+            "gas_recipe": null,
+            "gas_history": null,
+            "docker_env": {}
+          },
+          "round_policy": {
+            "training_policy": "legacy",
+            "training_policy_source": "env",
+            "strategy_thinking_requested": false,
+            "strategy_thinking_env_raw": null,
+            "strategy_thinking_source": "default",
+            "gas_recipe": "legacy",
+            "gas_recipe_source": "default",
+            "gas_history": "off",
+            "gas_history_source": "default"
+          },
+          "wall_seconds": 15.232207100008964,
+          "effective_artifact_id": "local-base-A",
+          "parent_state_sha256": "",
+          "proposed_state_sha256": "sha256:55770369e65911bf7f06c84d96cb216324025942e2f03dce525efc518d8f06f0",
+          "effective_state_sha256": "sha256:55770369e65911bf7f06c84d96cb216324025942e2f03dce525efc518d8f06f0",
+          "frames": [
+            "history_request",
+            "candidate_request",
+            "model_request",
+            "state_request",
+            "round_complete"
+          ],
+          "acknowledged": true
+        }
+      ],
+      "prediction_rows": 2490,
+      "public_rows_per_artifact": 1244,
+      "predict_consistency": {
+        "passed": true,
+        "rows": 2,
+        "invocations": 2,
+        "artifact_id": "local-base-A",
+        "source": "validation.jsonl"
+      },
+      "predict_consistency_passed": true,
+      "predict_consistency_rows": 2,
+      "lineage_chain": {
+        "dataset": "A",
+        "format": "zhixun.offline-smoke.lineage-chain/1",
+        "passed": true,
+        "problems": [],
+        "rounds": [
+          {
+            "round": 1,
+            "lineage_present": true,
+            "inheritance_status": "UNVERIFIED_NO_PRIOR_RECORD",
+            "inheritance_expected_status": "UNVERIFIED_NO_PRIOR_RECORD",
+            "inheritance_optimizer_verified": false,
+            "parent_artifact_id": "local-base-A",
+            "parent_checkpoint_sha256": "fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757",
+            "parent_steps": 80,
+            "parent_optimizer_sha256": "7594698ff0fce7f35e69a2d3f7363624504c845946e07ad9b311b4709fe4bcc7",
+            "selected_artifact_id": "local-base-A",
+            "selected_checkpoint_sha256": "fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757",
+            "selected_source": "parent",
+            "expected_next_parent": {
+              "artifact_id": "local-base-A",
+              "checkpoint_sha256": "fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757",
+              "steps": 80,
+              "optimizer_sha256": "7594698ff0fce7f35e69a2d3f7363624504c845946e07ad9b311b4709fe4bcc7"
+            }
+          }
+        ],
+        "first_parent_checkpoint_sha256": "fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757"
+      },
+      "lineage_chain_passed": true,
+      "reference_metrics": {
+        "parent": {
+          "macro_f1": {
+            "reference": 0.71403,
+            "measured": 0.7140297220788709,
+            "delta": -2.7792112911040334e-07,
+            "passed": true
+          },
+          "accuracy": {
+            "reference": 0.878617,
+            "measured": 0.8786173633440515,
+            "delta": 3.633440515127262e-07,
+            "passed": true
+          }
+        },
+        "candidate": {
+          "macro_f1": {
+            "reference": 0.715074,
+            "measured": 0.7150736884591663,
+            "delta": -3.115408336862302e-07,
+            "passed": true
+          },
+          "accuracy": {
+            "reference": 0.880225,
+            "measured": 0.8802250803858521,
+            "delta": 8.038585208591797e-08,
+            "passed": true
+          }
+        }
+      },
+      "reference_passed": true
+    },
+    "B": {
+      "rounds": [
+        {
+          "dataset": "B",
+          "round": 1,
+          "primary_metric": "rmse",
+          "history_records_read": 0,
+          "recent_round_outcomes": [],
+          "local_public_parent": {
+            "rmse": 681.1598326043112,
+            "mae": 563.1058414514887
+          },
+          "local_public_candidate": {
+            "rmse": 651.6266612496216,
+            "mae": 539.8230265683485
+          },
+          "host_public_candidate": {
+            "rmse": 651.6266612496216,
+            "mae": 539.8230265683485
+          },
+          "deterministic_guard_passed": true,
+          "candidate_guard_reason": null,
+          "candidate_guard_reason_raw": null,
+          "inheritance_status": "UNVERIFIED_NO_PRIOR_RECORD",
+          "inheritance_reason": "no_prior_decision_record",
+          "inheritance_blocked": false,
+          "training_recipe": {
+            "selected": "legacy",
+            "applied": false,
+            "recipe_id": null,
+            "reason": "legacy_default"
+          },
+          "training_steps": {
+            "selected": "off",
+            "applied": false,
+            "fit": null,
+            "reason": "legacy_default"
+          },
+          "projection": {
+            "train_sha256": "sha256:71b2663fffd3d7ef6dca8a7b3feb31c3feb96c57f385335d03041a5fa431054a",
+            "validation_sha256": "sha256:23673a66bc22a166bf2f47b18f9c9d594f7e66a9aad88ddbccbcaea2310d9eb3",
+            "validation_rows": 1679,
+            "profile_sha256": "sha256:ecbee0f2dd0a6ec9b262f1fd830f8031b79b202cebfd56c12e47f10b19c87b06",
+            "stage_id": "sdk-B-r1"
+          },
+          "rollback": {
+            "eligible": false,
+            "reason": "no_verified_predecessor"
+          },
+          "history": {
+            "mode": "off",
+            "enabled": false,
+            "applied": false,
+            "reason": "history_default_off"
+          },
+          "epochs": 1,
+          "learning_rate": 0.0003,
+          "batch_size": 128,
+          "parent_checkpoint_sha256": "c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4",
+          "checkpoint_sha256": "ea4da13a8c80c8a2404ef6a5d8918368bbc49e1d6f35b49c884fb9f9c35f7e20",
+          "initial_steps": 825,
+          "final_steps": 880,
+          "b_calibration": {
+            "applied": false,
+            "reason": "disabled_by_env",
+            "source": "env:off"
+          },
+          "parent_artifact_id": "local-base-B",
+          "candidate_artifact_id": "local-B-candidate-1",
+          "thinking_requested": false,
+          "platform_output_limit": 512,
+          "token_budget": {
+            "schema": "zhixun-r17-token-budget/1.0",
+            "version": "r17-v1",
+            "kind": "decision",
+            "model_name": "offline-stub",
+            "requested": 512,
+            "authorised": 512,
+            "ceiling": 512,
+            "gateway_sampling_max_tokens": 65536,
+            "observations": 0,
+            "reason": "host_authorisation_applied",
+            "options_count": 2
+          },
+          "model_call_id": "local-B-call-1",
+          "max_output_tokens_requested": 512,
+          "output_tokens": 8,
+          "finish_reason": "stop",
+          "finish_reason_raw": "stop",
+          "output_at_limit": false,
+          "reasoning_present": false,
+          "reasoning_tokens": null,
+          "inline_think": false,
+          "visible_output_type": "str",
+          "visible_output_length": 17,
+          "visible_output_sha256": "4e28856cc57315ab8a5a8731303341a99b40af245791c7a34801b3b97e159af4",
+          "visible_output_preview": "{\"action\":\"KEEP\"}",
+          "visible_output_preview_truncated": false,
+          "receipt_status": "VALID_ACTION",
+          "parsed_action": "KEEP",
+          "parse_error": null,
+          "content_parse_error": null,
+          "structure_error": null,
+          "sdk_requested": {
+            "max_tokens": 512,
+            "temperature": 0,
+            "enable_thinking": false,
+            "response_format": null
+          },
+          "response_fields": {
+            "has_id": false,
+            "model": null,
+            "object": null,
+            "has_created": false
+          },
+          "choice_fields": [
+            "finish_reason",
+            "message"
+          ],
+          "message_fields": [
+            "content",
+            "role"
+          ],
+          "host_metrics_type": "dict",
+          "host_metric_fields": {
+            "mae": "float",
+            "rmse": "float"
+          },
+          "missing_or_invalid_host_metrics": [],
+          "official_metric_keys": [
+            "rmse",
+            "mae"
+          ],
+          "local_metric_keys_present": [
+            "rmse",
+            "mae"
+          ],
+          "metric_definitions": {
+            "primary": "rmse",
+            "auxiliary": [
+              "mae"
+            ],
+            "primary_available_in_host": true,
+            "fixed6_available_in_host": false
+          },
+          "host_projection_verifiable": false,
+          "selected_artifact_id": "local-base-B",
+          "fallback_reason": null,
+          "recommendation": "KEEP",
+          "used_history_ids": [],
+          "reason": "训练师建议保留平台父模型。",
+          "policy": {
+            "training_policy": "legacy",
+            "training_policy_source": "env",
+            "strategy_thinking_requested": false,
+            "strategy_thinking_env_raw": null,
+            "strategy_thinking_source": "default",
+            "decision_thinking_requested": false,
+            "decision_token_limit": 256,
+            "token_budget_policy": "r17-v1",
+            "gas_recipe": "legacy",
+            "gas_recipe_source": "default",
+            "gas_history": "off",
+            "gas_history_source": "default",
+            "training_steps": "off",
+            "training_steps_source": "default",
+            "decision_request": {
+              "max_tokens": 512,
+              "temperature": 0,
+              "enable_thinking": false,
+              "response_format": null
+            }
+          },
+          "lineage": {
+            "format": "zhixun.platform-sdk.lineage/1",
+            "parent": {
+              "artifact_id": "local-base-B",
+              "checkpoint_sha256": "c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4",
+              "steps": 825,
+              "optimizer_sha256": "eba5f998a555ff761143419a8f6d81db82ed5366e8741c2c8d1eeffb47473581",
+              "identity": {
+                "task": "regression",
+                "profile": "B",
+                "steps": 825,
+                "epochs": 15,
+                "hidden": 24,
+                "seed": 42,
+                "parameter_count": 865,
+                "classes": [],
+                "feature_schema_sha256": "4fee3b3fde2b882209651261e857acf4b825553bafc77dc866465a2b0432b640"
+              }
+            },
+            "candidate": {
+              "artifact_id": "local-B-candidate-1",
+              "checkpoint_sha256": "ea4da13a8c80c8a2404ef6a5d8918368bbc49e1d6f35b49c884fb9f9c35f7e20",
+              "steps": 880,
+              "optimizer_sha256": "44afe79f4023069b038c41938238bc7de9d8fc61cc9dc2de07a0a71d35085f85",
+              "identity": {
+                "task": "regression",
+                "profile": "B",
+                "steps": 880,
+                "epochs": 16,
+                "hidden": 24,
+                "seed": 42,
+                "parameter_count": 865,
+                "classes": [],
+                "feature_schema_sha256": "4fee3b3fde2b882209651261e857acf4b825553bafc77dc866465a2b0432b640"
+              }
+            },
+            "selected": {
+              "selected_artifact_id": "local-base-B",
+              "selected_checkpoint_sha256": "c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4",
+              "selected_steps": 825,
+              "selected_optimizer_sha256": "eba5f998a555ff761143419a8f6d81db82ed5366e8741c2c8d1eeffb47473581",
+              "source": "parent"
+            },
+            "expected_next_parent": {
+              "artifact_id": "local-base-B",
+              "checkpoint_sha256": "c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4",
+              "steps": 825,
+              "optimizer_sha256": "eba5f998a555ff761143419a8f6d81db82ed5366e8741c2c8d1eeffb47473581"
+            },
+            "inheritance": {
+              "format": "zhixun.platform-sdk.lineage/1",
+              "expected": {},
+              "observed": {
+                "artifact_id": "local-base-B",
+                "checkpoint_sha256": "c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4",
+                "steps": 825,
+                "optimizer_sha256": "eba5f998a555ff761143419a8f6d81db82ed5366e8741c2c8d1eeffb47473581"
+              },
+              "prior_round": null,
+              "artifact_id_matches": null,
+              "optimizer_verified": false,
+              "status": "UNVERIFIED_NO_PRIOR_RECORD",
+              "reason": "no_prior_decision_record"
+            },
+            "continuation": {
+              "passed": true,
+              "reason": null,
+              "initial_steps": 825,
+              "final_steps": 880
+            }
+          },
+          "measured_fixture_candidate": {
+            "rmse": 651.6266612496216,
+            "mae": 539.8230265683485
+          },
+          "prediction_rows": 1679,
+          "restored_artifact_ids": [],
+          "model_fixture": {
+            "thinking_requested": false,
+            "analysis_thinking_requested": null,
+            "selection_thinking_requested": false,
+            "reasoning_present": false,
+            "sent_metric_keys": [
+              "mae",
+              "rmse"
+            ]
+          },
+          "model_request_options": {
+            "analysis": null,
+            "selection": {
+              "enable_thinking": false,
+              "temperature": 0,
+              "max_tokens": 512,
+              "response_format_present": false,
+              "response_format": null
+            }
+          },
+          "a_metric_evidence": null,
+          "candidate_files": [
+            {
+              "path": "checkpoint.npz",
+              "size_bytes": 36604,
+              "sha256": "sha256:ea4da13a8c80c8a2404ef6a5d8918368bbc49e1d6f35b49c884fb9f9c35f7e20"
+            }
+          ],
+          "candidate_bytes": 36604,
+          "mode": {
+            "training_policy": null,
+            "strategy_thinking": null,
+            "gas_recipe": null,
+            "gas_history": null,
+            "docker_env": {}
+          },
+          "round_policy": {
+            "training_policy": "legacy",
+            "training_policy_source": "env",
+            "strategy_thinking_requested": false,
+            "strategy_thinking_env_raw": null,
+            "strategy_thinking_source": "default",
+            "gas_recipe": "legacy",
+            "gas_recipe_source": "default",
+            "gas_history": "off",
+            "gas_history_source": "default"
+          },
+          "wall_seconds": 12.289604099991266,
+          "effective_artifact_id": "local-base-B",
+          "parent_state_sha256": "",
+          "proposed_state_sha256": "sha256:37262a2f7d1c27a20ea38edfe03aca1227562eaab5865b9f1ed40adfd0b5008b",
+          "effective_state_sha256": "sha256:37262a2f7d1c27a20ea38edfe03aca1227562eaab5865b9f1ed40adfd0b5008b",
+          "frames": [
+            "history_request",
+            "candidate_request",
+            "model_request",
+            "state_request",
+            "round_complete"
+          ],
+          "acknowledged": true
+        }
+      ],
+      "prediction_rows": 3360,
+      "public_rows_per_artifact": 1679,
+      "predict_consistency": {
+        "passed": true,
+        "rows": 2,
+        "invocations": 2,
+        "artifact_id": "local-base-B",
+        "source": "validation.jsonl"
+      },
+      "predict_consistency_passed": true,
+      "predict_consistency_rows": 2,
+      "lineage_chain": {
+        "dataset": "B",
+        "format": "zhixun.offline-smoke.lineage-chain/1",
+        "passed": true,
+        "problems": [],
+        "rounds": [
+          {
+            "round": 1,
+            "lineage_present": true,
+            "inheritance_status": "UNVERIFIED_NO_PRIOR_RECORD",
+            "inheritance_expected_status": "UNVERIFIED_NO_PRIOR_RECORD",
+            "inheritance_optimizer_verified": false,
+            "parent_artifact_id": "local-base-B",
+            "parent_checkpoint_sha256": "c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4",
+            "parent_steps": 825,
+            "parent_optimizer_sha256": "eba5f998a555ff761143419a8f6d81db82ed5366e8741c2c8d1eeffb47473581",
+            "selected_artifact_id": "local-base-B",
+            "selected_checkpoint_sha256": "c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4",
+            "selected_source": "parent",
+            "expected_next_parent": {
+              "artifact_id": "local-base-B",
+              "checkpoint_sha256": "c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4",
+              "steps": 825,
+              "optimizer_sha256": "eba5f998a555ff761143419a8f6d81db82ed5366e8741c2c8d1eeffb47473581"
+            }
+          }
+        ],
+        "first_parent_checkpoint_sha256": "c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4"
+      },
+      "lineage_chain_passed": true,
+      "reference_metrics": {
+        "parent": {
+          "rmse": {
+            "reference": 681.159833,
+            "measured": 681.1598326043112,
+            "delta": -3.9568885767948814e-07,
+            "passed": true
+          },
+          "mae": {
+            "reference": 563.105841,
+            "measured": 563.1058414514887,
+            "delta": 4.514886313700117e-07,
+            "passed": true
+          }
+        },
+        "candidate": {
+          "rmse": {
+            "reference": 651.626661,
+            "measured": 651.6266612496216,
+            "delta": 2.496216211511637e-07,
+            "passed": true
+          },
+          "mae": {
+            "reference": 539.823027,
+            "measured": 539.8230265683485,
+            "delta": -4.3165152874280466e-07,
+            "passed": true
+          }
+        }
+      },
+      "reference_passed": true
+    },
+    "C": {
+      "rounds": [
+        {
+          "dataset": "C",
+          "round": 1,
+          "primary_metric": "rmse",
+          "history_records_read": 0,
+          "recent_round_outcomes": [],
+          "local_public_parent": {
+            "rmse": 52.86857256611151,
+            "mae": 38.899829826663556,
+            "nasa_score": 5823439325.3424635
+          },
+          "local_public_candidate": {
+            "rmse": 51.84507364127954,
+            "mae": 38.095513914023314,
+            "nasa_score": 3959941037.560584
+          },
+          "host_public_candidate": {
+            "rmse": 51.84507364127954,
+            "mae": 38.095513914023314,
+            "nasa_score": 3959941037.560584
+          },
+          "deterministic_guard_passed": true,
+          "candidate_guard_reason": null,
+          "candidate_guard_reason_raw": null,
+          "inheritance_status": "UNVERIFIED_NO_PRIOR_RECORD",
+          "inheritance_reason": "no_prior_decision_record",
+          "inheritance_blocked": false,
+          "training_recipe": {
+            "selected": "legacy",
+            "applied": false,
+            "recipe_id": null,
+            "reason": "legacy_default"
+          },
+          "training_steps": {
+            "selected": "off",
+            "applied": false,
+            "fit": null,
+            "reason": "legacy_default"
+          },
+          "projection": {
+            "train_sha256": "sha256:fcfaeaf1e50a0cc01766dfba5fd34c7369f1fe14bf583111837e847865fac281",
+            "validation_sha256": "sha256:0cc747f9998c5d7ee1e4eac6aec0db9f5ed4d2de149a1b1cbe689cce6b6aaca7",
+            "validation_rows": 23049,
+            "profile_sha256": "sha256:ae9fb2f8c5795a97cc2196ba9e69af1e7596deb5dd6674846d57da5e9be7fdd6",
+            "stage_id": "sdk-C-r1"
+          },
+          "rollback": {
+            "eligible": false,
+            "reason": "no_verified_predecessor"
+          },
+          "history": {
+            "mode": "off",
+            "enabled": false,
+            "applied": false,
+            "reason": "history_default_off"
+          },
+          "epochs": 1,
+          "learning_rate": 0.0002,
+          "batch_size": 256,
+          "parent_checkpoint_sha256": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e",
+          "checkpoint_sha256": "dc044cba459b784b89b291a040a86ea837705c69af4d15312213d4228cf81487",
+          "initial_steps": 6630,
+          "final_steps": 7072,
+          "parent_artifact_id": "local-base-C",
+          "candidate_artifact_id": "local-C-candidate-1",
+          "thinking_requested": false,
+          "platform_output_limit": 512,
+          "token_budget": {
+            "schema": "zhixun-r17-token-budget/1.0",
+            "version": "r17-v1",
+            "kind": "decision",
+            "model_name": "offline-stub",
+            "requested": 512,
+            "authorised": 512,
+            "ceiling": 512,
+            "gateway_sampling_max_tokens": 65536,
+            "observations": 0,
+            "reason": "host_authorisation_applied",
+            "options_count": 2
+          },
+          "model_call_id": "local-C-call-1",
+          "max_output_tokens_requested": 512,
+          "output_tokens": 8,
+          "finish_reason": "stop",
+          "finish_reason_raw": "stop",
+          "output_at_limit": false,
+          "reasoning_present": false,
+          "reasoning_tokens": null,
+          "inline_think": false,
+          "visible_output_type": "str",
+          "visible_output_length": 17,
+          "visible_output_sha256": "4e28856cc57315ab8a5a8731303341a99b40af245791c7a34801b3b97e159af4",
+          "visible_output_preview": "{\"action\":\"KEEP\"}",
+          "visible_output_preview_truncated": false,
+          "receipt_status": "VALID_ACTION",
+          "parsed_action": "KEEP",
+          "parse_error": null,
+          "content_parse_error": null,
+          "structure_error": null,
+          "sdk_requested": {
+            "max_tokens": 512,
+            "temperature": 0,
+            "enable_thinking": false,
+            "response_format": null
+          },
+          "response_fields": {
+            "has_id": false,
+            "model": null,
+            "object": null,
+            "has_created": false
+          },
+          "choice_fields": [
+            "finish_reason",
+            "message"
+          ],
+          "message_fields": [
+            "content",
+            "role"
+          ],
+          "host_metrics_type": "dict",
+          "host_metric_fields": {
+            "mae": "float",
+            "nasa_score": "float",
+            "rmse": "float"
+          },
+          "missing_or_invalid_host_metrics": [],
+          "official_metric_keys": [
+            "rmse",
+            "mae",
+            "nasa_score"
+          ],
+          "local_metric_keys_present": [
+            "rmse",
+            "mae",
+            "nasa_score"
+          ],
+          "metric_definitions": {
+            "primary": "rmse",
+            "auxiliary": [
+              "mae",
+              "nasa_score"
+            ],
+            "primary_available_in_host": true,
+            "fixed6_available_in_host": false
+          },
+          "host_projection_verifiable": false,
+          "selected_artifact_id": "local-base-C",
+          "fallback_reason": null,
+          "recommendation": "KEEP",
+          "used_history_ids": [],
+          "reason": "训练师建议保留平台父模型。",
+          "policy": {
+            "training_policy": "legacy",
+            "training_policy_source": "env",
+            "strategy_thinking_requested": false,
+            "strategy_thinking_env_raw": null,
+            "strategy_thinking_source": "default",
+            "decision_thinking_requested": false,
+            "decision_token_limit": 256,
+            "token_budget_policy": "r17-v1",
+            "gas_recipe": "legacy",
+            "gas_recipe_source": "default",
+            "gas_history": "off",
+            "gas_history_source": "default",
+            "training_steps": "off",
+            "training_steps_source": "default",
+            "decision_request": {
+              "max_tokens": 512,
+              "temperature": 0,
+              "enable_thinking": false,
+              "response_format": null
+            }
+          },
+          "lineage": {
+            "format": "zhixun.platform-sdk.lineage/1",
+            "parent": {
+              "artifact_id": "local-base-C",
+              "checkpoint_sha256": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e",
+              "steps": 6630,
+              "optimizer_sha256": "d4de9e60b44ed88daa4745a2d902957940240a33a342ae5e1366d8cebfad695c",
+              "identity": {
+                "task": "regression",
+                "profile": "C",
+                "steps": 6630,
+                "epochs": 15,
+                "hidden": 32,
+                "seed": 42,
+                "parameter_count": 833,
+                "classes": [],
+                "feature_schema_sha256": "c993ec4d4b8392050b70a18471eaea2ce8379e1fa5028b5fa006cd2676244207"
+              }
+            },
+            "candidate": {
+              "artifact_id": "local-C-candidate-1",
+              "checkpoint_sha256": "dc044cba459b784b89b291a040a86ea837705c69af4d15312213d4228cf81487",
+              "steps": 7072,
+              "optimizer_sha256": "f1b3683809f90e1d86ad4a49009f925c5636efd54a7ff9a479b42f337a319476",
+              "identity": {
+                "task": "regression",
+                "profile": "C",
+                "steps": 7072,
+                "epochs": 16,
+                "hidden": 32,
+                "seed": 42,
+                "parameter_count": 833,
+                "classes": [],
+                "feature_schema_sha256": "c993ec4d4b8392050b70a18471eaea2ce8379e1fa5028b5fa006cd2676244207"
+              }
+            },
+            "selected": {
+              "selected_artifact_id": "local-base-C",
+              "selected_checkpoint_sha256": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e",
+              "selected_steps": 6630,
+              "selected_optimizer_sha256": "d4de9e60b44ed88daa4745a2d902957940240a33a342ae5e1366d8cebfad695c",
+              "source": "parent"
+            },
+            "expected_next_parent": {
+              "artifact_id": "local-base-C",
+              "checkpoint_sha256": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e",
+              "steps": 6630,
+              "optimizer_sha256": "d4de9e60b44ed88daa4745a2d902957940240a33a342ae5e1366d8cebfad695c"
+            },
+            "inheritance": {
+              "format": "zhixun.platform-sdk.lineage/1",
+              "expected": {},
+              "observed": {
+                "artifact_id": "local-base-C",
+                "checkpoint_sha256": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e",
+                "steps": 6630,
+                "optimizer_sha256": "d4de9e60b44ed88daa4745a2d902957940240a33a342ae5e1366d8cebfad695c"
+              },
+              "prior_round": null,
+              "artifact_id_matches": null,
+              "optimizer_verified": false,
+              "status": "UNVERIFIED_NO_PRIOR_RECORD",
+              "reason": "no_prior_decision_record"
+            },
+            "continuation": {
+              "passed": true,
+              "reason": null,
+              "initial_steps": 6630,
+              "final_steps": 7072
+            }
+          },
+          "measured_fixture_candidate": {
+            "rmse": 51.84507364127954,
+            "mae": 38.095513914023314,
+            "nasa_score": 3959941037.560584
+          },
+          "prediction_rows": 23049,
+          "restored_artifact_ids": [],
+          "model_fixture": {
+            "thinking_requested": false,
+            "analysis_thinking_requested": null,
+            "selection_thinking_requested": false,
+            "reasoning_present": false,
+            "sent_metric_keys": [
+              "mae",
+              "nasa_score",
+              "rmse"
+            ]
+          },
+          "model_request_options": {
+            "analysis": null,
+            "selection": {
+              "enable_thinking": false,
+              "temperature": 0,
+              "max_tokens": 512,
+              "response_format_present": false,
+              "response_format": null
+            }
+          },
+          "a_metric_evidence": null,
+          "candidate_files": [
+            {
+              "path": "checkpoint.npz",
+              "size_bytes": 28852,
+              "sha256": "sha256:dc044cba459b784b89b291a040a86ea837705c69af4d15312213d4228cf81487"
+            }
+          ],
+          "candidate_bytes": 28852,
+          "mode": {
+            "training_policy": null,
+            "strategy_thinking": null,
+            "gas_recipe": null,
+            "gas_history": null,
+            "docker_env": {}
+          },
+          "round_policy": {
+            "training_policy": "legacy",
+            "training_policy_source": "env",
+            "strategy_thinking_requested": false,
+            "strategy_thinking_env_raw": null,
+            "strategy_thinking_source": "default",
+            "gas_recipe": "legacy",
+            "gas_recipe_source": "default",
+            "gas_history": "off",
+            "gas_history_source": "default"
+          },
+          "wall_seconds": 163.71635659999447,
+          "effective_artifact_id": "local-base-C",
+          "parent_state_sha256": "",
+          "proposed_state_sha256": "sha256:c01f1e039467ab4d0258d28cc98b8c5b5bcbaaaf2292aeae971a26bbbe5d7aab",
+          "effective_state_sha256": "sha256:c01f1e039467ab4d0258d28cc98b8c5b5bcbaaaf2292aeae971a26bbbe5d7aab",
+          "frames": [
+            "history_request",
+            "candidate_request",
+            "model_request",
+            "state_request",
+            "round_complete"
+          ],
+          "acknowledged": true
+        }
+      ],
+      "prediction_rows": 46100,
+      "public_rows_per_artifact": 23049,
+      "predict_consistency": {
+        "passed": true,
+        "rows": 2,
+        "invocations": 2,
+        "artifact_id": "local-base-C",
+        "source": "validation.jsonl"
+      },
+      "predict_consistency_passed": true,
+      "predict_consistency_rows": 2,
+      "lineage_chain": {
+        "dataset": "C",
+        "format": "zhixun.offline-smoke.lineage-chain/1",
+        "passed": true,
+        "problems": [],
+        "rounds": [
+          {
+            "round": 1,
+            "lineage_present": true,
+            "inheritance_status": "UNVERIFIED_NO_PRIOR_RECORD",
+            "inheritance_expected_status": "UNVERIFIED_NO_PRIOR_RECORD",
+            "inheritance_optimizer_verified": false,
+            "parent_artifact_id": "local-base-C",
+            "parent_checkpoint_sha256": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e",
+            "parent_steps": 6630,
+            "parent_optimizer_sha256": "d4de9e60b44ed88daa4745a2d902957940240a33a342ae5e1366d8cebfad695c",
+            "selected_artifact_id": "local-base-C",
+            "selected_checkpoint_sha256": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e",
+            "selected_source": "parent",
+            "expected_next_parent": {
+              "artifact_id": "local-base-C",
+              "checkpoint_sha256": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e",
+              "steps": 6630,
+              "optimizer_sha256": "d4de9e60b44ed88daa4745a2d902957940240a33a342ae5e1366d8cebfad695c"
+            }
+          }
+        ],
+        "first_parent_checkpoint_sha256": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e"
+      },
+      "lineage_chain_passed": true,
+      "reference_metrics": {
+        "parent": {
+          "rmse": {
+            "reference": 52.868573,
+            "measured": 52.86857256611151,
+            "delta": -4.3388848780523404e-07,
+            "passed": true
+          },
+          "mae": {
+            "reference": 38.89983,
+            "measured": 38.89982982666355,
+            "delta": -1.733364527467529e-07,
+            "passed": true
+          },
+          "nasa_score": {
+            "reference": 5823439325.342459,
+            "measured": 5823439325.342465,
+            "delta": 6.67572021484375e-06,
+            "passed": true
+          }
+        },
+        "candidate": {
+          "rmse": {
+            "reference": 51.845074,
+            "measured": 51.84507364127954,
+            "delta": -3.5872045600626734e-07,
+            "passed": true
+          },
+          "mae": {
+            "reference": 38.095514,
+            "measured": 38.095513914023314,
+            "delta": -8.597668710308426e-08,
+            "passed": true
+          },
+          "nasa_score": {
+            "reference": 3959941037.560586,
+            "measured": 3959941037.560584,
+            "delta": -1.9073486328125e-06,
+            "passed": true
+          }
+        }
+      },
+      "reference_passed": true
+    }
+  },
+  "scorer": "image_predict_jsonl",
+  "reference_sha256": "sha256:e119ee80a3329ead2a3e91c8ac68eea95bbd0fcc35d9e96f43d9a08eb4f4efde",
+  "source_report_sha256": "52ffc4b9fb70ca2ddad123d10657fe4d7d5451c8a6b6a3e388344d6689e7390b",
+  "reference_passed": true,
+  "acceptance": {
+    "passed": true,
+    "failures": []
+  }
+}

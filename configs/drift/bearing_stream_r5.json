@@ -1,0 +1,244 @@
+{
+  "schema": "zxe-drift-stream-config/1.0",
+  "config_id": "bearing-stream-r5",
+  "task_key": "B",
+  "evidence_class": "A_SIMULATED",
+  "evidence_scope": "DEVICE_ARRIVAL_STREAM",
+  "description": "轴承 B-RUL 第五轮真实漂移数据流：数据角色、dev/gate/audit/locked 事件、budget、trigger、monitoring、rollback、gate 默认阈值与 r4 逐字相同（dev=2_1/2_2/2_3；gate=2_4 官方 validation 公开行 +2_5 原始重建；init_fit=1_1/1_2；init_valid=1_3；audit=1_5；locked=3_5）。本轮唯一改动 = 预注册替代证据的设计：gate_rule.substitute_evidence 指向 r5 运行前预注册的『stream-同构整根留出』报告（configs/experiments/bearing_loo_r5.json；拟合构成 S1=init_fit+已评分 dev-01=775 行，a=0.8182，与 stream 候选真实拟合集完全同构；r4 报告是 8 根拟合 a≈1.01 的异构成分，见 docs/bearing-round4.md §7.3/§13.3）。候选 preset affine-scale-calib-v1 算法零改动。适用域：该 preset 只声明在拟合池已覆盖工况（35Hz12kN/37.5Hz11kN）上不退化；40Hz10kN 为适用域外，其留出整根（3_1 +61.3%/3_2 +50.7%/3_3 −15.5%）在 r5 LOO 报告中全量落盘但不参与门槛，本配置与文档均不宣称跨工况泛化。",
+  "preregistered": true,
+  "round": "round5",
+  "created_at": "2026-11-13",
+  "author": "bearing-opt (task-2)",
+  "source": {
+    "kind": "bearing_two_phase",
+    "package_id": "cpu-b-rul-20261110-v1",
+    "data_subdir": "XJTU-SY_Bearing_Datasets",
+    "roles": {
+      "init_fit_units": [
+        "bearing.35Hz12kN.Bearing1_1",
+        "bearing.35Hz12kN.Bearing1_2"
+      ],
+      "init_valid_units": [
+        "bearing.35Hz12kN.Bearing1_3"
+      ],
+      "dev_units": [
+        {
+          "event_id": "bearing-dev-01",
+          "unit_id": "bearing.37.5Hz11kN.Bearing2_1",
+          "arrival_order": 1
+        },
+        {
+          "event_id": "bearing-dev-02",
+          "unit_id": "bearing.37.5Hz11kN.Bearing2_2",
+          "arrival_order": 2
+        },
+        {
+          "event_id": "bearing-dev-03",
+          "unit_id": "bearing.37.5Hz11kN.Bearing2_3",
+          "arrival_order": 3
+        }
+      ],
+      "gate_units": [
+        {
+          "event_id": "bearing-gate-01",
+          "unit_id": "bearing.37.5Hz11kN.Bearing2_4",
+          "arrival_order": 4
+        },
+        {
+          "event_id": "bearing-gate-02",
+          "unit_id": "bearing.37.5Hz11kN.Bearing2_5",
+          "arrival_order": 5
+        }
+      ],
+      "audit_units": [
+        "bearing.35Hz12kN.Bearing1_5"
+      ],
+      "locked_units": [
+        "bearing.40Hz10kN.Bearing3_5"
+      ]
+    },
+    "features": "官方 34 维（双通道各 17 维）；官方包 public 行直接使用，原始 CSV 用 training.extract_channel_features 重建并做等价核验",
+    "labels": "RUL_minutes = (last_snapshot_index - current_snapshot_index) * 1；label_provenance=draft（包声明 approved，平台正式准入待复验）"
+  },
+  "baseline_claim": {
+    "maintain": {
+      "rule": "E2 聚合 RMSE <= E0 聚合 RMSE * 1.01；任一设备 RMSE 恶化 <= 2%；高估率恶化 <= 2pp",
+      "worst_device_guard": "最差设备 RMSE 恶化 <= 2%",
+      "max_mean_relative_regression": 0.01
+    },
+    "improve": {
+      "rule": "E2 聚合 RMSE 相对 E0 <= -1%；关键设备（支持数>=200）RMSE 未恶化 >= +2%；高估率恶化 <= 2pp；P95 高估未恶化 >= 5%",
+      "min_mean_relative_improvement": -0.01
+    },
+    "insufficient_support_rule": "门控事件独立设备数 < 2 或快照支持 < 200 时记证据不足（DEFER），不晋升、不宣称收益；唯一例外是 gate_rule.substitute_evidence 预注册的整根 LOO 替代证据（本配置只在本事件支持数>=200 且替代证据校验通过时生效，见 gate_rule.substitute_evidence）"
+  },
+  "budget": {
+    "max_total_candidates": 2,
+    "max_promotions": 1,
+    "max_rollbacks": 1,
+    "max_qwen_calls": 0,
+    "max_qwen_tokens": 0
+  },
+  "trigger_rule": {
+    "rule_id": "bearing-trigger-r4",
+    "min_scored_events_before_train": 1,
+    "train_when_any": [
+      "rmse_vs_static >= +1%",
+      "overestimate_rate_delta >= +2pp"
+    ],
+    "dev_note": "三个 dev 事件均为到达即漂移监测；触发不依赖门控数据",
+    "explore_first_event": true,
+    "explore_note": "预注册探索预算：首个已评分事件后训练 1 个候选做前向门控；后续事件仅静态漂移触发。"
+  },
+  "gate_rule": {
+    "rule_id": "bearing-gate-r5-substitute-loo",
+    "min_support_samples": 200,
+    "min_independent_units": 2,
+    "improve_rmse_relative": -0.01,
+    "reject_rmse_relative": 0.01,
+    "reject_overestimate_rate_delta": 0.02,
+    "detail": "保留 D0-3 已登记阈值（相对改善 >=1% 记 IMPROVED；>=1% 恶化 / 关键组+2% / 高估风险+2pp / P95+5% 记 REGRESSED）与 min_support_samples=200；min_independent_units=2 保持默认（流内结构性不可达），由 substitute_evidence 在本事件可判且预注册替代证据通过时给出 PASS_SUBSTITUTE_LOO，其余情况仍按默认逻辑 DEFER/REJECT。",
+    "custom_gate_module": "zhixun_engine.tasks.bearing.round4",
+    "substitute_evidence": {
+      "enabled": true,
+      "rationale": "真实漂移流每次到达=一根整轴承，前向门控天然只有 1 个独立设备；原 min_independent_units=2 在流内结构性不可达。Lead 2026-11-12 批准：以运行前预注册的整根留一（LOO）交叉筛选为替代证据，要求候选在多个独立整轴承/工况上方向一致且最差留出设备不超退化阈值；这不是放宽证据完整性——门控事件仍需支持数>=200、封存-评分顺序、门控/审计数据永不拟合、锁定轴承不读。",
+      "loo_report_path": "outputs/experiments/d5r5-bearing/loo-r5-20261112T181809Z-9ea80c/result.json",
+      "loo_report_sha256": "e67d4427d212236f61d42d9bdeb255e5bce824fc0fa508268cd78660d67d5465",
+      "loo_report_run_id": "loo-r5-20261112T181809Z-9ea80c",
+      "loo_preregistration_config": "configs/experiments/bearing_loo_r5.json",
+      "loo_preregistration_sha256": "f58bc19f47757309b858e0725bb2ad3ad5bc0ab69919d31f2a2e155621109972",
+      "loo_candidate_id": "affine-scale-calib-v1",
+      "required_held_out_units": 2,
+      "min_conditions": 2,
+      "worst_device_rmse_worsen_limit_relative": 0.02,
+      "overestimate_rate_increase_limit_pp": 2.0,
+      "positive_error_p95_relative_increase_limit": 0.05,
+      "require_loo_eligible": false,
+      "forward_guard": {
+        "rmse_relative_max": 0.01,
+        "overestimate_rate_delta_max": 0.02
+      },
+      "known_evidence_status": "r5 报告 in-domain 折（35Hz12kN:1_3；37.5Hz11kN:2_2/2_3）mean ΔRMSE −14.17%、最差折 −0.31%、折均 Δ高估 −5.86pp、最大 ΔP95 −21.00%、3/3 方向一致、condition_consistent_all=true；适用域外 40Hz10kN（3_1 +61.3%/3_2 +50.7%/3_3 −15.5%）不计入门槛、不宣称。",
+      "applicability_scope": {
+        "covered_conditions": [
+          "35Hz12kN",
+          "37.5Hz11kN"
+        ],
+        "out_of_domain_conditions": [
+          "40Hz10kN"
+        ],
+        "rule": "折集 = 拟合池未包含、且工况 ∈ 拟合池工况集的整根轴承；域外整根只作为诊断落盘，不进折集、不参与任何晋升判定。",
+        "claim": "只声明适用域内不退化；40Hz10kN 越域退化已在 r4b/r5 证伪，本配置不构成跨工况泛化结论。"
+      }
+    }
+  },
+  "monitoring": {
+    "rule_id": "bearing-monitor-r4",
+    "metrics": [
+      "rmse",
+      "mae",
+      "overestimate_rate",
+      "overestimate_p95"
+    ],
+    "min_support_units": 1,
+    "min_support_samples": 200,
+    "alert_when_any": {
+      "rmse_vs_static_relative": {
+        "op": ">",
+        "value": 0.02
+      },
+      "overestimate_rate_delta": {
+        "op": ">",
+        "value": 0.02
+      }
+    },
+    "rollback_when_alert_and": [
+      "rmse > static_same_batch * 1.02",
+      "or 2 consecutive ALERT events"
+    ],
+    "missing_label_policy": "UNJUDGEABLE",
+    "gate_decision_untouched": true
+  },
+  "rollback_rule": {
+    "rule_id": "bearing-rollback-r4",
+    "max_rollbacks": 1,
+    "restore": [
+      "weights",
+      "preprocessing",
+      "optimizer"
+    ],
+    "effective_from": "next_event"
+  },
+  "fit_rule": {
+    "init_fit_allowed": true,
+    "released_events_allowed": true,
+    "fit_eligible_from_round": 1,
+    "max_samples": 8000,
+    "sample_policy": "整根设备；init_fit 设备 + 已评分 dev 事件设备；门控/审计/锁定设备永不进入拟合",
+    "presets": [
+      {
+        "preset_id": "affine-scale-calib-v1",
+        "description": "官方 checkpoint 输出尺度保守校正：在获准拟合样本上取官方 MLP 输出并过原点最小二乘拟合标量 a，把 a 吸收进 target_scale/target_mean 得到官方格式 checkpoint（pred'=a*pred，网络权重不变；制品可由官方 worker 直接加载）",
+        "custom_trainer_module": "zhixun_engine.tasks.bearing.round4",
+        "custom_family": "affine_scale",
+        "epochs": 0,
+        "learning_rate": 0.0,
+        "seed": 42,
+        "evidence_note": "LOO 报告中 residual-affine-scale：逐根均差 +2.36%、最差留出设备 +7.82%、1/9 折改善 → 未达替代证据；本 preset 在 r4 跑通 custom hook 与门控证据链，不宣称收益。"
+      },
+      {
+        "preset_id": "continuation-lr0.0003",
+        "description": "官方 checkpoint 全层续训 1 epoch，lr=3e-4，batch=128（D0-3 已登记；T3 validation −4.34% 但高估 +2.20pp/P95 +6.11%、旧域与整根 LOO 退化）",
+        "epochs": 1,
+        "learning_rate": 0.0003,
+        "batch_size": 128,
+        "seed": 42
+      }
+    ]
+  },
+  "decision": {
+    "policy": "rule",
+    "menu_actions": [
+      "KEEP",
+      "TRAIN"
+    ],
+    "menu_presets": [
+      "affine-scale-calib-v1",
+      "continuation-lr0.0003"
+    ],
+    "qwen_default": false,
+    "menu_notes": {
+      "affine-scale-calib-v1": "官方 checkpoint 输出尺度保守校正（不改网络权重，官方格式制品；整根 LOO 未达替代证据门槛）",
+      "continuation-lr0.0003": "官方 checkpoint 全层续训 1 epoch lr=3e-4（D0-3 已登记；包内 validation −4.34%，旧域与整根 LOO 退化）"
+    }
+  },
+  "qwen": {
+    "enabled": false,
+    "note": "Qwen 决策路径由单独联调证据验证；本轮规则路径预注册"
+  },
+  "evidence_files": {
+    "loo_preregistration_r5": "configs/experiments/bearing_loo_r5.json",
+    "loo_run_r5": "outputs/experiments/d5r5-bearing/loo-r5-20261112T181809Z-9ea80c/",
+    "round4_module": "src/zhixun_engine/tasks/bearing/round4.py",
+    "round5_doc": "docs/bearing-round5.md",
+    "round5_tests": "tests/unit/test_bearing_round5.py",
+    "r4_loo_reference": "outputs/experiments/d5-bearing/loo-r4-20261112T2215Z/"
+  },
+  "round5_changes": {
+    "custom_trainer_module": "zhixun_engine.tasks.bearing.round4",
+    "custom_hooks": [
+      "train_candidate",
+      "predict",
+      "gate"
+    ],
+    "confirmed_by": "lead",
+    "shared_driver_owner": "lead",
+    "new_in_round5": [
+      "gate_rule.substitute_evidence.loo_report_path/sha256 指向 r5 预注册报告（stream-同构 S1 拟合构成）",
+      "新增 applicability_scope 字段（证据适用域声明，仅文档性，不改变任何阈值语义）"
+    ],
+    "algorithm_change": "none (preset 与 r4 相同 affine_scale；round4.py 未修改)",
+    "thresholds_unchanged_from_r4": true,
+    "note": "共享 driver/harness/live_stages 由 Lead 所有；本配置只引用其通用 hooks，未修改共享文件。"
+  }
+}

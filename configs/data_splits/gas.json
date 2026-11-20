@@ -1,0 +1,586 @@
+{
+  "schema_version": "1.0",
+  "protocol_version": "zxe-data-split/2026-11-11-r3",
+  "task": "gas",
+  "title": "气体传感器漂移分类——数据使用与切分（推荐方案 P1，active）",
+  "status": "frozen_for_development",
+  "data_source": {
+    "dataset_key": "uci_gas_sensor_array_drift",
+    "display_name": "UCI Gas sensor array drift dataset（10个测量批次，约36个月）",
+    "provenance_class": "official_A_package_local_copy",
+    "official_package_identity": "confirmed_official_A_package",
+    "official_package_note": "A包身份已确认（队长2026-11-11，来源r3）：本地文件是组委会发放A包的本地副本；本地模拟实验标A_SIMULATED。SDK字段/预处理/批次下发/标签解释仍待核实，不把本地格式直接当官方契约。",
+    "source_subdir": "gas+sensor+array+drift+dataset/Dataset",
+    "file_format": "libsvm-like text: 每行129个token，token[0]=类别标签(1-6)，token[1..128]=`i:value`（128维传感器特征）",
+    "file_pattern": "batch{n}.dat",
+    "path_policy": "所有路径相对 ZHIXUN_DATA_ROOT；禁止写死本机绝对路径",
+    "license_note": "UCI数据集页面存在许可字面冲突：§License标注CC BY 4.0，而§Dataset Information写“仅供研究、排除商业用途”。本项目按更严格者执行：仅用于本赛事研发与评估，不再分发，并按要求引用原作者文献。正式交付前由赛题组/学校确认许可适用。",
+    "citation": "A. Vergara et al., Chemical gas sensor drift compensation using classifier ensembles, Sensors and Actuators B, 2012（UCI dataset 224）",
+    "source_kind": "A_SIMULATED",
+    "identity_confirmation": {
+      "status": "confirmed",
+      "confirmed_by": "team_lead_user",
+      "date": "2026-11-11",
+      "evidence_type": "direct_user_statement",
+      "statement": "现在的数据集就是组委会发的A包",
+      "scope": "当前本地三套数据包的比赛来源身份；不自动确认其他SDK和提交权限"
+    },
+    "source_registration": "r3",
+    "local_experiment_label": "A_SIMULATED"
+  },
+  "unit_model": {
+    "unit_kind": "batch",
+    "unit_id_format": "gas.batch{n}",
+    "order_basis": "batch_number_time_forward",
+    "natural_time_available": true,
+    "time_note": "batch1→batch10按UCI官方页面“批次-月份”表总体对应采集月份递增（各批覆盖月份有交叠、非连续均匀，如batch2含月3/4/8/9/10、batch9含月24/30），可作批级时间前向依据；批内无显式时间戳，且batch1–6行序基本按类别成块、batch7–10逐行频繁换类，行序不能验证为采集时间顺序，故批内不做时间切分。",
+    "row_is_sample": true,
+    "natural_time_evidence": "documented_convention_only",
+    "natural_time_note": "批级时间前向依据为UCI官方页面批次-月份表（本机数据包内无该表、文件无时间戳，静态审计只能按文档约定登记，不能从文件证实）；批内行序不是时间顺序。"
+  },
+  "label_model": {
+    "label_status": "available",
+    "target": "gas_class",
+    "class_values": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "class_set_policy": "fixed_six_class_primary_with_separately_registered_auxiliary",
+    "missing_class_metric_policy": "fixed6_primary_with_incomplete_flag_and_unjudgeable_recall",
+    "missing_class_note": "batch3/4/5无类别6，batch2类别6仅5条；缺类批的该类Recall记不可判，不得按0或1补齐，门控不得据不可判类别宣称过门。",
+    "label_release_default": "after_seal_ack",
+    "label_use_note": "本批标签只用于本批封存预测的评分与诊断；用于拟合候选时，该批样本最早在第 fit_eligible_from_round 轮进入FIT/REPLAY。",
+    "class_names": {
+      "1": "Ethanol",
+      "2": "Ethylene",
+      "3": "Ammonia",
+      "4": "Acetaldehyde",
+      "5": "Acetone",
+      "6": "Toluene"
+    },
+    "class_names_source": "UCI官方页面§Additional Variable Information；本地.dat文件仅含数字标签1-6，无类别名，不凭文件内容推断",
+    "batch_month_map": {
+      "gas.batch1": [
+        1,
+        2
+      ],
+      "gas.batch2": [
+        3,
+        4,
+        8,
+        9,
+        10
+      ],
+      "gas.batch3": [
+        11,
+        12,
+        13
+      ],
+      "gas.batch4": [
+        14,
+        15
+      ],
+      "gas.batch5": [
+        16
+      ],
+      "gas.batch6": [
+        17,
+        18,
+        19,
+        20
+      ],
+      "gas.batch7": [
+        21
+      ],
+      "gas.batch8": [
+        22,
+        23
+      ],
+      "gas.batch9": [
+        24,
+        30
+      ],
+      "gas.batch10": [
+        36
+      ],
+      "source": "UCI官方页面§Additional Variable Information批次-月份表；共36个月，批次是月份重组，非连续均匀时间块"
+    },
+    "metric_policy": {
+      "metric_policy_id": "gas-fixed6-r2",
+      "labels": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "average": "macro",
+      "zero_division": 0,
+      "class_mapping_fixed": true,
+      "frozen_before_runs": true,
+      "primary_key": "eval/current/macro_f1",
+      "auxiliary_key": "eval/auxiliary/macro_f1_present_classes",
+      "missing_class_rule": "support=0的类：逐类Recall记不可判（null+reason）；主指标仍按固定6类与zero_division=0计算并附 incomplete_classes；辅助指标只用出现类别且独立命名；两者不得同名或混用分母。",
+      "not_official_rule": true
+    },
+    "class_set_policy_note": "主指标 eval/current/macro_f1 固定六类 labels=1..6、average=macro、zero_division=0，不随每批观测类别改变；辅助指标用独立键 eval/auxiliary/macro_f1_present_classes 单独登记，不与主指标混用分母；缺类逐类Recall记不可判。"
+  },
+  "roles": {
+    "init_fit": {
+      "purpose": "初始化拟合（首批前，获准公开数据）",
+      "row_selection": {
+        "mode": "all_except_holdouts",
+        "holdout_ids": [
+          "old_domain_b12"
+        ]
+      },
+      "expected_rows": 1349,
+      "label_access": "available_before_deploy",
+      "fit_eligible": true,
+      "replay_eligible": true,
+      "tunable_for_strategy": true,
+      "notes": "覆盖全部6类（类别6约63条）。初始化模型要求：正常收敛、可保存加载、并通过init_valid独立验证。",
+      "unit_ids": [
+        "gas.batch1",
+        "gas.batch2"
+      ]
+    },
+    "init_valid": {
+      "purpose": "初始化拟合的独立验证（首批前）",
+      "row_selection": {
+        "mode": "all_rows"
+      },
+      "expected_rows": 1586,
+      "label_access": "available_before_deploy",
+      "fit_eligible": false,
+      "replay_eligible": false,
+      "tunable_for_strategy": true,
+      "notes": "同域、时间后于init_fit的独立批；类别6缺席，其Recall记不可判。仅用于初始模型验证与必要的模型选择，不得进入任何后续FIT/REPLAY。",
+      "unit_ids": [
+        "gas.batch3"
+      ]
+    },
+    "dev_stream": {
+      "purpose": "开发模拟流（E0–E3对照与开发期策略标定）",
+      "row_selection": {
+        "mode": "all_rows"
+      },
+      "expected_rows": 2658,
+      "label_access": "after_seal_ack",
+      "fit_eligible": true,
+      "fit_eligibility_note": "仅当该事件已评分且轮次≥fit_eligible_from_round时，样本才可进入后续候选FIT/REPLAY；不得用于同批预测或同批诊断之前的任何拟合。",
+      "replay_eligible": true,
+      "tunable_for_strategy": true,
+      "notes": "批次4/5/6缺失类别6；batch4/5样本较少（161/197），其单批指标方差大，开发期不得据此单独调整切分。",
+      "unit_ids": [
+        "gas.batch4",
+        "gas.batch5",
+        "gas.batch6"
+      ],
+      "fit_eligible_condition": "该事件已评分 AND round >= event.fit_eligible_from_round"
+    },
+    "candidate_gate": {
+      "purpose": "候选独立门控（固定保留，不与FIT/开发流重叠）",
+      "row_selection": {
+        "mode": "all_rows"
+      },
+      "expected_rows": 3907,
+      "label_access": "after_candidate_freeze",
+      "fit_eligible": false,
+      "replay_eligible": false,
+      "tunable_for_strategy": false,
+      "notes": "batch7六类齐全、batch8含稀有类别；门控按轮次交替使用两个门控块并记录使用次数，限制候选评估次数以控制反复使用门控数据的过拟合风险。本批标签不得进入Qwen摘要以外的自由使用、不得用于触发阈值标定。 门控块已到达时序绑定（batch7在gas-gate-01后、batch8在gas-gate-02后可用）；到达前不得读取或用于晋升。",
+      "unit_ids": [
+        "gas.batch7",
+        "gas.batch8"
+      ],
+      "gate_availability": {
+        "rule": "门控块只能在其 arrival_order 之前提事件完成后用于门控评估/晋升；到达前请求必须拒绝",
+        "blocks": [
+          {
+            "block_id": "gas-gate-block-01",
+            "unit_ids": [
+              "gas.batch7"
+            ],
+            "arrival_order": 4
+          },
+          {
+            "block_id": "gas-gate-block-02",
+            "unit_ids": [
+              "gas.batch8"
+            ],
+            "arrival_order": 5
+          }
+        ],
+        "pending_policy": "候选可先STAGED，门控块到达前不得晋升；门控结论不得跨臂共享"
+      }
+    },
+    "locked_final": {
+      "purpose": "锁定终测流（只做最终评价，不供开发反复迭代）",
+      "row_selection": {
+        "mode": "all_rows"
+      },
+      "expected_rows": 4070,
+      "label_access": "after_final_scoring_only",
+      "fit_eligible": false,
+      "replay_eligible": false,
+      "tunable_for_strategy": false,
+      "notes": "batch9六类齐全(470)，batch10为均衡批次(每类600)；终测成绩出来后不得回头调整切分、特征或阈值。 本角色只回答静态泛化成绩；在线系统终测另见data_protocol.final_evaluation.SYSTEM_ONLINE_FINAL，不得用本角色冒充。",
+      "unit_ids": [
+        "gas.batch9",
+        "gas.batch10"
+      ],
+      "evaluation_mode": "PERMANENT_HOLDOUT_STATIC"
+    },
+    "old_domain_audit": {
+      "purpose": "旧域审计（遗忘度量，永不训练）",
+      "row_selection": {
+        "mode": "holdout",
+        "holdout_ids": [
+          "old_domain_b12"
+        ]
+      },
+      "expected_rows": 340,
+      "label_access": "audit_only",
+      "fit_eligible": false,
+      "replay_eligible": false,
+      "tunable_for_strategy": false,
+      "notes": "来自初始域的分层留出样本，只用于报告旧域保持率/遗忘幅度；不进入训练、回放、诊断建议或策略选择，也不进入Qwen决策检索。",
+      "unit_ids": [
+        "gas.batch1",
+        "gas.batch2"
+      ]
+    }
+  },
+  "holdout_rules": [
+    {
+      "id": "old_domain_b12",
+      "source_units": [
+        "gas.batch1",
+        "gas.batch2"
+      ],
+      "target_role": "old_domain_audit",
+      "fraction": 0.2,
+      "seed": 20261111,
+      "stratify_by": "label",
+      "salt": "zxe-old-domain-2026-11-11",
+      "ranking": "sha256(str(salt)+'|'+unit_id+'|'+str(row_index))",
+      "recompute": "逐源单位×逐类别：对源单位 u∈{gas.batch1,gas.batch2} 的每个类别 c，收集该类行索引；按 sha256(salt|u|row_index) 十六进制升序排序；取前 ceil(0.20*n_{u,c}) 行。留出量：batch1 每类 18/20/17/6/14/15 共90行；batch2 每类 33/67/20/22/107/1 共250行；合计340行，按单位与类别分层。",
+      "fraction_note": "20%留出后：old_domain_audit 340行（batch1 90 + batch2 250）、init_fit 1349行；每类旧域审计支持最少6条（batch1类别4）。脚本必须按上述逐单位×逐类别规则从真实数据重算并核对；若实现为“两批同类合并后取ceil(20%)”会得到相同总数但不同行集合，属错误实现。"
+    }
+  ],
+  "streams": {
+    "dev": {
+      "purpose": "开发模拟流（E0–E3对照）",
+      "simulated": true,
+      "simulated_note": "气体批次有自然时间顺序，但当批次按官方SDK规则重新下发时，本流仅作为开发期人工模拟流；不得宣称等同于B包真实下发。",
+      "events": [
+        {
+          "event_id": "gas-dev-01",
+          "unit_id": "gas.batch4",
+          "order": 1,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_seal_ack",
+          "fit_eligible_from_round": 1,
+          "gate_eligible_from_round": null
+        },
+        {
+          "event_id": "gas-dev-02",
+          "unit_id": "gas.batch5",
+          "order": 2,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_seal_ack",
+          "fit_eligible_from_round": 2,
+          "gate_eligible_from_round": null
+        },
+        {
+          "event_id": "gas-dev-03",
+          "unit_id": "gas.batch6",
+          "order": 3,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_seal_ack",
+          "fit_eligible_from_round": 3,
+          "gate_eligible_from_round": null
+        }
+      ],
+      "order_scope": "arrival_sequence_global"
+    },
+    "final": {
+      "purpose": "锁定终测流",
+      "simulated": false,
+      "events": [
+        {
+          "event_id": "gas-final-01",
+          "unit_id": "gas.batch9",
+          "order": 6,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_final_scoring_only",
+          "fit_eligible_from_round": null,
+          "gate_eligible_from_round": null
+        },
+        {
+          "event_id": "gas-final-02",
+          "unit_id": "gas.batch10",
+          "order": 7,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_final_scoring_only",
+          "fit_eligible_from_round": null,
+          "gate_eligible_from_round": null
+        }
+      ],
+      "order_scope": "arrival_sequence_global"
+    },
+    "gate": {
+      "purpose": "门控块到达事件（到达后预测封存、标签开放、再用于门控判定）",
+      "simulated": true,
+      "events": [
+        {
+          "event_id": "gas-gate-01",
+          "unit_id": "gas.batch7",
+          "order": 4,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_seal_ack"
+        },
+        {
+          "event_id": "gas-gate-02",
+          "unit_id": "gas.batch8",
+          "order": 5,
+          "prediction_seal": "before_label_release",
+          "label_release": "after_seal_ack"
+        }
+      ],
+      "order_scope": "arrival_sequence_global"
+    }
+  },
+  "role_transitions": [
+    {
+      "id": "gas-tr-1",
+      "from": "dev_stream.unseen",
+      "to": "dev_stream.scored",
+      "condition": "预测封存已落盘 AND 本批标签按授权开放",
+      "effects": [
+        "score_recorded",
+        "diagnosis_allowed"
+      ]
+    },
+    {
+      "id": "gas-tr-2",
+      "from": "dev_stream.scored",
+      "to": "fit_eligible",
+      "condition": "round >= fit_eligible_from_round AND 该事件已评分",
+      "effects": [
+        "may_join_candidate_fit_and_replay"
+      ]
+    },
+    {
+      "id": "gas-tr-3",
+      "from": "locked_final.unseen",
+      "to": "locked_final.scored",
+      "condition": "终测评分阶段",
+      "effects": [
+        "report_only"
+      ]
+    },
+    {
+      "id": "gas-tr-4",
+      "from": "candidate_gate.frozen",
+      "to": "candidate_gate.used",
+      "condition": "候选已冻结 AND 门控块到达（order>=block.arrival_order）AND 本轮门控块未超使用上限",
+      "effects": [
+        "gate_evidence_recorded",
+        "gate_never_fit"
+      ]
+    }
+  ],
+  "windowing": null,
+  "checks": {
+    "expected_units": 10,
+    "expected_files": 10,
+    "expected_rows": 13910,
+    "class_support_min": {
+      "init_fit": 30,
+      "init_valid_min_total": 1586,
+      "candidate_gate": 50,
+      "locked_final": 470
+    },
+    "holdout_recompute_required": true,
+    "role_disjoint_required": true,
+    "time_order_required": true
+  },
+  "alternative_plan": {
+    "plan_id": "P2",
+    "status": "documented_not_active",
+    "summary": "前向影子门控 + 更长终测流：保留同一init_fit/init_valid/old_domain_audit；dev_stream扩为batch4-7（4事件），取消静态门控块，候选门控改用“下一个未参与FIT的dev事件封存预测”做前向前向影子比较，locked_final扩为batch8-10（3事件）。 该方案为严格前向影子门控：不设静态门控块，候选在后续未参与FIT的事件上先封存预测、后取标签比较。",
+    "roles": {
+      "init_fit": {
+        "row_selection": {
+          "mode": "all_except_holdouts",
+          "holdout_ids": [
+            "old_domain_b12"
+          ]
+        },
+        "unit_ids": [
+          "gas.batch1",
+          "gas.batch2"
+        ]
+      },
+      "init_valid": {
+        "unit_ids": [
+          "gas.batch3"
+        ]
+      },
+      "dev_stream": {
+        "unit_ids": [
+          "gas.batch4",
+          "gas.batch5",
+          "gas.batch6",
+          "gas.batch7"
+        ]
+      },
+      "candidate_gate": {
+        "mode": "forward_shadow_on_next_dev_event",
+        "unit_ids": []
+      },
+      "locked_final": {
+        "unit_ids": [
+          "gas.batch8",
+          "gas.batch9",
+          "gas.batch10"
+        ]
+      },
+      "old_domain_audit": {
+        "row_selection": {
+          "mode": "holdout",
+          "holdout_ids": [
+            "old_domain_b12"
+          ]
+        },
+        "unit_ids": [
+          "gas.batch1",
+          "gas.batch2"
+        ]
+      }
+    },
+    "tradeoffs": {
+      "pros": [
+        "无静态门控块被反复使用，门控过拟合风险结构上更低",
+        "终测流3事件，可持续观察适应与遗忘",
+        "开发流4事件，E0–E3对照的事件数更多"
+      ],
+      "cons": [
+        "门控证据来自dev流未来事件，门控与开发流耦合，门控结果受开发流事件顺序影响",
+        "单候选首轮可用门控样本较少（batch4/5小），早期门控方差大",
+        "终测少一个六类齐全的大批（batch7移入开发流），终测类别支持略弱"
+      ],
+      "verifiable": "泄漏隔离、时间顺序、门控数据独立于FIT均可验证；门控证据的统计稳定性需在开发流中另行估计。"
+    },
+    "gate_mode": "forward_shadow"
+  },
+  "unresolved": [
+    {
+      "id": "Q01",
+      "item": "官方A包身份已确认（r3）；SDK字段/预处理/批次下发/标签解释待核实",
+      "effect": "本地字段映射、批次粒度与官方可能不一致",
+      "handling": "数据来源按A包登记；字段与标签解释按SDK核实后单列版本，不把公开格式当官方契约"
+    },
+    {
+      "id": "GAS-01",
+      "item": "官方是否以“批”为最小评分单位、批次内是否再分窗/采样未定",
+      "effect": "评分单元与支持数口径可能变化",
+      "handling": "本协议按batch为评分单元；其他粒度只作为敏感度分析"
+    },
+    {
+      "id": "GAS-02",
+      "item": "类别6在若干批次缺失的官方处理规则未定",
+      "effect": "Macro-F1类别集合与门控判定",
+      "handling": "登记缺类，Recall记不可判，门控不据不可判项宣称过门"
+    },
+    {
+      "id": "GAS-03",
+      "item": "标签开放时点与特征/标签是否同步到达未定（SDK）",
+      "effect": "先预测后评分的时间轴",
+      "handling": "无论同步与否，预测先封存；标签只用于后续评分为主"
+    }
+  ],
+  "provenance": {
+    "created_at": "2026-11-11",
+    "author": "data-protocol-engineer",
+    "audit_source": "outputs/data_audit/dataset_audit.json",
+    "audit_evidence": "batch1-10行数与逐类支持由真实文件统计得出（13910行，与官方总数一致；无重复特征向量）；批内无时间字段、行序与类别分块特征见 dataset_audit.json 的 time_order 与 format 事实。",
+    "change_control": "冻结后修改任何unit分配、holdout fraction或流事件顺序，必须提升protocol_version并重跑验证脚本。"
+  },
+  "revision": {
+    "version": "zxe-data-split/2026-11-11-r3",
+    "date": "2026-11-11",
+    "supersedes": "zxe-data-split/2026-11-11-r2",
+    "trigger": "来源r3+A包身份确认；轮次语义遗留字段修正",
+    "summary": "登记A包来源r3与A_SIMULATED实验标签；数据角色未变；同步protocol r3。"
+  },
+  "round_semantics": {
+    "fit_eligible_rule": "round >= fit_eligible_from_round",
+    "note": "事件k在评分完成后即可用于后续候选训练；不得用于同事件预测或更早轮次。"
+  },
+  "arrival_sequence": [
+    {
+      "order": 1,
+      "unit_id": "gas.batch4",
+      "role": "dev_stream",
+      "event_id": "gas-dev-01"
+    },
+    {
+      "order": 2,
+      "unit_id": "gas.batch5",
+      "role": "dev_stream",
+      "event_id": "gas-dev-02"
+    },
+    {
+      "order": 3,
+      "unit_id": "gas.batch6",
+      "role": "dev_stream",
+      "event_id": "gas-dev-03"
+    },
+    {
+      "order": 4,
+      "unit_id": "gas.batch7",
+      "role": "candidate_gate",
+      "event_id": "gas-gate-01",
+      "prediction_seal": "before_label_release",
+      "label_release": "after_seal_ack"
+    },
+    {
+      "order": 5,
+      "unit_id": "gas.batch8",
+      "role": "candidate_gate",
+      "event_id": "gas-gate-02",
+      "prediction_seal": "before_label_release",
+      "label_release": "after_seal_ack"
+    },
+    {
+      "order": 6,
+      "unit_id": "gas.batch9",
+      "role": "locked_final",
+      "event_id": "gas-final-01",
+      "prediction_seal": "before_label_release",
+      "label_release": "after_final_scoring_only"
+    },
+    {
+      "order": 7,
+      "unit_id": "gas.batch10",
+      "role": "locked_final",
+      "event_id": "gas-final-02",
+      "prediction_seal": "before_label_release",
+      "label_release": "after_final_scoring_only"
+    }
+  ],
+  "time_forward": {
+    "status": "arrival_bound_time_forward",
+    "gate_mode": "arrival_bound_static_gate",
+    "note": "P1门控块在到达后才使用，消除“处理早期事件时提前使用未来门控”的泄漏；门控块仍会被多轮复用，须按使用次数上限与披露处理。严格无静态门控的对照见备选P2（forward_shadow）。"
+  },
+  "experiment_label_default": "A_SIMULATED"
+}

@@ -1,0 +1,22 @@
+{
+  "schema": "r15-development-forward/1.0",
+  "max_input_estimate": 1600,
+  "max_rendered_input": 2600,
+  "max_output": 384,
+  "max_promotions_per_arm": 1,
+  "max_rollbacks_per_arm": 1,
+  "max_wall_seconds_per_arm": 1100,
+  "max_candidate_wall_seconds": 45,
+  "arms": {"Q4": "Qwen/Qwen3.5-4B", "Q27": "Qwen/Qwen3.8-27B"},
+  "tasks": {
+    "B": {"decision_budget": 3, "candidate_budget": 2, "shadow_budget": 1, "steps": 3, "lr": 0.0003, "old_rmse_relative_limit": 0.01},
+    "C": {"decision_budget": 3, "decision_budget_per_domain": 2, "candidate_budget": 3, "shadow_budget": 1, "steps": 16, "lr": 0.0002, "old_rmse_relative_limit": 0.01},
+    "A": {"decision_budget": 3, "candidate_budget": 3, "shadow_budget": 1, "epochs": 2, "old_macro_f1_drop": 0.02, "old_class4_recall_drop": 0.05}
+  },
+  "engine_train_sha256": {
+    "FD001": "963b5e22825b34d8b21c69e1aeb4af3e647050eb672ee8834ba4b5d91d2de0f8",
+    "FD002": "dac6c4dbc4e7c1bdeb5747da3d313d05c395bb99801b44a002b26a2ba13d788f",
+    "FD003": "2abbe9968cc5e8eb091980f51b20f62bb4127336d3482cb52071d53bf23329e2",
+    "FD004": "27ef6160b6a1dcb2613a88de9c239f763b223f02cdc41dc5cdedc5dc189b6218"
+  }
+}

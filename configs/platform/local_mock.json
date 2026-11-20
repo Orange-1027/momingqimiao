@@ -1,0 +1,54 @@
+{
+  "profile_id": "zxe-mock-platform/2026-11-12-r1",
+  "evidence_class": "MOCK_PLATFORM",
+  "purpose": "本地模拟评测平台网关：生成确定性回执供契约校验与状态机演练；不代表官方 SDK，也不得被登记为正式 ACK。",
+  "network": false,
+  "batch_model": {
+    "delivery": "batch_sequential_simulated",
+    "must_decide_before_next": true,
+    "labels_release": "after_seal_ack_simulated",
+    "note": "按会议口径模拟“先输出本批判断才能拿下一批”和“先封存后标签”；均为模拟设计，正式时序待 Q02/Q03。"
+  },
+  "receipt_template": {
+    "source": "mock_platform",
+    "evidence_class": "MOCK_PLATFORM",
+    "mock_profile_version": "zxe-mock-platform/2026-11-12-r1",
+    "phase_enum": [
+      "ACQUIRE_BATCH",
+      "PREDICT_SUBMIT",
+      "DECISION_SUBMIT",
+      "MODEL_UPDATE_SUBMIT",
+      "ACK"
+    ],
+    "status_enum": [
+      "ACCEPTED",
+      "REJECTED",
+      "DUPLICATE_IGNORED",
+      "UNKNOWN"
+    ],
+    "idempotency_key_format": "{batch_id}:{phase}:{attempt}",
+    "forbidden_fields": [
+      "sdk_version",
+      "sdk_receipt_id",
+      "platform_raw_status",
+      "platform_raw_receipt_sha256",
+      "effective_at",
+      "platform_submitted_at"
+    ]
+  },
+  "fault_injection": {
+    "scenarios": [
+      "timeout_unknown_receipt",
+      "duplicate_receipt",
+      "rejected_receipt",
+      "missing_effective_at"
+    ],
+    "note": "仅用于本地恢复/对账演练；missing_effective_at 属于正式契约未确认字段，模拟中显式标 UNKNOWN。"
+  },
+  "evidence_marking": {
+    "local_only": true,
+    "must_not_be_logged_as_formal": true,
+    "export_label": "MOCK_PLATFORM / SYNTHETIC_ONLY",
+    "note": "本地模拟回执不得用于任何“正式平台已验证”的陈述。"
+  }
+}

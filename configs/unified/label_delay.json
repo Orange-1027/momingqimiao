@@ -1,0 +1,28 @@
+{
+  "schema": "zxe-unified-run-config/1.0",
+  "config_id": "unified-synthetic-label-delay",
+  "task_key": "A",
+  "mode": "local_stream",
+  "description": "标签延迟与缺失：gas-dev-02 标签延迟到第3个到达轮次才开放（先记LABEL_PENDING，后补评分，仍满足fit_eligible_from_round）；gas-dev-05 标签始终缺失（记LABEL_ABSENT，不做乐观填补）。SYNTHETIC_ONLY。",
+  "core": {"seed": 42, "operator": "lead"},
+  "fixture": {
+    "fixture_id": "controlled-label-delay-A",
+    "source": "synthetic",
+    "adapter_kind": "controlled",
+    "n_events": 5,
+    "samples_per_event": {"A": 120},
+    "init_fit_samples": {"A": 240},
+    "fit_eligible_from_round_base": 1,
+    "trigger_rule": {"kind": "event_orders", "orders": [1]},
+    "label_schedule": {"gas-dev-02": 3},
+    "label_absent": ["gas-dev-05"],
+    "controlled": {
+      "A": {
+        "initial_policy": {"accuracy_base": 0.55},
+        "candidate_policies": [{"accuracy_base": 0.30, "accuracy_gate": 0.45}],
+        "gate_marker_orders": [2],
+        "effect_marker_orders": [3]
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "schema": "zxe-drift-stream-config/1.0",
+  "config_id": "synthetic-fault-r1",
+  "task_key": "A",
+  "evidence_class": "SYNTHETIC_ONLY",
+  "evidence_scope": "FAULT_RECOVERY_ONLY",
+  "description": "统一 live 执行器合成故障流：两阶段读取、封存核验、延迟/缺失反馈、重复回执、候选失败、前向门控、晋升生效、晋升后告警与回滚、进程硬杀后恢复。仅验证流程语义，不构成模型效果证据。",
+  "preregistered": true,
+  "source": {"kind": "synthetic_fixture"},
+  "events": [
+    {"event_id": "syn-dev-01", "unit_id": "syn-unit-01", "order": 1, "n_samples": 160},
+    {"event_id": "syn-dev-02", "unit_id": "syn-unit-02", "order": 2, "n_samples": 160},
+    {"event_id": "syn-dev-03", "unit_id": "syn-unit-03", "order": 3, "n_samples": 160},
+    {"event_id": "syn-dev-04", "unit_id": "syn-unit-04", "order": 4, "n_samples": 160},
+    {"event_id": "syn-dev-05", "unit_id": "syn-unit-05", "order": 5, "n_samples": 160}
+  ],
+  "baseline_claim": {
+    "improve": {"min_mean_delta": 0.02},
+    "maintain": {"min_mean_delta": -0.005}
+  },
+  "budget": {
+    "max_total_candidates": 2,
+    "max_promotions": 1,
+    "max_rollbacks": 1,
+    "max_qwen_calls": 0,
+    "max_qwen_tokens": 0
+  },
+  "trigger_rule": {
+    "min_scored_events_before_train": 1,
+    "explore_first_event": true
+  },
+  "gate_rule": {"min_support": 50, "min_delta_macro_f1": 0.10},
+  "monitoring": {"min_support": 50},
+  "rollback_rule": {"max_rollbacks": 1},
+  "fit_rule": {
+    "init_fit_allowed": true,
+    "released_events_allowed": true,
+    "max_samples": 2000,
+    "presets": [{"preset_id": "synthetic-preset", "epochs": 1}]
+  },
+  "decision": {
+    "policy": "rule",
+    "menu_actions": ["KEEP", "TRAIN"],
+    "menu_presets": ["synthetic-preset"]
+  }
+}

@@ -1,0 +1,9 @@
+# Experiment recording
+
+The active project and output root are declared in `configs/m0/manifest.v1.json`. Create a run with `new_experiment(stage, task)` from `zhixun_engine.adapters.experiment.swanlab`. It returns the unique experiment ID and creates `outputs/experiments/<stage>/<task>/<experiment_id>/`. The stages are `d0-1`, `d0-2`, `d0-3`, `d0-4`, `d1-dn` and `system`. Task slugs are `gas`, `bearing`, `engine` and `system`.
+
+Save core evidence before calling `log_new`. Pass the dataset name and version, authorized data scope, initial checkpoint SHA-256, model and training configurations, model version, seed, validation metrics, wall time, CPU and memory, artifact SHA-256 and conclusion in its config. The run writes `experiment.json`, `swanlab_mapping.json` and SDK logs under `swanlab/`. Use null only for inapplicable or unavailable values and state why in the conclusion. Model version identifiers should bind the task, stage and artifact digest. System connectivity checks can omit model and data fields.
+
+Offline is the default, including the legacy `auto` mode. Online is explicit and uses the active project. An ambiguous online failure is retained in the local mapping without retry or creation of another remote run. Authorized synchronization must check project, existing run identity and data scope before transferring records. Formal evaluation exports require platform authorization.
+
+The legacy commands are retired. For explicit read-only historical checks, set `ZHIXUN_HISTORY_ROOT` to the archive root containing `outputs/experiments`. An isolated historical SDK replay uses the pre project and an external scratch directory. Historical artifacts and labels are excluded from active runs. The historical archive and experiment output trees are excluded from the submission context.

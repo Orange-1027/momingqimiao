@@ -1,0 +1,317 @@
+{
+  "schema": "zxe-drift-stream-config/1.0",
+  "config_id": "engine-stream-r5-conservative",
+  "task_key": "C",
+  "evidence_class": "A_SIMULATED",
+  "evidence_scope": "ENGINE_GROUP_ARRIVAL_STREAM",
+  "description": "发动机 C-RUL 第五轮真实漂移数据流（保守档：推理侧工况内校正）：与 engine_stream_r5.json 同数据角色/同冻结语义，唯一改动=fit_rule.presets[0] 为 engine-temporal-histgb-cond-residual-r5（官方 MLP 输出 + 工况感知摘要 HistGB 残差，单样本校正上限 ±25 cycles，不改 base）；离线因果回放 dev pooled −3.53%、FD003 门控 0.00%、全事件无 >+2% 恶化。",
+  "preregistered": true,
+  "source": {
+    "kind": "engine_two_phase",
+    "package_id": "cpu-c-guide-20261110-v1",
+    "data_subdir": "CMAPSSData",
+    "split_config": "configs/data_splits/rul.json",
+    "init_fit": {
+      "subset": "FD001",
+      "split": "train",
+      "units": [
+        1,
+        60
+      ]
+    },
+    "init_valid": {
+      "subset": "FD001",
+      "split": "train",
+      "units": [
+        61,
+        80
+      ]
+    },
+    "audit": {
+      "subset": "FD001",
+      "split": "train",
+      "units": [
+        86,
+        100
+      ]
+    },
+    "gate": {
+      "subset": "FD003",
+      "split": "train",
+      "units": [
+        86,
+        100
+      ],
+      "arrival_order": 13
+    },
+    "locked_files": [
+      "test_FD001.txt",
+      "test_FD002.txt",
+      "test_FD003.txt",
+      "test_FD004.txt",
+      "RUL_FD001.txt",
+      "RUL_FD002.txt",
+      "RUL_FD003.txt",
+      "RUL_FD004.txt"
+    ],
+    "features": "官方 24 维：settings[0..2]=原始第3-5列，sensors[0..20]=原始第6-26列；转换等价 136138/136138 行已核验",
+    "labels": "RUL_cycles = last_cycle - cycle（完整 train 轨迹确定性换算，封存后才释放）"
+  },
+  "preset_evidence": {
+    "note": "preset 级离线因果回放证据（与 stream 同一 fit_candidate_payload/predict_payload 实现、同一事件顺序、同一预算/门控/监测/回滚语义）。",
+    "replay_run_dir": "D:\\zhixun-engine\\outputs\\experiments\\d5r5-engine\\engine-r5-replay-02",
+    "replay_result_json_sha256": "f95878336a995925f196846848eed2befb96bf5172ef0278c8e332065156910c",
+    "replay_pre_registration_sha256": "c89df5438a6d35e6f95d455bb343d4401585137e081f55d1d61e22b2f3d1fe02",
+    "replay_status": "COMPLETED",
+    "replay_checks_all_true": true,
+    "selection_rule": "realizable_rule_stream=true 且 budget_ok 且 FD003 门控恶化<=+2% 的策略中，dev pooled 相对变化最小者",
+    "selected_strategy": "S2_histgb_cond_r4trigger",
+    "selected_preset_id": "engine-temporal-histgb-cond-r5",
+    "main_preset_evidence": {
+      "strategy": "S2_histgb_cond_r4trigger",
+      "dev_pooled_E2_rmse": 50.12345150326159,
+      "dev_relative": -0.07945004317346717,
+      "FD002_relative": -0.07876302900656772,
+      "FD004_relative": -0.07978921628873789,
+      "gate_FD003_relative": -0.08167333125436958,
+      "n_candidates": 2,
+      "n_promotions": 2,
+      "n_rollbacks": 1,
+      "budget_ok": true,
+      "seen_relative": -0.05466611942915218,
+      "unseen_relative": -0.1483872438194518
+    },
+    "conservative_preset_evidence": {
+      "strategy": "S7_histgb_cond_residual_r4trigger",
+      "dev_pooled_E2_rmse": 52.526554783109766,
+      "dev_relative": -0.03531548032577525,
+      "FD002_relative": -0.07034054227896981,
+      "FD004_relative": -0.018493928048153644,
+      "gate_FD003_relative": 0.0,
+      "n_candidates": 2,
+      "n_promotions": 1,
+      "n_rollbacks": 1,
+      "budget_ok": true,
+      "seen_relative": -0.029505705865712557,
+      "unseen_relative": -0.05083488767000211
+    },
+    "r4_control_evidence": {
+      "strategy": "S0_control_r4_clip5",
+      "dev_pooled_E2_rmse": 54.33345518641151,
+      "dev_relative": -0.0021305730944559576,
+      "FD002_relative": -0.010302928499334375,
+      "FD004_relative": 0.0018772414391241535,
+      "gate_FD003_relative": 0.012383384173613909,
+      "n_candidates": 1,
+      "n_promotions": 1,
+      "n_rollbacks": 0,
+      "budget_ok": true,
+      "seen_relative": -0.00029575800496284765,
+      "unseen_relative": -0.006994125732490778
+    },
+    "offline_oracle_headroom": {
+      "label": "OFFLINE_ORACLE_HEADROOM",
+      "note": "逐事件重训（12 事件 + 门控 = 13 次拟合）的因果上界；在线预算仅 3 candidates/2 promotions，不能直接实现；仅作诊断，不参与线上策略选择。",
+      "realizable_online_budget": {
+        "max_total_candidates": 3,
+        "max_promotions": 2,
+        "max_rollbacks": 1,
+        "max_qwen_calls": 0,
+        "max_qwen_tokens": 0
+      },
+      "r4_online_temporal_histgb": {
+        "overall_rmse": 53.48759278678395,
+        "overall_relative_vs_E0": -0.02987044680657838,
+        "clean_holdout_relative_vs_E0": -0.07593428024384596,
+        "official_seen_relative_vs_E0": -0.009483011551734729,
+        "official_seen_rmse": 54.59082123316865,
+        "E0_official_seen_rmse": 55.113462837916714,
+        "n_samples_total": 118644,
+        "n_samples_clean": 37214,
+        "n_samples_seen": 81430,
+        "gate_FD003_relative_vs_E0": -0.07853914689546125,
+        "by_event_relative": {
+          "rul-dev-01": 0.2651034618794858,
+          "rul-dev-02": -0.07996957806409405,
+          "rul-dev-03": 0.01661543998754321,
+          "rul-dev-04": -0.09935794129130289,
+          "rul-dev-05": -0.10998065343114034,
+          "rul-dev-06": -0.03597562928695915,
+          "rul-dev-07": 0.0631104236667388,
+          "rul-dev-08": -0.011100129165923338,
+          "rul-dev-09": -0.06935498932663264,
+          "rul-dev-10": -0.08309306799454484,
+          "rul-dev-11": -0.0818440483061091,
+          "rul-dev-12": -0.04012339083576988
+        },
+        "n_fits": 14
+      }
+    },
+    "e2_root_cause_summary": {
+      "temporal_histgb_online_relative": -0.02987044680657838,
+      "clean_init_E0_dev_relative": 1.586873038055061
+    }
+  },
+  "baseline_claim": {
+    "maintain": {
+      "rule": "E2 聚合 RMSE <= E0 聚合 RMSE * 1.01；高估率恶化 <= 2pp；最差事件 RMSE 恶化 <= 2%",
+      "worst_event_guard": "任一事件 RMSE 恶化 <= 2%",
+      "max_mean_relative_regression": 0.01
+    },
+    "improve": {
+      "rule": "E2 聚合 RMSE 相对 E0 <= -1%；未参与拟合事件上至少 2 个事件改善；高估率恶化 <= 2pp；P95 高估未恶化 >= 5%",
+      "min_mean_relative_improvement": -0.01
+    },
+    "insufficient_support_rule": "门控事件独立整机数 < 8 时记证据不足（DEFER），不晋升、不宣称收益"
+  },
+  "budget": {
+    "max_total_candidates": 3,
+    "max_promotions": 2,
+    "max_rollbacks": 1,
+    "max_qwen_calls": 0,
+    "max_qwen_tokens": 0
+  },
+  "trigger_rule": {
+    "rule_id": "engine-trigger-r4",
+    "min_scored_events_before_train": 1,
+    "train_when_any": [
+      "rmse_vs_static >= +1%",
+      "overestimate_rate_delta >= +2pp"
+    ],
+    "explore_first_event": true,
+    "explore_note": "预注册探索预算：首个已评分事件后训练 1 个候选做前向门控；后续事件仅在静态漂移触发时再训练（r1 同语义）。"
+  },
+  "gate_rule": {
+    "rule_id": "engine-gate-d03-compatible",
+    "min_support_samples": 3000,
+    "min_independent_units": 8,
+    "improve_rmse_relative": -0.01,
+    "reject_rmse_relative": 0.01,
+    "reject_overestimate_rate_delta": 0.02,
+    "detail": "沿用 D0-3/r1 已登记阈值；支持不足 DEFER"
+  },
+  "monitoring": {
+    "rule_id": "engine-monitor-r1",
+    "metrics": [
+      "rmse",
+      "mae",
+      "overestimate_rate",
+      "overestimate_p95"
+    ],
+    "min_support_units": 8,
+    "min_support_samples": 3000,
+    "alert_when_any": {
+      "rmse_vs_static_relative": {
+        "op": ">",
+        "value": 0.02
+      },
+      "overestimate_rate_delta": {
+        "op": ">",
+        "value": 0.02
+      }
+    },
+    "rollback_when_alert_and": [
+      "rmse > static_same_batch * 1.02",
+      "or 2 consecutive ALERT events"
+    ],
+    "missing_label_policy": "UNJUDGEABLE",
+    "gate_decision_untouched": true
+  },
+  "rollback_rule": {
+    "rule_id": "engine-rollback-r1",
+    "max_rollbacks": 1,
+    "restore": [
+      "weights",
+      "preprocessing",
+      "optimizer"
+    ],
+    "effective_from": "next_event"
+  },
+  "fit_rule": {
+    "init_fit_allowed": true,
+    "released_events_allowed": true,
+    "fit_eligible_from_round": 1,
+    "max_samples": 130000,
+    "sample_policy": "整机轨迹；init_fit 整机 + 已评分事件整机；门控/审计/锁定从不拟合；max_samples 覆盖 init_fit+12 事件全部 126950 行，避免按事件到达后静默截断（r1 的 60000 上限会截断第 8 事件后的候选拟合）。",
+    "custom_trainer_module": "zhixun_engine.tasks.engine_rul.round5",
+    "presets": [
+      {
+        "preset_id": "engine-temporal-histgb-cond-residual-r5",
+        "description": "推理侧工况内校正（不改 base）：官方 MLP 输出 + 工况感知 30 周期摘要（191 维）+ 官方预测通道 → HistGB 残差；单样本校正幅度上限 ±25 cycles。r5 离线因果回放：dev pooled −3.53%、FD002/FD004 全事件不劣、FD003 门控 0.00%（1 晋升/1 回滚，预算内）；verdict 预计 IMPROVE（无 >+2% 事件）。",
+        "kind": "temporal_histgb_cond_residual",
+        "custom_trainer_module": "zhixun_engine.tasks.engine_rul.round5",
+        "params": {
+          "max_iter": 200,
+          "max_depth": 6,
+          "learning_rate": 0.1,
+          "min_samples_leaf": 50,
+          "l2_regularization": 1.0,
+          "random_state": 42,
+          "window": 30,
+          "n_conditions": 6,
+          "clip_cycles": 25.0
+        }
+      },
+      {
+        "preset_id": "engine-residual-unitrel-clip5-r4",
+        "description": "官方 MLP 输出 + 整机相对特征（早期寿命基线差分 + 预测通道）残差 Ridge 校正，单样本校正幅度上限 5 cycles；第四轮主候选（离线 ONLINE 协议 dev RMSE 相对改善≥1%，FD002 批次方向一致，官方未见整机不劣）",
+        "kind": "residual_ridge_unitrel",
+        "custom_trainer_module": "zhixun_engine.tasks.engine_rul.round4",
+        "params": {
+          "alpha": 10.0,
+          "shrink": 1.0,
+          "clip_cycles": 5.0,
+          "baseline_cycles": 10
+        }
+      },
+      {
+        "preset_id": "engine-residual-unitrel-clip10-r4",
+        "description": "同整机相对特征残差 Ridge，校正幅度上限放宽到 10 cycles（高收益/高风险的放宽档，供 Qwen 菜单在更激进时选择）",
+        "kind": "residual_ridge_unitrel",
+        "custom_trainer_module": "zhixun_engine.tasks.engine_rul.round4",
+        "params": {
+          "alpha": 10.0,
+          "shrink": 1.0,
+          "clip_cycles": 10.0,
+          "baseline_cycles": 10
+        }
+      },
+      {
+        "preset_id": "engine-temporal-ridge-r4",
+        "description": "30 周期因果窗口摘要 170 维 + Ridge 轻量时序候选（跨工况迁移证据见 engine-round4 文档；默认排在残差候选之后）",
+        "kind": "temporal_ridge",
+        "custom_trainer_module": "zhixun_engine.tasks.engine_rul.round4",
+        "params": {
+          "alpha": 10.0
+        }
+      },
+      {
+        "preset_id": "continuation-lr0.0002",
+        "description": "官方 checkpoint 接续 1 epoch，lr=2e-4（r1 已登记 control；第四轮保留作规则对照）",
+        "epochs": 1,
+        "learning_rate": 0.0002,
+        "batch_size": 64,
+        "seed": 42
+      }
+    ]
+  },
+  "decision": {
+    "policy": "rule",
+    "menu_actions": [
+      "KEEP",
+      "TRAIN"
+    ],
+    "menu_presets": [
+      "engine-temporal-histgb-cond-residual-r5",
+      "engine-residual-unitrel-clip5-r4",
+      "engine-residual-unitrel-clip10-r4",
+      "engine-temporal-ridge-r4",
+      "continuation-lr0.0002"
+    ],
+    "qwen_default": false
+  },
+  "qwen": {
+    "enabled": false,
+    "note": "Qwen 决策路径由 qwen-decision 队友联调；本配置只走规则路径（--decision-policy rule）"
+  }
+}

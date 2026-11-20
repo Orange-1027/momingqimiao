@@ -1,0 +1,20 @@
+{
+  "profile": "C",
+  "task": "regression",
+  "classes": [],
+  "hidden": 32,
+  "seed": 42,
+  "learning_rate": 0.002,
+  "batch_size": 256,
+  "epochs": 15,
+  "step_presets": {
+    "r17_default": {
+      "epochs": 10,
+      "learning_rate": 0.0002,
+      "rationale": "R17 C continuation strength: keep the per-round learning rate, train 10 epochs per round. Consistent MAE improvement on all three lifecycle stages (short -0.824, mid -1.307, long -0.579 cycles) and all four FD subsets; overall MAE -0.969 [-1.085,-0.854] and RMSE -1.139 [-1.258,-1.022] with the local public candidate guard passing. Numbers-only preset (no sampling/weighting/calibration mechanism).",
+      "evidence": "outputs/experiments/r17-performance-efficiency/models/json/c-experiments.json",
+      "evidence_class": "DEV",
+      "frozen_at": "2026-11-20"
+    }
+  }
+}

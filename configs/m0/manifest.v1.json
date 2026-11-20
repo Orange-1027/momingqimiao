@@ -1,0 +1,584 @@
+{
+  "contract_version": "zhixun-m0/2026-11-11-v1",
+  "derived_from": "technical-route-v2.1",
+  "status": "frozen_local_spec_unimplemented",
+  "source_scope": {
+    "d0": "CPU_BASELINE_ZIP_PUBLIC",
+    "simulation": "A_SIMULATED",
+    "formal": "PLATFORM_AUTHORIZED_ONLY",
+    "formal_binding": "pending_sdk"
+  },
+  "locators": {
+    "baseline_root_env": "ZHIXUN_BASELINE_ROOT",
+    "public_a_root_env": "ZHIXUN_DATA_ROOT",
+    "archive_root_env": "ZHIXUN_HISTORY_ROOT"
+  },
+  "swanlab": {
+    "workspace": "zhixun-momingqimiao-2026",
+    "new_project": "zhixun-engine",
+    "historical_project": "zhixun-engine-pre",
+    "new_output_root": "outputs/experiments",
+    "new_swanlab_log_dir": "swanlab",
+    "default_mode": "offline",
+    "formal_sync": "authorized_export_only",
+    "new_layout": "<stage>/<task>/<experiment_id>",
+    "new_id_format": "<stage>-<task>-<UTC>-<nonce>"
+  },
+  "roles": {
+    "d0_train": {
+      "fit": true,
+      "replay_in_simulation": "if_registered"
+    },
+    "d0_validation": {
+      "fit": false,
+      "replay": false,
+      "purpose": "d0_only_candidate_selection"
+    },
+    "dev_learn_after_scored": {
+      "fit": "later_events_only_with_grant",
+      "replay": "later_events_only_with_grant"
+    },
+    "audit_only": {
+      "fit": false,
+      "replay": false,
+      "strategy": false
+    },
+    "gate_only": {
+      "fit": false,
+      "replay": false,
+      "strategy": false
+    },
+    "locked_static": {
+      "fit": false,
+      "replay": false,
+      "strategy": false,
+      "mount_during_dev": false
+    }
+  },
+  "tasks": {
+    "A": {
+      "zip_name": "cpu-a-guide-20261110-v1.zip",
+      "zip_sha256": "sha256:7a992b92d92c807869c3eccf25b3bf82dcdeba9174e161d6e8b61d82c3ec8851",
+      "task_type": "classification",
+      "unit": "class",
+      "classes": [
+        "Ethanol",
+        "Ethylene",
+        "Ammonia",
+        "Acetaldehyde",
+        "Acetone",
+        "Toluene"
+      ],
+      "input_fields": {
+        "features": 128
+      },
+      "feature_paths": [
+        "[[\"key\",\"features\"],[\"index\",0]]",
+        "[[\"key\",\"features\"],[\"index\",1]]",
+        "[[\"key\",\"features\"],[\"index\",2]]",
+        "[[\"key\",\"features\"],[\"index\",3]]",
+        "[[\"key\",\"features\"],[\"index\",4]]",
+        "[[\"key\",\"features\"],[\"index\",5]]",
+        "[[\"key\",\"features\"],[\"index\",6]]",
+        "[[\"key\",\"features\"],[\"index\",7]]",
+        "[[\"key\",\"features\"],[\"index\",8]]",
+        "[[\"key\",\"features\"],[\"index\",9]]",
+        "[[\"key\",\"features\"],[\"index\",10]]",
+        "[[\"key\",\"features\"],[\"index\",11]]",
+        "[[\"key\",\"features\"],[\"index\",12]]",
+        "[[\"key\",\"features\"],[\"index\",13]]",
+        "[[\"key\",\"features\"],[\"index\",14]]",
+        "[[\"key\",\"features\"],[\"index\",15]]",
+        "[[\"key\",\"features\"],[\"index\",16]]",
+        "[[\"key\",\"features\"],[\"index\",17]]",
+        "[[\"key\",\"features\"],[\"index\",18]]",
+        "[[\"key\",\"features\"],[\"index\",19]]",
+        "[[\"key\",\"features\"],[\"index\",20]]",
+        "[[\"key\",\"features\"],[\"index\",21]]",
+        "[[\"key\",\"features\"],[\"index\",22]]",
+        "[[\"key\",\"features\"],[\"index\",23]]",
+        "[[\"key\",\"features\"],[\"index\",24]]",
+        "[[\"key\",\"features\"],[\"index\",25]]",
+        "[[\"key\",\"features\"],[\"index\",26]]",
+        "[[\"key\",\"features\"],[\"index\",27]]",
+        "[[\"key\",\"features\"],[\"index\",28]]",
+        "[[\"key\",\"features\"],[\"index\",29]]",
+        "[[\"key\",\"features\"],[\"index\",30]]",
+        "[[\"key\",\"features\"],[\"index\",31]]",
+        "[[\"key\",\"features\"],[\"index\",32]]",
+        "[[\"key\",\"features\"],[\"index\",33]]",
+        "[[\"key\",\"features\"],[\"index\",34]]",
+        "[[\"key\",\"features\"],[\"index\",35]]",
+        "[[\"key\",\"features\"],[\"index\",36]]",
+        "[[\"key\",\"features\"],[\"index\",37]]",
+        "[[\"key\",\"features\"],[\"index\",38]]",
+        "[[\"key\",\"features\"],[\"index\",39]]",
+        "[[\"key\",\"features\"],[\"index\",40]]",
+        "[[\"key\",\"features\"],[\"index\",41]]",
+        "[[\"key\",\"features\"],[\"index\",42]]",
+        "[[\"key\",\"features\"],[\"index\",43]]",
+        "[[\"key\",\"features\"],[\"index\",44]]",
+        "[[\"key\",\"features\"],[\"index\",45]]",
+        "[[\"key\",\"features\"],[\"index\",46]]",
+        "[[\"key\",\"features\"],[\"index\",47]]",
+        "[[\"key\",\"features\"],[\"index\",48]]",
+        "[[\"key\",\"features\"],[\"index\",49]]",
+        "[[\"key\",\"features\"],[\"index\",50]]",
+        "[[\"key\",\"features\"],[\"index\",51]]",
+        "[[\"key\",\"features\"],[\"index\",52]]",
+        "[[\"key\",\"features\"],[\"index\",53]]",
+        "[[\"key\",\"features\"],[\"index\",54]]",
+        "[[\"key\",\"features\"],[\"index\",55]]",
+        "[[\"key\",\"features\"],[\"index\",56]]",
+        "[[\"key\",\"features\"],[\"index\",57]]",
+        "[[\"key\",\"features\"],[\"index\",58]]",
+        "[[\"key\",\"features\"],[\"index\",59]]",
+        "[[\"key\",\"features\"],[\"index\",60]]",
+        "[[\"key\",\"features\"],[\"index\",61]]",
+        "[[\"key\",\"features\"],[\"index\",62]]",
+        "[[\"key\",\"features\"],[\"index\",63]]",
+        "[[\"key\",\"features\"],[\"index\",64]]",
+        "[[\"key\",\"features\"],[\"index\",65]]",
+        "[[\"key\",\"features\"],[\"index\",66]]",
+        "[[\"key\",\"features\"],[\"index\",67]]",
+        "[[\"key\",\"features\"],[\"index\",68]]",
+        "[[\"key\",\"features\"],[\"index\",69]]",
+        "[[\"key\",\"features\"],[\"index\",70]]",
+        "[[\"key\",\"features\"],[\"index\",71]]",
+        "[[\"key\",\"features\"],[\"index\",72]]",
+        "[[\"key\",\"features\"],[\"index\",73]]",
+        "[[\"key\",\"features\"],[\"index\",74]]",
+        "[[\"key\",\"features\"],[\"index\",75]]",
+        "[[\"key\",\"features\"],[\"index\",76]]",
+        "[[\"key\",\"features\"],[\"index\",77]]",
+        "[[\"key\",\"features\"],[\"index\",78]]",
+        "[[\"key\",\"features\"],[\"index\",79]]",
+        "[[\"key\",\"features\"],[\"index\",80]]",
+        "[[\"key\",\"features\"],[\"index\",81]]",
+        "[[\"key\",\"features\"],[\"index\",82]]",
+        "[[\"key\",\"features\"],[\"index\",83]]",
+        "[[\"key\",\"features\"],[\"index\",84]]",
+        "[[\"key\",\"features\"],[\"index\",85]]",
+        "[[\"key\",\"features\"],[\"index\",86]]",
+        "[[\"key\",\"features\"],[\"index\",87]]",
+        "[[\"key\",\"features\"],[\"index\",88]]",
+        "[[\"key\",\"features\"],[\"index\",89]]",
+        "[[\"key\",\"features\"],[\"index\",90]]",
+        "[[\"key\",\"features\"],[\"index\",91]]",
+        "[[\"key\",\"features\"],[\"index\",92]]",
+        "[[\"key\",\"features\"],[\"index\",93]]",
+        "[[\"key\",\"features\"],[\"index\",94]]",
+        "[[\"key\",\"features\"],[\"index\",95]]",
+        "[[\"key\",\"features\"],[\"index\",96]]",
+        "[[\"key\",\"features\"],[\"index\",97]]",
+        "[[\"key\",\"features\"],[\"index\",98]]",
+        "[[\"key\",\"features\"],[\"index\",99]]",
+        "[[\"key\",\"features\"],[\"index\",100]]",
+        "[[\"key\",\"features\"],[\"index\",101]]",
+        "[[\"key\",\"features\"],[\"index\",102]]",
+        "[[\"key\",\"features\"],[\"index\",103]]",
+        "[[\"key\",\"features\"],[\"index\",104]]",
+        "[[\"key\",\"features\"],[\"index\",105]]",
+        "[[\"key\",\"features\"],[\"index\",106]]",
+        "[[\"key\",\"features\"],[\"index\",107]]",
+        "[[\"key\",\"features\"],[\"index\",108]]",
+        "[[\"key\",\"features\"],[\"index\",109]]",
+        "[[\"key\",\"features\"],[\"index\",110]]",
+        "[[\"key\",\"features\"],[\"index\",111]]",
+        "[[\"key\",\"features\"],[\"index\",112]]",
+        "[[\"key\",\"features\"],[\"index\",113]]",
+        "[[\"key\",\"features\"],[\"index\",114]]",
+        "[[\"key\",\"features\"],[\"index\",115]]",
+        "[[\"key\",\"features\"],[\"index\",116]]",
+        "[[\"key\",\"features\"],[\"index\",117]]",
+        "[[\"key\",\"features\"],[\"index\",118]]",
+        "[[\"key\",\"features\"],[\"index\",119]]",
+        "[[\"key\",\"features\"],[\"index\",120]]",
+        "[[\"key\",\"features\"],[\"index\",121]]",
+        "[[\"key\",\"features\"],[\"index\",122]]",
+        "[[\"key\",\"features\"],[\"index\",123]]",
+        "[[\"key\",\"features\"],[\"index\",124]]",
+        "[[\"key\",\"features\"],[\"index\",125]]",
+        "[[\"key\",\"features\"],[\"index\",126]]",
+        "[[\"key\",\"features\"],[\"index\",127]]"
+      ],
+      "steps": 80,
+      "epochs": 20,
+      "seed": 42,
+      "files": {
+        "checkpoint": {
+          "member": "checkpoint.npz",
+          "sha256": "sha256:fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757"
+        },
+        "profile": {
+          "member": "baselines/configs/A.json",
+          "sha256": "sha256:a358949911cfcb38b5d483acad41843243fe264b26f0470e1c64c495da4ab202"
+        },
+        "train": {
+          "member": "public/train.jsonl",
+          "sha256": "sha256:c724014feb2c968d144e167f4997d2ad2125df3825abf4306c9c87c8f08de6c0"
+        },
+        "validation": {
+          "member": "public/validation.jsonl",
+          "sha256": "sha256:6be1370388bf67d017f7426a51e149a65baf9bc1186f5f41f6731ce5006ffbee"
+        }
+      },
+      "train_rows": 445,
+      "validation_rows": 1244,
+      "validation_metrics": {
+        "accuracy": 0.8786173633440515,
+        "macro_f1": 0.7140297220788709
+      },
+      "source_sha256": {
+        "model.py": "sha256:325026d80747eb36f39c8df1be02b640ae21b3cd082827c66aacbdf273dd61c5",
+        "data.py": "sha256:6099e312829ac3aaf48209ec1f618532c4a8552fedf73f09cf31c8876261db65",
+        "train.py": "sha256:77043a0a944efff434a690fbe4749e9fe5601c38f98e58df116a2ef6ba13ba0a",
+        "predict.py": "sha256:80e6787cd862dfefd85cd6bfcd73b5577dd90e202dd3d5bb9f18a52761807452"
+      }
+    },
+    "B": {
+      "zip_name": "cpu-b-rul-20261110-v1.zip",
+      "zip_sha256": "sha256:68db6a72c29bac11a4f86e97d9c1f524d35695464fd5f3f6d131f1431bc69d68",
+      "task_type": "regression",
+      "unit": "minutes",
+      "classes": [],
+      "input_fields": {
+        "features": {
+          "horizontal": [
+            "band1_energy_0_2k",
+            "band2_energy_2k_6k",
+            "band3_energy_6k_12k",
+            "crest_factor",
+            "dominant_freq",
+            "impulse_factor",
+            "kurtosis",
+            "margin_factor",
+            "mean_abs",
+            "peak",
+            "peak_to_peak",
+            "rms",
+            "shape_factor",
+            "skewness",
+            "spectral_centroid",
+            "spectral_kurtosis",
+            "spectral_rms"
+          ],
+          "vertical": [
+            "band1_energy_0_2k",
+            "band2_energy_2k_6k",
+            "band3_energy_6k_12k",
+            "crest_factor",
+            "dominant_freq",
+            "impulse_factor",
+            "kurtosis",
+            "margin_factor",
+            "mean_abs",
+            "peak",
+            "peak_to_peak",
+            "rms",
+            "shape_factor",
+            "skewness",
+            "spectral_centroid",
+            "spectral_kurtosis",
+            "spectral_rms"
+          ]
+        }
+      },
+      "feature_paths": [
+        "[[\"key\",\"features\"],[\"key\",\"horizontal\"],[\"key\",\"band1_energy_0_2k\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"horizontal\"],[\"key\",\"band2_energy_2k_6k\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"horizontal\"],[\"key\",\"band3_energy_6k_12k\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"horizontal\"],[\"key\",\"crest_factor\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"horizontal\"],[\"key\",\"dominant_freq\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"horizontal\"],[\"key\",\"impulse_factor\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"horizontal\"],[\"key\",\"kurtosis\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"horizontal\"],[\"key\",\"margin_factor\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"horizontal\"],[\"key\",\"mean_abs\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"horizontal\"],[\"key\",\"peak\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"horizontal\"],[\"key\",\"peak_to_peak\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"horizontal\"],[\"key\",\"rms\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"horizontal\"],[\"key\",\"shape_factor\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"horizontal\"],[\"key\",\"skewness\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"horizontal\"],[\"key\",\"spectral_centroid\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"horizontal\"],[\"key\",\"spectral_kurtosis\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"horizontal\"],[\"key\",\"spectral_rms\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"vertical\"],[\"key\",\"band1_energy_0_2k\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"vertical\"],[\"key\",\"band2_energy_2k_6k\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"vertical\"],[\"key\",\"band3_energy_6k_12k\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"vertical\"],[\"key\",\"crest_factor\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"vertical\"],[\"key\",\"dominant_freq\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"vertical\"],[\"key\",\"impulse_factor\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"vertical\"],[\"key\",\"kurtosis\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"vertical\"],[\"key\",\"margin_factor\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"vertical\"],[\"key\",\"mean_abs\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"vertical\"],[\"key\",\"peak\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"vertical\"],[\"key\",\"peak_to_peak\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"vertical\"],[\"key\",\"rms\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"vertical\"],[\"key\",\"shape_factor\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"vertical\"],[\"key\",\"skewness\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"vertical\"],[\"key\",\"spectral_centroid\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"vertical\"],[\"key\",\"spectral_kurtosis\"]]",
+        "[[\"key\",\"features\"],[\"key\",\"vertical\"],[\"key\",\"spectral_rms\"]]"
+      ],
+      "steps": 825,
+      "epochs": 15,
+      "seed": 42,
+      "files": {
+        "checkpoint": {
+          "member": "checkpoint.npz",
+          "sha256": "sha256:c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4"
+        },
+        "profile": {
+          "member": "baselines/configs/B.json",
+          "sha256": "sha256:ecbee0f2dd0a6ec9b262f1fd830f8031b79b202cebfd56c12e47f10b19c87b06"
+        },
+        "train": {
+          "member": "public/train.jsonl",
+          "sha256": "sha256:71b2663fffd3d7ef6dca8a7b3feb31c3feb96c57f385335d03041a5fa431054a"
+        },
+        "validation": {
+          "member": "public/validation.jsonl",
+          "sha256": "sha256:23673a66bc22a166bf2f47b18f9c9d594f7e66a9aad88ddbccbcaea2310d9eb3"
+        }
+      },
+      "train_rows": 7032,
+      "validation_rows": 1679,
+      "validation_metrics": {
+        "mae": 563.1058414514886,
+        "rmse": 681.1598326043113
+      },
+      "source_sha256": {
+        "model.py": "sha256:325026d80747eb36f39c8df1be02b640ae21b3cd082827c66aacbdf273dd61c5",
+        "data.py": "sha256:6099e312829ac3aaf48209ec1f618532c4a8552fedf73f09cf31c8876261db65",
+        "train.py": "sha256:6257f0b13f1f0614f06f602ae59fa3da4d6e242497cf7e98ae7dece878d38a6b",
+        "predict.py": "sha256:80e6787cd862dfefd85cd6bfcd73b5577dd90e202dd3d5bb9f18a52761807452"
+      }
+    },
+    "C": {
+      "zip_name": "cpu-c-guide-20261110-v1.zip",
+      "zip_sha256": "sha256:6cb8784e2cab7ee93453e756abf54c168721c667ca0c2c1327f5faae96e4211f",
+      "task_type": "regression",
+      "unit": "cycles",
+      "classes": [],
+      "input_fields": {
+        "settings": 3,
+        "sensors": 21
+      },
+      "feature_paths": [
+        "[[\"key\",\"sensors\"],[\"index\",0]]",
+        "[[\"key\",\"sensors\"],[\"index\",1]]",
+        "[[\"key\",\"sensors\"],[\"index\",2]]",
+        "[[\"key\",\"sensors\"],[\"index\",3]]",
+        "[[\"key\",\"sensors\"],[\"index\",4]]",
+        "[[\"key\",\"sensors\"],[\"index\",5]]",
+        "[[\"key\",\"sensors\"],[\"index\",6]]",
+        "[[\"key\",\"sensors\"],[\"index\",7]]",
+        "[[\"key\",\"sensors\"],[\"index\",8]]",
+        "[[\"key\",\"sensors\"],[\"index\",9]]",
+        "[[\"key\",\"sensors\"],[\"index\",10]]",
+        "[[\"key\",\"sensors\"],[\"index\",11]]",
+        "[[\"key\",\"sensors\"],[\"index\",12]]",
+        "[[\"key\",\"sensors\"],[\"index\",13]]",
+        "[[\"key\",\"sensors\"],[\"index\",14]]",
+        "[[\"key\",\"sensors\"],[\"index\",15]]",
+        "[[\"key\",\"sensors\"],[\"index\",16]]",
+        "[[\"key\",\"sensors\"],[\"index\",17]]",
+        "[[\"key\",\"sensors\"],[\"index\",18]]",
+        "[[\"key\",\"sensors\"],[\"index\",19]]",
+        "[[\"key\",\"sensors\"],[\"index\",20]]",
+        "[[\"key\",\"settings\"],[\"index\",0]]",
+        "[[\"key\",\"settings\"],[\"index\",1]]",
+        "[[\"key\",\"settings\"],[\"index\",2]]"
+      ],
+      "steps": 6630,
+      "epochs": 15,
+      "seed": 42,
+      "files": {
+        "checkpoint": {
+          "member": "checkpoint.npz",
+          "sha256": "sha256:98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e"
+        },
+        "profile": {
+          "member": "baselines/configs/C.json",
+          "sha256": "sha256:bbdfc7cac9cea81fe578db9ab1e1b398140723bb1c70353d9a9de4544187f4d3"
+        },
+        "train": {
+          "member": "public/train.jsonl",
+          "sha256": "sha256:fcfaeaf1e50a0cc01766dfba5fd34c7369f1fe14bf583111837e847865fac281"
+        },
+        "validation": {
+          "member": "public/validation.jsonl",
+          "sha256": "sha256:0cc747f9998c5d7ee1e4eac6aec0db9f5ed4d2de149a1b1cbe689cce6b6aaca7"
+        }
+      },
+      "train_rows": 113089,
+      "validation_rows": 23049,
+      "validation_metrics": {
+        "mae": 38.89982982666355,
+        "rmse": 52.86857256611151
+      },
+      "source_sha256": {
+        "model.py": "sha256:325026d80747eb36f39c8df1be02b640ae21b3cd082827c66aacbdf273dd61c5",
+        "data.py": "sha256:6099e312829ac3aaf48209ec1f618532c4a8552fedf73f09cf31c8876261db65",
+        "train.py": "sha256:77043a0a944efff434a690fbe4749e9fe5601c38f98e58df116a2ef6ba13ba0a",
+        "predict.py": "sha256:80e6787cd862dfefd85cd6bfcd73b5577dd90e202dd3d5bb9f18a52761807452"
+      }
+    }
+  },
+  "simulation": {
+    "A": {
+      "events": [
+        {
+          "event": "D1",
+          "batch": 3,
+          "rows": 1586,
+          "role": "dev_learn_after_scored"
+        },
+        {
+          "event": "D2",
+          "batch": 4,
+          "rows": 161,
+          "role": "dev_learn_after_scored"
+        },
+        {
+          "event": "D3",
+          "batch": 5,
+          "rows": 197,
+          "role": "dev_learn_after_scored"
+        },
+        {
+          "event": "D4",
+          "batch": 6,
+          "rows": 2300,
+          "role": "dev_learn_after_scored"
+        },
+        {
+          "event": "D5",
+          "batch": 7,
+          "rows": 3613,
+          "role": "dev_learn_after_scored"
+        },
+        {
+          "event": "D6",
+          "batch": 8,
+          "rows": 294,
+          "role": "dev_learn_after_scored"
+        }
+      ],
+      "locked_batches": [
+        9,
+        10
+      ],
+      "locked_rows": 4070
+    },
+    "B": {
+      "events": [
+        {
+          "event": "D1",
+          "bearing": "Bearing1_5",
+          "rows": 52,
+          "role": "audit_only"
+        },
+        {
+          "event": "D2",
+          "bearing": "Bearing2_5",
+          "rows": 339,
+          "role": "gate_only"
+        }
+      ],
+      "locked_bearings": [
+        "Bearing3_5"
+      ],
+      "locked_rows": 114,
+      "raw_conversion": "blocked_until_feature_equivalence_verified"
+    },
+    "C": {
+      "events": [
+        {
+          "subset": "FD002",
+          "source_split": "train",
+          "first_unit": 222,
+          "last_unit": 231,
+          "event": "D1",
+          "role": "dev_learn_after_scored"
+        },
+        {
+          "subset": "FD002",
+          "source_split": "train",
+          "first_unit": 232,
+          "last_unit": 241,
+          "event": "D2",
+          "role": "dev_learn_after_scored"
+        },
+        {
+          "subset": "FD002",
+          "source_split": "train",
+          "first_unit": 242,
+          "last_unit": 251,
+          "event": "D3",
+          "role": "dev_learn_after_scored"
+        },
+        {
+          "subset": "FD002",
+          "source_split": "train",
+          "first_unit": 252,
+          "last_unit": 260,
+          "event": "D4",
+          "role": "dev_learn_after_scored"
+        },
+        {
+          "subset": "FD004",
+          "source_split": "train",
+          "first_unit": 212,
+          "last_unit": 221,
+          "event": "D5",
+          "role": "dev_learn_after_scored"
+        },
+        {
+          "subset": "FD004",
+          "source_split": "train",
+          "first_unit": 222,
+          "last_unit": 231,
+          "event": "D6",
+          "role": "dev_learn_after_scored"
+        },
+        {
+          "subset": "FD004",
+          "source_split": "train",
+          "first_unit": 232,
+          "last_unit": 240,
+          "event": "D7",
+          "role": "dev_learn_after_scored"
+        },
+        {
+          "subset": "FD004",
+          "source_split": "train",
+          "first_unit": 241,
+          "last_unit": 249,
+          "event": "D8",
+          "role": "dev_learn_after_scored"
+        }
+      ],
+      "audit_units": [
+        {
+          "subset": "FD001",
+          "source_split": "train",
+          "first_unit": 86,
+          "last_unit": 100
+        }
+      ],
+      "gate_units": [
+        {
+          "subset": "FD003",
+          "source_split": "train",
+          "first_unit": 86,
+          "last_unit": 100
+        }
+      ],
+      "fixed_gate_after_event": "D4",
+      "locked_source_split": "test",
+      "locked_engines": 707,
+      "locked_scoring": "last_observed_cycle_only"
+    }
+  }
+}

@@ -1,0 +1,312 @@
+{
+  "baseline_claim": {
+    "cost_guard": "训练步数、Token、墙钟与内存随证据登记；不因成本放宽质量门槛",
+    "improve": {
+      "note": "r4 与 r1 同口径；r4 的对照基线是 r1 冻结运行 outputs/experiments/d4-stream/gas-stream-r1-20261112T143000Z（E2 均值 0.5688）",
+      "rule": "E2 聚合 Macro-F1 >= E0 聚合 + 0.02；且至少 2 个事件 E2-E0 >= +0.02；且最差批不低于 E0 最差批；且乙醛精确率 >= 0.25 或乙醛无支持时记不可判"
+    },
+    "maintain": {
+      "rule": "E2 每事件固定六类 Macro-F1 >= E0_同批 - 0.02，且 E2 聚合 Macro-F1 >= E0 聚合 - 0.005",
+      "worst_batch_guard": "E2 最差批 Macro-F1 >= E0 最差批 - 0.02"
+    }
+  },
+  "budget": {
+    "max_promotions": 2,
+    "max_qwen_calls": 0,
+    "max_qwen_tokens": 0,
+    "max_rollbacks": 1,
+    "max_total_candidates": 3
+  },
+  "config_id": "gas-control-r8",
+  "decision": {
+    "menu_actions": [
+      "KEEP",
+      "TRAIN"
+    ],
+    "menu_presets": [
+      "c46-heavy-replay-calibrated",
+      "ls-invsqrt-calibrated",
+      "wce-invsqrt-calibrated",
+      "full-layer-calibrated"
+    ],
+    "note": "rule 路径按冻结规则取 fit_rule 第一个预设（=c46-heavy-replay-calibrated）；菜单保留 r4 三个预设供 Qwen/Mock 提案引用（本 config 规则路径预注册）。",
+    "policy": "rule",
+    "qwen_default": false,
+    "rule_default_preset": "c46-heavy-replay-calibrated"
+  },
+  "description": "Round-six paired CPU experiment gas-horizon",
+  "evidence_class": "A_SIMULATED",
+  "evidence_scope": "DEV_REPLAY_OBSERVED_BATCHES",
+  "fit_rule": {
+    "fit_eligible_from_round": 1,
+    "init_fit_allowed": true,
+    "max_samples": 8000,
+    "presets": [
+      {
+        "batch_size": 128,
+        "class_weights": {
+          "formula": "inverse_sqrt"
+        },
+        "description": "边界难例加权：父模型（当前现役臂）对拟合池样本的 margin 越低权重越高，按冻结 class46 类别配额做同总样本数重采样（仅用拟合池样本）",
+        "epochs": 5,
+        "learning_rate": 0.003,
+        "loss_variant": {
+          "label_smoothing": 0.05
+        },
+        "predict_calibration": {
+          "extra_boost": {
+            "6": 1.5
+          },
+          "kind": "prior_boost",
+          "per_class_tau": {
+            "4": 0.15
+          },
+          "tau": 0.3
+        },
+        "preset_id": "c46-boundary-hard-calibrated",
+        "replay": "",
+        "round12_recipe": {
+          "causal_note": "只用已晋升现役臂对该起点时刻拟合池样本的预测；无未来事件标签",
+          "class_quota_policy": "class46_heavy",
+          "kind": "boundary_hard_v1",
+          "margin": "p_true - max_other (incumbent calibrated probabilities)",
+          "temperature": 0.5,
+          "total_unchanged": true
+        },
+        "seed": 42
+      },
+      {
+        "batch_size": 128,
+        "class_weights": {
+          "formula": "inverse_sqrt"
+        },
+        "description": "label smoothing(0.05)+逆 sqrt 类权重 + 逐类先验校准（甲苯额外增益、乙醛温和提升）：同时抑制甲苯→乙醛误报与乙醛漏报（r4 默认路径）",
+        "epochs": 5,
+        "learning_rate": 0.003,
+        "loss_variant": {
+          "label_smoothing": 0.05
+        },
+        "predict_calibration": {
+          "extra_boost": {
+            "6": 1.5
+          },
+          "kind": "prior_boost",
+          "per_class_tau": {
+            "4": 0.15
+          },
+          "tau": 0.3
+        },
+        "preset_id": "ls-invsqrt-calibrated",
+        "seed": 42
+      },
+      {
+        "batch_size": 128,
+        "class_weights": {
+          "formula": "inverse_sqrt"
+        },
+        "description": "逆 sqrt 类权重加权交叉熵 + 逐类先验校准（乙醛不额外提升、甲苯额外增益）：保守校准的加权损失对照",
+        "epochs": 5,
+        "learning_rate": 0.003,
+        "predict_calibration": {
+          "extra_boost": {
+            "6": 2.0
+          },
+          "kind": "prior_boost",
+          "per_class_tau": {
+            "4": 0.05
+          },
+          "tau": 0.45
+        },
+        "preset_id": "wce-invsqrt-calibrated",
+        "seed": 42
+      },
+      {
+        "batch_size": 128,
+        "description": "r2 语义全层续训（无类权重、无平滑）+ 相同逐类先验校准：校准对照",
+        "epochs": 5,
+        "learning_rate": 0.003,
+        "predict_calibration": {
+          "extra_boost": {
+            "6": 1.5
+          },
+          "kind": "prior_boost",
+          "per_class_tau": {
+            "4": 0.15
+          },
+          "tau": 0.3
+        },
+        "preset_id": "full-layer-calibrated",
+        "seed": 42
+      }
+    ],
+    "released_events_allowed": true,
+    "sample_policy": "r5：样本集合/总样本数与 r2/r4 相同（init_fit + 已评分事件，不含门控/未来事件）；c46-heavy-replay-calibrated 预设先按 class4/6 重采样回放（同总样本数，只使用拟合池内已获准历史标签），再训练；其余预设不改样本集合。"
+  },
+  "gate_rule": {
+    "max_class1_recall_drop": 0.1,
+    "min_class4_precision": 0.25,
+    "min_delta_class4_recall": 0.05,
+    "min_delta_macro_f1": 0.02,
+    "min_support": 100,
+    "min_support_c1": 20,
+    "min_support_c4": 20,
+    "note": "逐字沿用 r1/r2 冻结阈值；气体 PASS=STAGE、REJECT=REJECT，不产生 DEFER；r4 不改门控",
+    "rule_id": "gas-gate-r2-frozen"
+  },
+  "monitoring": {
+    "alert_when_any": {
+      "class1_recall_drop": {
+        "op": ">",
+        "value": 0.1
+      },
+      "false_alarm_rate_c4": {
+        "op": ">",
+        "value": 0.1
+      },
+      "macro_f1_below_static": {
+        "op": ">",
+        "value": 0.02
+      },
+      "precision_c4": {
+        "op": "<",
+        "value": 0.25
+      }
+    },
+    "gate_decision_untouched": true,
+    "metrics": [
+      "support_share_c4",
+      "precision_c4",
+      "false_alarm_rate_c4",
+      "class1_recall",
+      "macro_f1"
+    ],
+    "min_support": 100,
+    "missing_label_policy": "UNJUDGEABLE（不伪造、不因缺标签回滚）",
+    "rollback_when_alert_and": [
+      "macro_f1 < max(static_same_batch, pre_promotion_champion) - 0.02",
+      "or 2 consecutive ALERT events"
+    ],
+    "rule_id": "gas-monitor-r1"
+  },
+  "preregistered": true,
+  "preregistration": {
+    "author": "gas-opt",
+    "control_initial_artifact_sha256": "sha256:fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757",
+    "created_at": "2026-11-12T18:16:48Z",
+    "initial_artifact_sha256": "sha256:69dbc4ba950c11a50028f573ed1d470c5c784ce76bd98568c87e526ffedbd2aa",
+    "offline_selection_evidence": {
+      "causal_trajectory_matrix": "outputs/experiments/d5r5-gas/gas-r5-traj-r5m0-20261112T181352Z/trajectory.json",
+      "note": "离线选择基于冻结触发/门控/预算的因果轨迹仿真（DEV_REPLAY）：新 M0 + dev-01/dev-04 机会时点 + c46-heavy 回放离线 E2 均值 0.759286；r4 官方 + r4 触发离线精确复现 0.688993。离线值是DEV_REPLAY 预估，不是在线成绩。",
+      "sanity_reproduce_r4": "outputs/experiments/d5r5-gas/gas-r5-sanity-20261112T181126Z/sanity.json"
+    },
+    "paired_controls": [
+      "r4 官方配置同数据流复跑（configs/drift/gas_stream_r4.json）"
+    ],
+    "plan_config": "configs/data_splits/gas_e0e2_mlp_full_r5.json",
+    "single_changes_vs_r4": [
+      "initial_artifact: 官方 checkpoint → r5 重训 M0",
+      "trigger_rule: 增加 r5_schedule（[1,4]），原三条 clauses 保留（作为非调度事件的兜底证据条款，语义不变）",
+      "fit_rule.presets: 新增并置顶 c46-heavy-replay-calibrated"
+    ]
+  },
+  "qwen": {
+    "enabled": false,
+    "note": "真实 Qwen 决策路径由单独联调证据验证；本配置规则路径预注册、运行期间不变"
+  },
+  "rollback_rule": {
+    "effective_from": "next_event",
+    "max_rollbacks": 1,
+    "restore": [
+      "weights",
+      "preprocessing",
+      "optimizer"
+    ],
+    "rule_id": "gas-rollback-r1"
+  },
+  "round13_program": {
+    "base_config": {
+      "path": "configs/run_modes/round12_gas_recipe-r6-boundary-hard.json",
+      "sha256": "b7dfe7772f0ba77f283c627e2bd1faabb39f223a8b9a0e74fc73254552c3ec5e"
+    },
+    "budget_account": {
+      "adaptation_row_epochs": 40470,
+      "adaptation_update_steps": 330,
+      "allocation_rule": "per candidate: epochs = min(5, max(1, floor(remaining / (steps_per_epoch * expected_remaining_candidates)))); each training charges its actual steps; leftover budget is not transferred",
+      "matched_candidate_step_budget": 130,
+      "target_total_update_steps": 460
+    },
+    "candidate_recipe": "boundary_hard_v1 (frozen R12 R6, epochs allocated by the matched-budget rule)",
+    "initial_adaptation": {
+      "attach_calibration": false,
+      "batch_size": 128,
+      "class_weights": null,
+      "epochs": 30,
+      "label_smoothing": null,
+      "learning_rate": 0.003,
+      "loss": "official_softmax_cross_entropy",
+      "recipe": "r5_official_ce_ep30_warm_continuation",
+      "replay": "",
+      "seed": 42,
+      "source_evidence": "outputs/experiments/d5r5-gas/gas-r5-m0-20261112T181159Z/m0_report.json"
+    },
+    "parent": "official fd1e08b2",
+    "role": "main_arm_budget_matched",
+    "round": 13
+  },
+  "round6": {
+    "policy": "horizon_only",
+    "scored_horizon": 6
+  },
+  "schema": "zxe-drift-stream-config/1.0",
+  "source": {
+    "kind": "gas_two_phase",
+    "locked_units": [
+      "gas.batch9",
+      "gas.batch10"
+    ],
+    "plan_config": "configs/data_splits/gas_e0e2_mlp_full.json"
+  },
+  "task_key": "A",
+  "trigger_rule": {
+    "clauses": [
+      {
+        "id": "class4_recall_low",
+        "metric": "recall_c4",
+        "min_support": 20,
+        "note": "r1/r2 冻结：乙醛支持>=20 且召回<=0.50",
+        "op": "<=",
+        "value": 0.5
+      },
+      {
+        "id": "macro_f1_low",
+        "metric": "macro_f1_fixed6",
+        "note": "r1/r2 冻结：固定六类 Macro-F1<=0.62",
+        "op": "<=",
+        "value": 0.62
+      },
+      {
+        "id": "class1_precision_low",
+        "metric": "precision_c1",
+        "note": "r1/r2 冻结：乙醇精确率<=0.60",
+        "op": "<=",
+        "value": 0.6
+      }
+    ],
+    "min_scored_events_before_train": 1,
+    "r4_clauses_unchanged": true,
+    "r5_schedule": {
+      "budget_unchanged": true,
+      "gate_unchanged": true,
+      "note": "调度只决定‘何时训练’，是否训练仍受 max_total_candidates=3、pending candidate、未来事件存在等既有冻结条件约束；候选仍需通过冻结门控与晋升规则。原三条 clauses 在非调度事件上照常评估（本配置中它们只在事件 2/3/5/6 兜底，若命中且预算允许仍可训练——与 r4 语义一致，不在 r5 调度点强制 KEEP）。",
+      "paired_r4_trigger": "configs/drift/gas_stream_r4.json trigger_rule（r1/r2 冻结条款，无调度）",
+      "rationale": "机会成本/时点门控（只用已评分事件数，不读评估批标签）：事件 1 评分后是最早合法使用释放标签的时点，训练的第 1 个候选可在事件 2 前向门控、事件 3 生效；事件 4 是最后一个‘训练→下一事件门控→再下一事件生效（=事件 6，最后一个已评分批）’仍能影响评分的时点，因此第 2 个候选安排在事件 4。事件 5 训练只能门控事件 6、无后续生效批，属零收益，故不训练。",
+      "rule_id": "gas-r5-opportunity-schedule",
+      "train_on_scored_events": [
+        1,
+        4
+      ]
+    },
+    "rule_id": "gas-trigger-r5-scheduled-opportunity",
+    "source": "r1/r2 冻结条款（逐字不变）+ r5 预注册机会时点调度（gas-opt 2026-11-13）"
+  }
+}

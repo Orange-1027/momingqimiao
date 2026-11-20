@@ -1,0 +1,36 @@
+{
+  "profile_id": "zxe-formal-platform/2026-11-12-r1",
+  "evidence_class": "PLATFORM",
+  "status": "blocked_pending_sdk",
+  "purpose": "正式评测平台适配档：只登记运行时注入变量名与解锁条件；本轮不启用、不发请求、不产生 PLATFORM 证据。",
+  "live_enable_env": "ZHIXUN_PLATFORM_SDK_ENABLE_LIVE",
+  "live_enable_required_value": "1",
+  "env": {
+    "sdk_version": "PLATFORM_SDK_VERSION",
+    "endpoint": "PLATFORM_SDK_ENDPOINT",
+    "api_key": "PLATFORM_SDK_API_KEY",
+    "secret_file": "PLATFORM_SDK_SECRET_FILE",
+    "approved_endpoints": "PLATFORM_SDK_APPROVED_ENDPOINTS"
+  },
+  "runtime_requirements": [
+    "官方 SDK 文档/包已取得并登记 SHA-256",
+    "formal_gate 解锁条件全部满足",
+    "队长书面授权试运行并登记额度",
+    "契约字段映射与样例回执双人复核"
+  ],
+  "blocked_fields": [
+    "sdk_version",
+    "sdk_receipt_id",
+    "platform_raw_status",
+    "platform_raw_receipt_sha256",
+    "effective_at",
+    "platform_submitted_at"
+  ],
+  "blocked_reason": "正式 SDK 未取得；字段语义（ACK/幂等/生效点）与网络白名单未确认。",
+  "forbidden_until_unblocked": [
+    "真实平台调用",
+    "正式提交",
+    "把本地模拟回执标为 PLATFORM",
+    "把估计值写成官方 usage/费用"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "schema": "zxe-unified-run-config/1.0",
+  "config_id": "unified-synthetic-real-adapter-B",
+  "task_key": "B",
+  "mode": "local_stream",
+  "description": "轴承B-RUL真实适配器（官方B包34维、分钟单位）+ 合成数据流（SYNTHETIC_ONLY）。",
+  "core": {"seed": 42, "operator": "lead"},
+  "fixture": {
+    "fixture_id": "real-adapter-synthetic-B",
+    "source": "synthetic",
+    "adapter_kind": "real",
+    "n_events": 4,
+    "samples_per_event": {"B": 96},
+    "init_fit_samples": {"B": 192},
+    "fit_eligible_from_round_base": 1,
+    "trigger_rule": {"kind": "event_orders", "orders": [1]}
+  }
+}

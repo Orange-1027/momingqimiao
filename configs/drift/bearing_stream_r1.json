@@ -1,0 +1,168 @@
+{
+  "schema": "zxe-drift-stream-config/1.0",
+  "config_id": "bearing-stream-r1",
+  "task_key": "B",
+  "evidence_class": "A_SIMULATED",
+  "evidence_scope": "DEVICE_ARRIVAL_STREAM",
+  "description": "轴承 B-RUL 真实漂移数据流：dev 事件=工况2三台独立设备 Bearing2_1/2_2/2_3 按到达顺序；init_fit=官方包 public/train.jsonl 角色外获准轴承（Bearing1_1/1_2 等，见 roles）；候选门控=到达后的下一台独立设备（前向影子）；门控块 Bearing2_4（官方 validation 公开行）与 Bearing2_5（原始重建，特征等价已验收）只做独立门控、不拟合；Bearing1_5 仅审计；Bearing3_5 锁定不读。指标=分钟级 RMSE/MAE、逐设备与最差设备、高估率/P95。",
+  "preregistered": true,
+  "source": {
+    "kind": "bearing_two_phase",
+    "package_id": "cpu-b-rul-20261110-v1",
+    "data_subdir": "XJTU-SY_Bearing_Datasets",
+    "roles": {
+      "init_fit_units": [
+        "bearing.35Hz12kN.Bearing1_1",
+        "bearing.35Hz12kN.Bearing1_2"
+      ],
+      "init_valid_units": [
+        "bearing.35Hz12kN.Bearing1_3"
+      ],
+      "dev_units": [
+        {
+          "event_id": "bearing-dev-01",
+          "unit_id": "bearing.37.5Hz11kN.Bearing2_1",
+          "arrival_order": 1
+        },
+        {
+          "event_id": "bearing-dev-02",
+          "unit_id": "bearing.37.5Hz11kN.Bearing2_2",
+          "arrival_order": 2
+        },
+        {
+          "event_id": "bearing-dev-03",
+          "unit_id": "bearing.37.5Hz11kN.Bearing2_3",
+          "arrival_order": 3
+        }
+      ],
+      "gate_units": [
+        {
+          "event_id": "bearing-gate-01",
+          "unit_id": "bearing.37.5Hz11kN.Bearing2_4",
+          "arrival_order": 4
+        },
+        {
+          "event_id": "bearing-gate-02",
+          "unit_id": "bearing.37.5Hz11kN.Bearing2_5",
+          "arrival_order": 5
+        }
+      ],
+      "audit_units": [
+        "bearing.35Hz12kN.Bearing1_5"
+      ],
+      "locked_units": [
+        "bearing.40Hz10kN.Bearing3_5"
+      ]
+    },
+    "features": "官方 34 维（双通道各 17 维）；官方包 public 行直接使用，原始 CSV 用 training.extract_channel_features 重建并做等价核验",
+    "labels": "RUL_minutes = (last_snapshot_index - current_snapshot_index) * 1；label_provenance=draft（包声明 approved，平台正式准入待复验）"
+  },
+  "baseline_claim": {
+    "maintain": {
+      "rule": "E2 聚合 RMSE <= E0 聚合 RMSE * 1.01；任一设备 RMSE 恶化 <= 2%；高估率恶化 <= 2pp",
+      "worst_device_guard": "最差设备 RMSE 恶化 <= 2%",
+      "max_mean_relative_regression": 0.01
+    },
+    "improve": {
+      "rule": "E2 聚合 RMSE 相对 E0 <= -1%；关键设备（支持数>=200）RMSE 未恶化 >= +2%；高估率恶化 <= 2pp；P95 高估未恶化 >= 5%",
+      "min_mean_relative_improvement": -0.01
+    },
+    "insufficient_support_rule": "门控事件独立设备数 < 2 或快照支持 < 200 时记证据不足（DEFER），不晋升、不宣称收益"
+  },
+  "budget": {
+    "max_total_candidates": 2,
+    "max_promotions": 1,
+    "max_rollbacks": 1,
+    "max_qwen_calls": 0,
+    "max_qwen_tokens": 0
+  },
+  "trigger_rule": {
+    "rule_id": "bearing-trigger-r1",
+    "min_scored_events_before_train": 1,
+    "train_when_any": [
+      "rmse_vs_static >= +1%",
+      "overestimate_rate_delta >= +2pp"
+    ],
+    "dev_note": "三个 dev 事件均为到达即漂移监测；触发不依赖门控数据",
+    "explore_first_event": true,
+    "explore_note": "预注册探索预算：首个已评分事件后训练1个候选做前向门控；后续事件仅静态漂移触发。"
+  },
+  "gate_rule": {
+    "rule_id": "bearing-gate-d03-compatible",
+    "min_support_samples": 200,
+    "min_independent_units": 2,
+    "improve_rmse_relative": -0.01,
+    "reject_rmse_relative": 0.01,
+    "reject_overestimate_rate_delta": 0.02,
+    "detail": "沿用 D0-3 已登记阈值（相对改善 >=1% 记 IMPROVED；>=1% 恶化 / 关键组+2% / 高估风险+2pp 或 P95+5% 记 REGRESSED）；支持不足 DEFER"
+  },
+  "monitoring": {
+    "rule_id": "bearing-monitor-r1",
+    "metrics": [
+      "rmse",
+      "mae",
+      "overestimate_rate",
+      "overestimate_p95"
+    ],
+    "min_support_units": 1,
+    "min_support_samples": 200,
+    "alert_when_any": {
+      "rmse_vs_static_relative": {
+        "op": ">",
+        "value": 0.02
+      },
+      "overestimate_rate_delta": {
+        "op": ">",
+        "value": 0.02
+      }
+    },
+    "rollback_when_alert_and": [
+      "rmse > static_same_batch * 1.02",
+      "or 2 consecutive ALERT events"
+    ],
+    "missing_label_policy": "UNJUDGEABLE",
+    "gate_decision_untouched": true
+  },
+  "rollback_rule": {
+    "rule_id": "bearing-rollback-r1",
+    "max_rollbacks": 1,
+    "restore": [
+      "weights",
+      "preprocessing",
+      "optimizer"
+    ],
+    "effective_from": "next_event"
+  },
+  "fit_rule": {
+    "init_fit_allowed": true,
+    "released_events_allowed": true,
+    "fit_eligible_from_round": 1,
+    "max_samples": 8000,
+    "sample_policy": "整根设备；init_fit 设备 + 已评分 dev 事件设备；门控/审计/锁定设备永不进入拟合",
+    "presets": [
+      {
+        "preset_id": "continuation-lr0.0003",
+        "description": "官方 checkpoint 接续 1 epoch，lr=3e-4，batch=64（D0-3 已登记）",
+        "epochs": 1,
+        "learning_rate": 0.0003,
+        "batch_size": 64,
+        "seed": 42
+      }
+    ]
+  },
+  "decision": {
+    "policy": "rule",
+    "menu_actions": [
+      "KEEP",
+      "TRAIN"
+    ],
+    "menu_presets": [
+      "continuation-lr0.0003"
+    ],
+    "qwen_default": false
+  },
+  "qwen": {
+    "enabled": false,
+    "note": "Qwen 决策路径由单独联调证据验证；规则路径预注册"
+  }
+}

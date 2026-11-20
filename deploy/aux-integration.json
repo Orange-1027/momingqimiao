@@ -1,0 +1,145 @@
+{
+  "schema": "r18-p4-aux-integration/1.0",
+  "created_at": "2026-11-20T14:03:18+0800",
+  "policy_basis": {
+    "organizer_clarification": "ORG-20261120: model nesting and pre-trained auxiliary weights may travel with the image; the main checkpoint must still be continued from the platform parent every round; auxiliaries must be declared.",
+    "leak_correction": "Lead correction 2026-11-20: the R18 engine repro C aux is the final-round refit (fit on init_fit + all 12 released events); freezing it into the image would leak later-event labels. R_aux/R_aux_1ep forward arms were marked LEAKED and 49.34 retracted."
+  },
+  "integration_points": {
+    "runtime_module": "platform_sdk/aux_models.py",
+    "predict_entry": "platform_sdk/contest_submission.py:predict",
+    "train_entry": "platform_sdk/contest_submission.py:train",
+    "declaration_sink": "round state aux_declaration.json + finish configuration['aux']",
+    "b_calibration": "platform_sdk/contest_submission.py:attach_b_prediction_calibration",
+    "image_defaults": {
+      "CONTEST_AUX_MODE": "off",
+      "CONTEST_AUX_DIR": "/app/aux",
+      "CONTEST_B_TEMPER": "0.995"
+    }
+  },
+  "runtime_contract": {
+    "pure_numpy": true,
+    "forbidden_runtime_deps": [
+      "sklearn",
+      "pandas",
+      "torch",
+      "scipy",
+      "joblib"
+    ],
+    "fallback": "every manifest/artifact/inference failure returns the plain MLP prediction with a bounded reason code; predict never raises because of the aux slot",
+    "fail_closed_mode": "unset/unknown CONTEST_AUX_MODE -> off",
+    "size_policy": "aux dir total < 5 MiB; image tar <= 1.5 GiB target, 2 GiB hard (transcript-only) limit"
+  },
+  "datasets": {
+    "C": {
+      "status": "CONDITIONAL_NOT_DEPLOYED_DEFAULT",
+      "aux_in_image": false,
+      "why": "harvested aux is the final-round refit; legal path needs per-round online refit on the round's own FIT pool + a verified host channel carrying the aux artifact into predict (both unverified)",
+      "conditional_interface": {
+        "format": "r18.c-aux-histgb-residual/1.0",
+        "feature_dim": 24,
+        "transform": "corr=clip(hgb(design),+/-15); pred=max(0,mlp+corr)"
+      },
+      "research_metrics_not_a_deployment_claim": {
+        "mean_event_rmse_online_refit": 51.214564450446936,
+        "e0_mean_event_rmse": 53.179291619544934,
+        "delta": -1.9647271690979977,
+        "source": "R18 engine repro (forward-only, not deployed)"
+      }
+    },
+    "A": {
+      "status": "CONDITIONAL_NOT_RUN",
+      "aux_in_image": false,
+      "why": "only an aux trained on the official public train 445 rows is legal to discuss (batch2 projection +0.016 / gas_risk PASS; forward event domain 0.326 worse than static 0.4203); no portable npz delivered in the window",
+      "conditional_interface": {
+        "format": "r18.a-aux-histgb-classifier/1.0",
+        "fusion": "p=(1-w)*p_mlp + w*softmax(aux logits), w=0.5"
+      }
+    },
+    "B": {
+      "status": "DEPLOYED_DEFAULT_CHECKPOINT_CALIBRATION",
+      "aux_in_image": false,
+      "mechanism": "checkpoint metadata.predict_calibration {format: contest.affine-calib.v1, kind: affine, scale: 0.995, offset: 0.0}; applied by baselines.Model.predict on every load",
+      "attached_by": "contest_submission.attach_b_prediction_calibration after the parent-continued training run",
+      "semantics": {
+        "extra_training_steps": 0,
+        "weights_or_adam_changed": false,
+        "standardisation_unchanged": true,
+        "validation_after": "recomputed from the calibrated checkpoint so local metrics and the formal predict entry share one definition",
+        "rollback_switch": "CONTEST_B_TEMPER=off removes the calibration again (used by the parity image)"
+      },
+      "provenance": {
+        "frozen_prior_declaration": "declared frozen prior 0.995; no validation/test/hidden label used",
+        "repro_evidence": "repro/bearing/candidates.json C2 official tempered scale",
+        "forward_evidence": "R18 forward matrix R_temper995: mean event RMSE 322.446 vs static 322.8259 (-0.38), 2 trainings, 1 promotion"
+      }
+    }
+  },
+  "b_calibration": {
+    "scale": 0.995,
+    "offset": 0.0,
+    "format": "contest.affine-calib.v1",
+    "kind": "affine",
+    "fit_declaration": {
+      "rows": 7032,
+      "fit_ids_sha256": "sha256:71b2663fffd3d7ef6dca8a7b3feb31c3feb96c57f385335d03041a5fa431054a",
+      "source": "R18 bearing C2 tempered hedge (repro/bearing/candidates.json)"
+    },
+    "forward_check": {
+      "mean_event_rmse": 322.4460185858468,
+      "static_mean_event_rmse": 322.82590126546694,
+      "delta": -0.37988267962015243,
+      "trainings": 2,
+      "promotions": 1
+    }
+  },
+  "tests": {
+    "unit_test_file": "tests/unit/test_aux_models.py",
+    "unit_test_count": 15,
+    "container_checks": {
+      "describe": "PASS",
+      "environment": "PASS",
+      "c_predict_default_off": "PASS",
+      "c_predict_conditional_aux": "PASS",
+      "c_aux_fallback": "PASS",
+      "b_checkpoint_calibration": "PASS",
+      "smoke_round1_parity": "PASS",
+      "smoke_multiround_parity": "PASS",
+      "smoke_multiround_candidate": "EXPECTED_DRIFT_STUB"
+    },
+    "fuse_equivalence": {
+      "engine_synthetic_conditional_aux_container_vs_local": 8.526512829121202e-14,
+      "engine_default_off_container_vs_local_mlp": 8.526512829121202e-14,
+      "aux_on_vs_off_max_abs_delta": 1.5051874902210898,
+      "missing_aux_fallback_delta": 0.0,
+      "corrupt_aux_fallback_delta": 0.0,
+      "gas_classifier_bundle": "NOT_RUN (no portable gas aux delivered in the deployment window; generic classifier fusion covered by tests/unit/test_aux_models.py synthetic 2-class bundle)",
+      "b_calibration_container_vs_0p995": 0.0
+    }
+  },
+  "sha256": {
+    "aux_models": "dcb9ec9a1ceb62a9c63cb06ed05945ca5d9dedf576ae88f8f2a1d623cca14311",
+    "contest_submission": "290bb50110ff3394ff387159eb4160455d5b50fad37d882725442d3dc45a3a5e",
+    "dockerfile": "da177ba86c391b42f2f7df5745cfe2de49b2981cbf1db867d28b79734e150185",
+    "aux_manifest": "c9ec71a4cb7bbe10736391055fe1592c99240bbbd9e89df0b7cecd3b521b0c29",
+    "aux_readme": "0575b0503ac33bd5500977f44df8d0016771f7cfbcf4c55cb35ea7d4b7bbc98a",
+    "delivery_identity": "7bc113d3ac2dbf398b9e75e35331f40997a890aa988d0cb71f2365f67bcdeefa",
+    "run_acceptance_script": "72ae3c6a768bcd10300b99a3545b4c7b4a347b00ddf8e68997a8306117e18c3b",
+    "test_aux_models": "92e08ffdc3e30fab5e5d4cbec6d56c5a6a4a5987c7e74a872539b8bd269e5024",
+    "aux/aux\\manifest.json": "c9ec71a4cb7bbe10736391055fe1592c99240bbbd9e89df0b7cecd3b521b0c29",
+    "aux/aux\\README.md": "0575b0503ac33bd5500977f44df8d0016771f7cfbcf4c55cb35ea7d4b7bbc98a"
+  },
+  "evidence": {
+    "docker_acceptance": "D:\\zhixun-engine\\deploy\\docker-acceptance\\docker-acceptance.json",
+    "docker_acceptance_sha256": "93b52be971afda0ff212e1c4ce7eff116f7cde6da77182b08c218d5fc52132aa",
+    "smoke_round1_parity": "D:\\zhixun-engine\\deploy\\docker-acceptance\\smoke-round1-parity.json",
+    "smoke_round1_parity_sha256": "8fd3fac8b41848e8c6fd19ab67b410e193c41de8c2f1783b07e4be40678889b1",
+    "smoke_multiround": "D:\\zhixun-engine\\deploy\\docker-acceptance\\smoke-multiround-candidate.json",
+    "smoke_multiround_sha256": null
+  },
+  "unverified": [
+    "real host acceptance of a custom predict-time aux artifact",
+    "real host candidate scoring entry (DEL-006)",
+    "real Gateway behaviour (no network in these checks)"
+  ]
+}

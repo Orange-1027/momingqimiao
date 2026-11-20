@@ -1,0 +1,133 @@
+{
+  "schema_id": "zxe-llm-explanation/2026-11-12-r1",
+  "title": "漂移归因证据解释（严格结构化输出）",
+  "description": "大模型对 T8 diagnosis.json 的聚合证据做解释：观察到的变化、可能原因、引用证据、证据缺口、下一步验证/动作建议。additionalProperties=false；动作仅 KEEP/UPDATE/ROLLBACK，只从已登记菜单取；解释器不得执行训练/晋升，候选晋升只能走独立门控。",
+  "x-max-bytes": 12288,
+  "x-strict-types": true,
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "observed_changes",
+    "possible_causes",
+    "evidence_ids",
+    "evidence_gaps",
+    "suggested_action"
+  ],
+  "properties": {
+    "observed_changes": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["change_id", "channel", "description", "evidence_ids"],
+        "properties": {
+          "change_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,47}$"
+          },
+          "channel": {
+            "type": "string",
+            "enum": ["data_quality", "input_drift", "performance", "mixed"]
+          },
+          "description": {"type": "string", "minLength": 1, "maxLength": 240},
+          "evidence_ids": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^ev-[A-Za-z0-9._/-]{1,72}$"
+            }
+          }
+        }
+      }
+    },
+    "possible_causes": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["cause_id", "description", "status", "evidence_ids"],
+        "properties": {
+          "cause_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,47}$"
+          },
+          "description": {"type": "string", "minLength": 1, "maxLength": 200},
+          "status": {
+            "type": "string",
+            "enum": ["SUPPORTED", "UNVERIFIED_NO_DATA", "INSUFFICIENT_EVIDENCE"]
+          },
+          "evidence_ids": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^ev-[A-Za-z0-9._/-]{1,72}$"
+            }
+          }
+        }
+      }
+    },
+    "evidence_ids": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "string",
+        "maxLength": 64,
+        "pattern": "^ev-[A-Za-z0-9._/-]{1,72}$"
+      }
+    },
+    "evidence_gaps": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["gap_id", "description"],
+        "properties": {
+          "gap_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+          },
+          "description": {"type": "string", "minLength": 1, "maxLength": 240}
+        }
+      }
+    },
+    "suggested_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "preset_id", "target"],
+      "properties": {
+        "action": {"type": "string", "enum": ["KEEP", "UPDATE", "ROLLBACK"]},
+        "preset_id": {
+          "type": ["string", "null"],
+          "maxLength": 64,
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+        },
+        "target": {
+          "type": ["string", "null"],
+          "maxLength": 128,
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    }
+  },
+  "x-semantic_rules": {
+    "observed_changes[].channel": "通道分开：data_quality / input_drift / performance / mixed；质量通道失败只进异常处置，不得据此建议训练",
+    "possible_causes[].status": "无对应数据（传感器老化/浓度/温湿度）必须 UNVERIFIED_NO_DATA 且写物理解释待验证缺口",
+    "metric_names": "引用 c4 指标必须用冻结名 support_share_c4 / precision_c4 / false_alarm_rate_c4，不得把占比当精确率",
+    "evidence_ids": "必须属于当前批可见集合或允许引用的历史集合",
+    "suggested_action": "仅 KEEP/UPDATE(preset)/ROLLBACK(已验稳定制品)；不执行、不晋升；manual 的 STAGE/REJECT/DEFER 不是动作枚举"
+  },
+  "not_official_contract": true
+}

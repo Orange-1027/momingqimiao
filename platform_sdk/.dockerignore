@@ -1,0 +1,26 @@
+# Build-context exclusions for the formal platform_sdk image.
+# Only the runtime sources listed in platform_sdk/delivery-identity.json belong
+# in the image; host-side tooling, bytecode caches and local state must not be
+# copied (they are not part of the delivery identity).
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.git/
+.gitignore
+.dockerignore
+delivery_identity.py
+delivery-identity.json
+DELIVERY.md
+README.md
+offline_smoke.py
+offline_termination_check.py
+offline_recipe_check.py
+offline_history_check.py
+run_acceptance.py
+**/*.npz
+**/*.log
+.env
+.env.*

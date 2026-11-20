@@ -1,0 +1,41 @@
+{
+  "schema": "zxe-round13-engine-teacher-config/1.0",
+  "config_id": "round13-engine-teacher-r1",
+  "round": "d5r13",
+  "track": "engine",
+  "evidence_class": "A_SIMULATED",
+  "description": "E-t1 causal-window teacher for the E-t1 arm: condition-normalized 30-cycle causal window summary plus HistGB, cross-fitted over whole machines so the single-point official student never receives an in-fold over-fitted target. The teacher is fit only on then-permitted machines (init_fit + already released dev events) at each decision point. Student inference still needs only the official 24-dimensional input.",
+  "teacher_kind": "temporal_histgb_cond",
+  "teacher_module": "zhixun_engine.tasks.engine_rul.round5.fit_cond_temporal",
+  "teacher_preset": {
+    "window": 30,
+    "n_conditions": 6,
+    "max_iter": 200,
+    "max_depth": 6,
+    "learning_rate": 0.1,
+    "min_samples_leaf": 50,
+    "l2_regularization": 1.0,
+    "random_state": 42
+  },
+  "teacher_preset_provenance": "frozen params of preset engine-temporal-histgb-cond-r5 in outputs/experiments/d5r8/preregistered/engine-control.json (unchanged)",
+  "cross_fitting": {
+    "folds": 3,
+    "fold_unit": "whole machine (never split a machine across folds)",
+    "fold_seed": 931,
+    "rule": "for each decision point k, every fitting machine is assigned to exactly one fold; the teacher for fold f is fit on the other two folds only; the student targets for fold f rows come from that teacher (out-of-fold)",
+    "normalization": "condition model (deterministic k-means on settings only, seed 42) and sensor normalization are re-fitted inside each teacher fold from that fold's permitted rows only",
+    "leakage_rule": "a machine's rows never contribute to the teacher that predicts that same machine; gate machines and official test/RUL are never used"
+  },
+  "student": {
+    "teacher_target_blend_beta": 0.5,
+    "blended_target": "clip(beta * teacher_oof + (1 - beta) * true_label, 0, None)",
+    "everything_else": "identical to C0: same official parent, same rows, same one epoch, same learning rate / batch / seed, official checkpoint.npz output format, real Adam updates",
+    "inference_input": "official 24-dimensional input only (teacher is a training-time device)"
+  },
+  "runtime": {
+    "worker_python": "engine .venv (numpy 2.1, scikit-learn 1.5.2) as an isolated subprocess; the official-format student runs under .venv-d01 (numpy 1.26.4)",
+    "worker_threads": 8,
+    "note": "teacher fitting is a development-time cost; it is reported separately from the deployable student cost"
+  },
+  "selection_rule": "E-t1 enters the research shortlist under exactly the same pooled_next >= 0.5 cycles and guard set as the sampling / objective arms; it is compared with C0 (same rows, same budget, true-label supervision)"
+}

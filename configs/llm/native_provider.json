@@ -1,0 +1,19 @@
+{
+  "schema": "zxe-native-pytrio/1.0",
+  "backend": "native_sdk",
+  "model_id": "Qwen/Qwen3.8-27B",
+  "enable_thinking": false,
+  "max_tokens": 1024,
+  "temperature": 0.0,
+  "top_p": 1.0,
+  "top_k": -1,
+  "seed": 0,
+  "timeout_s": 120,
+  "budget": {
+    "max_calls": 3,
+    "max_total_tokens": 8192
+  },
+  "interpreter_env": "ZHIXUN_PYTRIO_PYTHON",
+  "interpreter_default": "python",
+  "note": "PyTRiO 原生采样 SDK：思考开关由 tokenizer.apply_chat_template(enable_thinking=False) 设置；采样参数由 SamplingParams 设置；凭据仅由 SDK 从全局登录/运行时注入加载，不进入工程进程或证据文件。真实调用按已批准联调预算（≤3 次逻辑请求）执行，每次调用逐笔登记。"
+}

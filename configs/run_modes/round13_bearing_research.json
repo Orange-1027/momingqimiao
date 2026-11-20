@@ -1,0 +1,358 @@
+{
+ "schema": "zxe-round13-bearing-research-config/1.0",
+ "config_id": "bearing-research-r13",
+ "round": "d5r13",
+ "track": "bearing",
+ "owner": "bearing-opt",
+ "created_at": "2026-11-14T00:00:00+08:00",
+ "evidence_class": "A_SIMULATED",
+ "platform_state": "PLATFORM_NOT_CONNECTED",
+ "protocol": {
+  "path": "outputs/experiments/d5r13/protocol/protocol.json",
+  "body_sha256": "f294e6e19b2b9dd8aca716bfd224288fbb72e38bffc3e98f0e96b5131bf37d06"
+ },
+ "parent": {
+  "package_id": "cpu-b-rul-20261110-v1",
+  "checkpoint_path": "D:/Users/1713810750/北京市“人工智能+”创新赛/baseline/cpu-b-rul-20261110-v1/checkpoint.npz",
+  "sha256": "c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4",
+  "steps": 825,
+  "epochs": 15,
+  "learning_rate": 0.003,
+  "format": "contest.cpu-mlp.v1",
+  "input_features": 34,
+  "hidden": 24,
+  "parameter_count": 865
+ },
+ "fit_pool": {
+  "name": "P0-R11-bound-775",
+  "definition": "public/train.jsonl rows whose meta.bearing is in Bearing1_1/1_2/2_1",
+  "units": [
+   "Bearing1_1",
+   "Bearing1_2",
+   "Bearing2_1"
+  ],
+  "rows": 775,
+  "rows_per_unit": {
+   "Bearing1_1": 123,
+   "Bearing1_2": 161,
+   "Bearing2_1": 491
+  },
+  "expected_fit_pool_sha256": "d1b5b4f3d3ac6c1681dc89251b7b08e4e45292105f563f0a137f45dc85cee18f",
+  "verified_from": "outputs/experiments/d5r11/bearing/binding.json proof.fit_pool_sha256",
+  "fit_events": [
+   "init_fit",
+   "bearing-dev-01"
+  ],
+  "release_rule": "dev-01 label released after its scoring seal, fit_eligible_from_round=1",
+  "permitted_history_basis": "R11/R7 stream-isomorphic S1 composition (same candidate fit set)",
+  "excluded": [
+   "Bearing3_1",
+   "Bearing3_2",
+   "Bearing3_3",
+   "Bearing3_4",
+   "Bearing2_4",
+   "Bearing2_5",
+   "Bearing1_5",
+   "Bearing1_3",
+   "Bearing2_2",
+   "Bearing2_3",
+   "Bearing3_5"
+  ]
+ },
+ "data_roles": {
+  "evaluation": {
+   "EIN-LOO": {
+    "units": [
+     "Bearing1_3",
+     "Bearing2_2",
+     "Bearing2_3"
+    ],
+    "meaning": "in-domain whole-root held out from candidate fit; base model saw these roots in its own initial training (disclosed)",
+    "used_for": "primary in-domain selection"
+   },
+   "EVAL": {
+    "units": [
+     "Bearing1_4",
+     "Bearing2_4",
+     "Bearing3_4"
+    ],
+    "meaning": "official validation rows; scoring-only; 2_4 is the R7 gate-01 root",
+    "used_for": "report only, never selection"
+   },
+   "CLEAN": {
+    "units": [
+     "Bearing1_5",
+     "Bearing2_5"
+    ],
+    "meaning": "raw-CSV reconstructed roots never present in the official package and never seen by the base model; 1_5 = R7 audit root, 2_5 = R7 gate-02 root",
+    "used_for": "report only, never selection"
+   },
+   "E40-OBS": {
+    "units": [
+     "Bearing3_1",
+     "Bearing3_2",
+     "Bearing3_3",
+     "Bearing3_4"
+    ],
+    "meaning": "already-observed public 40 Hz whole roots; base-fit-seen 3_1/3_2/3_3 listed separately from base-validation 3_4",
+    "used_for": "40 Hz research screening line, development falsification only"
+   }
+  },
+  "sealed": {
+   "units": [
+    "Bearing3_5"
+   ],
+   "rule": "never constructed, never read, never scored in round thirteen"
+  }
+ },
+ "budget": {
+  "epochs": 8,
+  "steps_per_epoch": 7,
+  "steps": 56,
+  "batch_size": 128,
+  "learning_rate": 0.0003,
+  "seed_primary": 42,
+  "seed_stability": [
+   43,
+   44
+  ],
+  "reference_existing_continuation_steps": 55
+ },
+ "arms": [
+  {
+   "arm_id": "A1-row-control",
+   "kind": "continuation",
+   "mechanism": "per-row sampling",
+   "sampler": "row",
+   "freeze": "full",
+   "anchor_lambda": 0.0,
+   "role": "B-w0 paired control (existing per-row sampling)",
+   "hypothesis": "reference behaviour at matched parent/history/budget"
+  },
+  {
+   "arm_id": "B-w1-devbal",
+   "kind": "continuation",
+   "mechanism": "whole-root balanced fitting",
+   "sampler": "device_balanced",
+   "freeze": "full",
+   "anchor_lambda": 0.0,
+   "role": "B-w1 treatment (equal total weight per whole fit root)",
+   "hypothesis": "H1"
+  },
+  {
+   "arm_id": "B-s1-head",
+   "kind": "continuation",
+   "mechanism": "partial-layer update",
+   "sampler": "row",
+   "freeze": "head_only",
+   "anchor_lambda": 0.0,
+   "role": "B-s1 variant (only w2/b2 updated)",
+   "hypothesis": "H2"
+  },
+  {
+   "arm_id": "B-s1-anchor",
+   "kind": "continuation",
+   "mechanism": "parent-prediction anchored shrinkage",
+   "sampler": "row",
+   "freeze": "full",
+   "anchor_lambda": 1.0,
+   "role": "B-s1 variant (loss = MSE(y) + 1.0 * MSE(parent logits))",
+   "hypothesis": "H2"
+  }
+ ],
+ "reference_arms": [
+  {
+   "arm_id": "A0-static",
+   "kind": "reference",
+   "definition": "official checkpoint c7d819fc as-is"
+  },
+  {
+   "arm_id": "A2-frozen-scale",
+   "kind": "reference",
+   "definition": "0.8182170317598253 * A0 prediction (R7 E2 / R11 evidence binding)"
+  },
+  {
+   "arm_id": "A3-existing-cont",
+   "kind": "reference",
+   "definition": "D0-3 original-format continuation checkpoint ea4da13a"
+  }
+ ],
+ "compositions": [
+  {
+   "composition_id": "C1-devbal-anchor",
+   "arms": [
+    "B-w1-devbal",
+    "B-s1-anchor"
+   ],
+   "definition": "balanced sampling with the parent-anchored loss"
+  },
+  {
+   "composition_id": "C2-devbal-head",
+   "arms": [
+    "B-w1-devbal",
+    "B-s1-head"
+   ],
+   "definition": "balanced sampling with only w2/b2 updated"
+  },
+  {
+   "composition_id": "C3-best-frozen-scale",
+   "arms": [
+    "<best single-factor>",
+    "A2-frozen-scale"
+   ],
+   "definition": "best single-factor checkpoint predictions multiplied by 0.8182170317598253"
+  }
+ ],
+ "metrics": {
+  "error_direction": "e = prediction - truth (minutes); e>0 is RUL overestimation",
+  "per_root": [
+   "RMSE",
+   "MAE",
+   "mean_error",
+   "overestimate_rate",
+   "positive_error_p95",
+   "max_abs_error",
+   "n_samples"
+  ],
+  "whole_root_equal_weight": {
+   "WRE_RMSE": "sqrt(mean over roots of RMSE_u^2)",
+   "WRE_MAE": "mean over roots of MAE_u",
+   "WRE_OVER": "mean over roots of overestimate_rate_u",
+   "WRE_P95": "mean over roots of positive_error_p95_u",
+   "WRE_MAX": "max over roots of RMSE_u (worst device)"
+  },
+  "relative_change": "metric(candidate)/metric(reference) - 1",
+  "condition_aggregation": "same whole-root equal-weight aggregation per condition"
+ },
+ "guards": {
+  "screening_line_source": "protocol.tracks.bearing.selection_line: 40 Hz research screening line = whole-root equal-weight RMSE improvement >=5%, max single-root degradation <=2%, in-domain risk guard",
+  "G40-WHOLE": {
+   "metric": "WRE_RMSE(candidate; E40-OBS) / WRE_RMSE(A2; E40-OBS) - 1",
+   "limit": -0.05,
+   "op": "<="
+  },
+  "G40-ROOT": {
+   "metric": "max over E40-OBS roots of RMSE_u(candidate)/RMSE_u(A2) - 1",
+   "limit": 0.02,
+   "op": "<="
+  },
+  "GIN-RETAIN": {
+   "metric": "WRE_RMSE(candidate; EIN-LOO)/WRE_RMSE(A2; EIN-LOO) - 1 <= 0.02 and max over EIN-LOO roots RMSE_u(candidate)/RMSE_u(A2) - 1 <= 0.02",
+   "limit": 0.02,
+   "op": "<=",
+   "meaning": "keep the R11 in-domain (35/37.5 Hz) gain"
+  },
+  "GIN-EFFICACY": {
+   "metric": "WRE_RMSE(candidate; EIN-LOO)/WRE_RMSE(A0; EIN-LOO) - 1 <= -0.05 and every EIN-LOO root RMSE_u(candidate)/RMSE_u(A0) <= 1.02",
+   "limit": -0.05,
+   "op": "<=",
+   "meaning": "diagnostic tier: real in-domain gain"
+  },
+  "GRISK-TAIL": {
+   "metric": "WRE_OVER(candidate; EIN-LOO) - WRE_OVER(A0; EIN-LOO) <= +0.02 and max over EIN-LOO roots P95pos_u(candidate)/P95pos_u(A0) - 1 <= +0.05",
+   "limit": 0.02,
+   "op": "<=",
+   "meaning": "in-domain overestimation-tail guard"
+  },
+  "GADAM": {
+   "metric": "candidate sha != parent sha; pre-registered trainable tensors changed; Adam moments changed only for trainable tensors; steps = 881; epochs = 23; independent load + bit-identical prediction",
+   "limit": null,
+   "op": "pass"
+  },
+  "GLOAD": {
+   "metric": "OfficialMlpArtifact.load(expected_sha256) reproduces predictions",
+   "limit": null,
+   "op": "pass"
+  }
+ },
+ "screening_line": {
+  "G40-WHOLE": -0.05,
+  "G40-ROOT": 0.02,
+  "note": "protocol.tracks.bearing.selection_line"
+ },
+ "in_domain_risk_guard": [
+  "GIN-RETAIN",
+  "GRISK-TAIL"
+ ],
+ "promotion_rule": "PROMOTE_TO_HARNESS_SHADOW iff seed-42 candidate passes G40-WHOLE, G40-ROOT, GIN-RETAIN, GRISK-TAIL, GADAM, GLOAD; if GIN-RETAIN fails but GIN-EFFICACY passes -> PARTIAL_IN_DOMAIN (not promoted); else NEGATIVE. Stability seeds 43/44 are reported only and never used for selection.",
+ "composition_rule": "Run C1/C2 only if at least one single-factor arm has seed-42 EIN-LOO WRE_RMSE <= A1-row-control * 0.99 and GRISK-TAIL passes vs A0. Run C3 only if the same trigger fires for the best single-factor arm. At most these two combination arms; no further sweep.",
+ "stop_rules": [
+  "no mechanism outside the pre-registered arms/compositions",
+  "no learning-rate, epoch, batch-size or anchor-lambda sweep scored on evaluation roots",
+  "if no trained arm beats A1-row-control on EIN-LOO WRE_RMSE by >=1%: stop combinations, report negative",
+  "if no arm meets the 5%/2%/in-domain risk screening line: record the negative 40 Hz result and stop",
+  "no amplitude/scale threshold sweep on 40 Hz (R11 already terminated it)",
+  "Block R (released-history 1469-row pool) only if Block P yields GIN-EFFICACY; it is a sensitivity report and never a promotion path",
+  "any guard result uses seed 42 only; stability seeds report only"
+ ],
+ "prohibitions": [
+  "no network access, no GPU, no real LLM/Qwen call, no platform submission or quota use",
+  "never read or construct Bearing3_5",
+  "never use ID / total life / endpoint snapshot / operating-condition backfill as model input",
+  "never fit on gate/audit/40 Hz/sealed roots; fit pool is exactly the 775 R11-bound rows",
+  "never modify shared src/ or historical configs/outputs (d5r10, d5r11, d5r12, R11/R12 assets)",
+  "never overwrite or delete an existing round-thirteen output directory",
+  "evidence class stays A_SIMULATED / DEV_REPLAY; no PLATFORM claim"
+ ],
+ "expected_reference_values": {
+  "tolerance": "relative 1e-6 for RMSE reproduction of recorded references",
+  "r5_loo_in_domain": {
+   "Bearing1_3": {
+    "A0_rmse": 482.5338585457949,
+    "A2_rmse": 380.47142123566414
+   },
+   "Bearing2_2": {
+    "A0_rmse": 404.1283897215028,
+    "A2_rmse": 319.06701859306344
+   },
+   "Bearing2_3": {
+    "A0_rmse": 127.82697658561023,
+    "A2_rmse": 127.43061005506745
+   }
+  },
+  "r10_40hz": {
+   "Bearing3_1": {
+    "A0_rmse": 253.15986943252238,
+    "A2_rmse": 408.34498000283406
+   },
+   "Bearing3_2": {
+    "A0_rmse": 210.07390455288137,
+    "A2_rmse": 316.682179909263
+   },
+   "Bearing3_3": {
+    "A0_rmse": 222.25646148001246,
+    "A2_rmse": 187.81234470013044
+   },
+   "Bearing3_4": {
+    "A0_rmse": 710.8130722393482,
+    "A2_rmse": 727.9456593780908
+   }
+  },
+  "r7_per_event_A0_rmse": {
+   "bearing-dev-01": 171.81467756605426,
+   "bearing-dev-02": 404.1283897214938,
+   "bearing-dev-03": 127.82697658562626,
+   "bearing-gate-01": 390.8150416133858,
+   "bearing-gate-02": 866.0716304344636
+  },
+  "r7_E2_mean_rmse": 339.2318095745266,
+  "d03_validation": {
+   "rmse": 651.6266612496216,
+   "mae": 539.8230265683485,
+   "overestimate_rate": 0.34603930911256703,
+   "positive_error_p95": 552.4456115577668
+  },
+  "r11_binding": {
+   "fit_rows": 775,
+   "fit_units": [
+    "Bearing1_1",
+    "Bearing1_2",
+    "Bearing2_1"
+   ],
+   "fit_pool_sha256": "d1b5b4f3d3ac6c1681dc89251b7b08e4e45292105f563f0a137f45dc85cee18f",
+   "proof_sha256": "e6d088bcbc55a0e0c5b0d5ea4497ae74fcfc69290f8143f9f66d77f9c32e467b",
+   "affine_scale": 0.8182170317598253,
+   "delivery_config_sha256": "655f1a75c8d494201788248b6254098c6af2644dc3f27997d9b90bad1173bce2"
+  }
+ }
+}
