@@ -284,10 +284,10 @@
     "platform_sdk/baselines/configs/C.json": "ae9fb2f8c5795a97cc2196ba9e69af1e7596deb5dd6674846d57da5e9be7fdd6",
     "platform_sdk/baselines/data.py": "6099e312829ac3aaf48209ec1f618532c4a8552fedf73f09cf31c8876261db65",
     "platform_sdk/baselines/history.py": "d488122c46d0fb00f9ca09c11b207ea23f1b6b2e39582169b9c5a49868e44543",
-    "platform_sdk/baselines/model.py": "fdd420bab66e9f283b7e59cbe6907a112e01c83ce671f4967dd71df7c5406905",
+    "platform_sdk/baselines/model.py": "d3e114b96053add871477dfb3c742090d86ca55bdda697fa5a03ec3cf6a091dd",
     "platform_sdk/baselines/predict.py": "80e6787cd862dfefd85cd6bfcd73b5577dd90e202dd3d5bb9f18a52761807452",
-    "platform_sdk/baselines/train.py": "3a8354c02567a528d39fae107cb764390fa0787860989cba73b6f8e10cc204eb",
-    "platform_sdk/contest_submission.py": "290bb50110ff3394ff387159eb4160455d5b50fad37d882725442d3dc45a3a5e",
+    "platform_sdk/baselines/train.py": "aea7e901be75286d52178b74093ff3a9dfd5cada90672e4de4bd8b1692f1f325",
+    "platform_sdk/contest_submission.py": "8092ebbf0d1fe93d58e091244a800998eae83d2c26e76a961a17899f03532291",
     "platform_sdk/eval_adequacy.py": "e06ef018a23edd76b6b228841f0e3186f2016338e79c8d3e76c1effc66e854ab",
     "platform_sdk/lineage.py": "d9c750d9d65144c2d192a31ce9cc0187b488cde9c045185d0d1959aa3f19ebd3",
     "platform_sdk/r17_budget.py": "5be9265bfdce569f92309ac816567b30f3852551f4ab4dd76655f372654408eb",
@@ -307,7 +307,7 @@
     "platform_sdk/sdk/template/harness.py": "6ef17e7dfd73558daf8464f7be8b1e963ccf103c76638c623911ec5c334c93f5",
     "platform_sdk/training_strategy.py": "c736bb52198d9c05d4b9f1b85901a1b8f28bf985285f25e66fbb1974a01fee83",
     "platform_sdk/trial2-gas-risk.json": "1a7604f1299e8d9f36aec23a1f1dc705816f47b415fad6b294e86e9cac302b6c",
-    "platform_sdk/trial2_policy.py": "8e1ece1dd212fde1a7e6ade489f4153c239642149255028bf0e629febc095a75"
+    "platform_sdk/trial2_policy.py": "c5770dd7fca03b89ad63f0d6455b27095fa472e954c2c467e81e7a46318be54b"
   },
   "sdk_pristine": {
     "expected_version": "1.0.2",
@@ -346,10 +346,10 @@
     }
   },
   "git": {
-    "status": "unversioned_no_commits",
-    "commit": null,
-    "tracked_file_count": 0,
-    "note": "本仓 main 尚无提交、文件未跟踪；Git 不能恢复可信历史，本轮只做可版本化审查，不 add/commit/push"
+    "status": "tracked",
+    "commit": "8c0ac8b645acc753df1c25fb28989c2d953437ed",
+    "tracked_file_count": 578,
+    "note": "HEAD commit recorded verbatim; the manifest is committed with it"
   },
   "exclusions": {
     "policy": "清单只收录进入镜像的源码、官方 SDK 文件、依赖声明、配置与Git 身份；数据、历史实验制品、动态输出、密钥永不进入清单",
