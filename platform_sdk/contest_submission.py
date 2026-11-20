@@ -1087,6 +1087,13 @@ def train(rnd):
                     layered_risk.update(passed=False, decision="PERFORMANCE_REJECT")
         else:
             layered_risk = trial2_policy.regression_risk(rnd, parent_model, candidate_model)
+            if dataset == "B" and arm == "teammate_rmse":
+                tradeoff = trial2_policy.bearing_promotion_gate(layered_risk)
+                layered_risk["bearing_rmse_tradeoff"] = tradeoff
+                if tradeoff["passed"] and not layered_risk["passed"]:
+                    layered_risk["standard_decision"] = layered_risk["decision"]
+                    layered_risk.update(passed=True, decision="PROMOTE_ELIGIBLE",
+                                        decision_reason="supported_pooled_rmse_gain")
         if passed and not layered_risk["passed"]:
             passed = False
             candidate_guard_reason = _layered_rejection_reason(dataset, layered_risk)

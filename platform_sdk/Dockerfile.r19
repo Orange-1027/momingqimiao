@@ -11,6 +11,7 @@ FROM ${PYTHON_BASE}
 ARG ARM_A=historical
 ARG ARM_B=historical
 ARG ARM_C=guarded_current
+ARG CPU_THREADS=1
 WORKDIR /app
 COPY --from=sdk /opt/official /opt/official
 COPY --from=sdk104 template/harness.py /app/harness.py
@@ -18,7 +19,7 @@ COPY contest_submission.py round_decision.py training_strategy.py lineage.py r3_
 COPY baselines /app/baselines
 ENV PATH="/opt/official/bin:${PATH}" PYTHONPATH=/app \
     CONTEST_SUBMISSION=contest_submission CONTEST_TRIAL2=1 CONTEST_TRAINING_POLICY=legacy \
-    BASELINE_CPU_THREADS=1 CONTEST_AUX_MODE=off CUDA_VISIBLE_DEVICES="" \
+    BASELINE_CPU_THREADS=${CPU_THREADS} CONTEST_AUX_MODE=off CUDA_VISIBLE_DEVICES="" \
     PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     CONTEST_R19_ARM_A=${ARM_A} CONTEST_R19_ARM_B=${ARM_B} CONTEST_R19_ARM_C=${ARM_C}
 USER 65534:65534

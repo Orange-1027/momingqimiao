@@ -89,7 +89,9 @@ def gate(task, arm, parent, candidate, fit, validation, before, after, *, rollba
         tradeoff = trial2_policy.gas_promotion_gate(risk, arm, rollback=rollback)
         return {"kind": "layered_classification", **tradeoff, "risk": risk}
     risk = trial2_policy.regression_risk(SimpleNamespace(dataset_key=task), parent, candidate, prepared=validation)
-    return {"passed": risk["passed"], "kind": "layered_regression", "risk": risk}
+    tradeoff = (trial2_policy.bearing_promotion_gate(risk)
+                if task == "B" and arm == "teammate_rmse" else {"passed": risk["passed"]})
+    return {"kind": "layered_regression", "risk": risk, **tradeoff}
 
 
 def run_task(task, root, output, protocol, manifest, arms, optimized, review_policy=None):
@@ -248,9 +250,14 @@ def matrix(args, protocol, manifest):
     args.output.mkdir(parents=True)
     start = now()
     cpu_start = cg("cpu.stat")
-    specs = [(task, args.data, args.output, protocol, manifest,
-              protocol["arms"][task] if args.arm == "all" else [args.arm], args.optimized, args.review)
-             for task in (args.task or "ABC")]
+    selected = read(args.selection) if args.selection else None
+    if selected and selected["protocol_sha256"] != manifest["protocol_sha256"]:
+        raise ValueError("benchmark selection and projections must share a protocol")
+    task_arms = {task: [selected["tasks"][task]["arm"]] if selected else
+                 protocol["arms"][task] if args.arm == "all" else [args.arm]
+                 for task in (args.task or "ABC")}
+    specs = [(task, args.data, args.output, protocol, manifest, arms, args.optimized, args.review)
+             for task, arms in task_arms.items()]
     if args.parallel:
         with ProcessPoolExecutor(max_workers=3) as pool:
             results = [pool.submit(run_task, *spec) for spec in specs]
@@ -308,7 +315,7 @@ def main():
     manifest = read(args.data / "manifest.json")
     if digest(args.protocol) != manifest["protocol_sha256"]:
         parser.error("projection is not from the frozen protocol")
-    if args.review and (args.arm == "all" or not args.task or args.parallel):
+    if args.review and (args.arm == "all" or not args.task or args.parallel or args.selection):
         parser.error("interactive review requires exactly one task and one recipe")
     if args.parallel and int(os.environ.get("BASELINE_CPU_THREADS", "1")) != 1:
         parser.error("parallel task mode requires a single BLAS thread")

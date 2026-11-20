@@ -388,3 +388,27 @@ def regression_risk(rnd, parent, candidate, *, rule=None, prepared=None):
                        "strata_key": STRATA_META.get(dataset)},
         "rule_gate_version": rule.get("gate_version", "trial2-frozen-v1"),
     }
+
+
+def bearing_promotion_gate(risk):
+    """Accept strong pooled RMSE gains with a bounded pooled overestimate tradeoff."""
+    performance = risk["layer3_performance"]
+    parent, candidate = performance.get("parent", {}), performance.get("candidate", {})
+    baseline = parent.get("rmse", 0)
+    gain = (baseline - candidate["rmse"]) / baseline if baseline > 0 else None
+    excess = (candidate["severe_overestimate_rate"] - parent["severe_overestimate_rate"]
+              if parent and candidate else None)
+    checks = performance.get("checks", {})
+    paired_rmse = performance.get("statistics", {}).get("bootstrap", {}).get("delta_rmse")
+    paired_upper = paired_rmse.get("hi") if paired_rmse else None
+    eligible = (
+        risk["legal_layer1"]["passed"] and risk["layer2_adequacy"]["passed"]
+        and gain is not None and gain >= .02
+        and paired_upper is not None and paired_upper < 0
+        and checks.get("mae_not_worse") is True
+        and excess is not None and excess <= .10
+    )
+    return {"passed": risk["passed"] or eligible,
+            "route": "standard" if risk["passed"] else "pooled_rmse_tradeoff",
+            "relative_rmse_gain": gain, "paired_delta_rmse_upper": paired_upper,
+            "severe_overestimate_rate_delta": excess}

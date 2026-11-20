@@ -21,6 +21,7 @@ def main():
     parser.add_argument("--sdk", type=Path, required=True)
     parser.add_argument("--selection", type=Path, required=True)
     parser.add_argument("--tag", default="zhixun-engine:r19-local")
+    parser.add_argument("--cpu-threads", type=int, choices=(1, 2, 4), default=1)
     args = parser.parse_args()
     if hashlib.sha256(args.sdk.read_bytes()).hexdigest() != SDK_SHA256:
         parser.error("SDK archive differs from the approved 1.0.4 package")
@@ -46,7 +47,8 @@ def main():
         sdk = ROOT / "platform_sdk"
         command = ["docker", "build", "--network", "none", "--platform", "linux/amd64",
                    "--provenance=false", "--sbom=false", "--build-context", f"sdk104={context}",
-                   "--file", str(sdk / "Dockerfile.r19"), "--tag", args.tag]
+                   "--file", str(sdk / "Dockerfile.r19"), "--tag", args.tag,
+                   "--build-arg", f"CPU_THREADS={args.cpu_threads}"]
         for name, digest in BASE_IMAGES.items():
             base = subprocess.check_output(["docker", "image", "inspect", name,
                                             "--format", "{{.Id}}"], text=True).strip()

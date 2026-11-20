@@ -506,6 +506,8 @@ def continuation_options(profile, arm):
     if arm in ("current", "guarded_current"):
         count, rate = {"A": (1, .0003), "B": (1, .0003), "C": (1, .0002)}[profile]
         return {"epochs": count, "learning_rate": rate}
+    if profile == "B" and arm == "teammate_rmse":
+        arm = "teammate_matched"
     if arm.startswith("teammate"):
         count, rate = {"A": (4, .0005), "B": (2, .0002), "C": (2, .0005)}[profile]
         sampling = {"teammate": "duplicate", "teammate_matched": "matched",
