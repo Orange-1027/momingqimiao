@@ -95,7 +95,7 @@ def gate(task, arm, parent, candidate, fit, validation, before, after, *, rollba
     return {"passed": risk["passed"], "kind": "layered_regression", "risk": risk}
 
 
-def run_task(task, root, output, protocol, manifest, arms, optimized):
+def run_task(task, root, output, protocol, manifest, arms, optimized, review_policy=None):
     initial = root / f"{task}/initial.npz"
     if digest(initial) != protocol["initial_checkpoint_sha256"][task]:
         raise ValueError(f"{task} initial identity changed")
@@ -148,6 +148,25 @@ def run_task(task, root, output, protocol, manifest, arms, optimized):
             train = arm != "static"
             if arm == "opportunity":
                 train = train and (new_fit or new_valid or profile["last_fit"] is None)
+            review = None
+            if review_policy and index in (2, 5):
+                key = PRIMARY[task]
+                context = {"task": task, "round": index, "recipe": arm, "fit_rows": len(fit["ids"]),
+                           "current_parent_primary": before[key],
+                           "prior_rounds": [{"round": entry["round"], "train": entry["training"],
+                                             "selection": entry["action"], "parent": entry["parent"][key],
+                                             "candidate": (entry.get("candidate") or {}).get(key)}
+                                            for entry in entries[arm][-3:]]}
+                print(json.dumps({"context": context, "parent_sha256": parent_hash,
+                                  "fit_sha256": fit["sha256"], "validation_sha256": validation["sha256"]}),
+                      flush=True)
+                advice = json.loads(sys.stdin.readline())
+                if advice["action"] not in ("TRAIN", "WAIT"):
+                    raise ValueError("review response must be a valid action")
+                train = train and (advice["action"] == "TRAIN" or
+                                   (review_policy == "combined" and new_fit))
+                review = {"action": advice["action"], "origin": advice["origin"],
+                          "new_fit": new_fit, "ignored_wait": train and advice["action"] == "WAIT"}
             decision_time = elapsed(decision_phase)
             record = {"round": index, "validation_release_round": validation_round,
                       "fit_release_rounds": [i for i in range(1, index + 1)
@@ -157,6 +176,7 @@ def run_task(task, root, output, protocol, manifest, arms, optimized):
                       "parent_sha256": parent_hash, "parent_steps": parent.meta["steps"],
                       "parent": before, "static": static, "action": "KEEP",
                       "training": "TRAIN" if train else "WAIT",
+                      "review": review,
                       "timings": {"load": load_time, "decision": decision_time}}
             chosen = parent_path
             if train:
@@ -232,8 +252,8 @@ def matrix(args, protocol, manifest):
     start = now()
     cpu_start = cg("cpu.stat")
     specs = [(task, args.data, args.output, protocol, manifest,
-              protocol["arms"][task] if args.arm == "all" else [args.arm], args.optimized)
-             for task in "ABC"]
+              protocol["arms"][task] if args.arm == "all" else [args.arm], args.optimized, args.review)
+             for task in (args.task or "ABC")]
     if args.parallel:
         with ProcessPoolExecutor(max_workers=3) as pool:
             results = [pool.submit(run_task, *spec) for spec in specs]
@@ -241,7 +261,7 @@ def matrix(args, protocol, manifest):
     else:
         scores = dict(run_task(*spec) for spec in specs)
     write(args.output / "matrix.json", {"data": "A_SIMULATED", "rounds": 10, "tasks": scores,
-          "protocol_sha256": manifest["protocol_sha256"], "real_qwen_calls": 0,
+          "protocol_sha256": manifest["protocol_sha256"], "review_policy": args.review,
           "wall_seconds": elapsed(start)["wall"], "python_main_cpu_seconds": elapsed(start)["cpu"],
           "cpu_stat_before": cpu_start, "cpu_stat_after": cg("cpu.stat"), "cpu_max": cg("cpu.max"),
           "memory_max": cg("memory.max"), "memory_peak_bytes": cg("memory.peak"),
@@ -282,6 +302,8 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--selection", type=Path)
     parser.add_argument("--arm", default="all")
+    parser.add_argument("--task", choices=tuple("ABC"))
+    parser.add_argument("--review", choices=("qwen", "combined"))
     parser.add_argument("--optimized", action="store_true")
     parser.add_argument("--parallel", action="store_true")
     args = parser.parse_args()
@@ -289,6 +311,8 @@ def main():
     manifest = read(args.data / "manifest.json")
     if digest(args.protocol) != manifest["protocol_sha256"]:
         parser.error("projection is not from the frozen protocol")
+    if args.review and (args.arm == "all" or not args.task or args.parallel):
+        parser.error("interactive review requires exactly one task and one recipe")
     if args.parallel and int(os.environ.get("BASELINE_CPU_THREADS", "1")) != 1:
         parser.error("parallel task mode requires a single BLAS thread")
     if args.mode == "acceptance":
