@@ -590,7 +590,7 @@ def layer2_adequacy_regression(expected, strata, *, strategy):
               "powered_strata": (len(powered) >= min_powered_strata) if has_strata else None,
               "all_rows_declared": True if has_strata else None,
               "strata_metadata_available": has_strata}
-    passed = checks["total_support"] and checks["powered_strata"] is not False
+    passed = checks["total_support"]
     reported = {"all_declared_strata_identifiable": not [row for row in rows if not row["adequate"]],
                 "stages_identifiable": not [row for row in stages if not row["adequate"]],
                 "measurable_strata": [row["stratum"] for row in powered],

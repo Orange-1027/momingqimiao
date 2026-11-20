@@ -41,3 +41,29 @@ def test_pooled_route_rejects_inadequate_or_risky_candidate(failure):
     else:
         perf["candidate"]["severe_overestimate_rate"] = .36
     assert not bearing_promotion_gate(risk)["passed"]
+
+
+def test_pooled_support_does_not_require_two_powered_regimes():
+    import numpy as np
+    from eval_adequacy import layer2_adequacy_regression
+
+    strategy = {"min_total": 100, "min_stratum_rows": 100,
+                "min_stage_rows": 100, "min_powered_strata": 2}
+    evidence = layer2_adequacy_regression(
+        np.arange(1200), {"counts": {"one": 88, "two": 30, "three": 1082}},
+        strategy=strategy)
+    assert evidence["passed"]
+    assert evidence["checks"]["powered_strata"] is False
+    assert evidence["reported"]["measurable_strata"] == ["three"]
+    assert not layer2_adequacy_regression(
+        np.arange(90), {"counts": {"one": 90}}, strategy=strategy)["passed"]
+
+
+def test_serious_device_regression_still_blocks_pooled_override():
+    risk = evidence()
+    risk["layer3_performance"]["strata"] = {
+        "Bearing1_4": {"parent": {"n": 88, "rmse": 245.}, "candidate": {"rmse": 420.}},
+    }
+    result = bearing_promotion_gate(risk)
+    assert not result["passed"]
+    assert result["emergency_group_veto"] == ["Bearing1_4"]

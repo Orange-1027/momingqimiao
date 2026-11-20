@@ -533,7 +533,7 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
                strategy_reply=None, should_train=True, training_policy=None,
                strategy_thinking=None, gas_recipe=None, gas_history=None, trial2=False,
                wall_seconds=None, committed_history=True, save_state=True, observe_selection=False, sdk104=False,
-               retry_reply=None):
+               retry_reply=None, selection_responder=None, gateway_model_name="offline-stub", budget_wait=False):
     """One workspace-v2 round against the mock host; returns (result, next_state).
 
     The candidate contract is multi-file aware: the submission may declare extra
@@ -582,7 +582,7 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
     start = {"type": "start", "protocol": PROTOCOL, "prompt": "本地协议夹具",
              "prompt_version": "industrial-workspace-flexible-v3", "dataset_key": dataset,
              "round_index": index, "task_contract": {"task": task},
-             "model_name": "offline-stub", "max_output_tokens": limits,
+             "model_name": gateway_model_name, "max_output_tokens": limits,
              "parent_artifact": receipt, "parent_checkpoint_sha256": receipt["files"][0]["sha256"],
              "artifacts": [entry[1] for entry in artifacts.values()]}
     chunked = trial2 or sdk104
@@ -707,7 +707,7 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
                     request = model_request_record(frame)
                     prompt = frame["messages"][0]["content"]
                     analysis = strategy_reply is not None and not history_call_ids
-                    safety_wait = trial2 and not save_state
+                    safety_wait = (trial2 and not save_state) or budget_wait
                     if safety_wait:
                         assert not history_call_ids and request["max_tokens"] <= 32 and not request["enable_thinking"]
                         response = model_reply('{"action":"WAIT"}', frame["max_tokens"])
@@ -719,7 +719,7 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
                         # never a fixture hard-code.
                         assert request["enable_thinking"] is expected_thinking, (
                             dataset, index, "analysis thinking", request)
-                        assert request["max_tokens"] == expected_r17_tokens(limits, "analysis", frame.get("model_name", "offline-stub")), (
+                        assert request["max_tokens"] == expected_r17_tokens(limits, "analysis", frame.get("model_name", gateway_model_name)), (
                             dataset, index, "analysis max_tokens", request)
                         request_options["analysis"] = request
                         evidence = json.loads(prompt.split("\n", 1)[1])
@@ -730,16 +730,17 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
                         # Selection call: thinking is always off, temperature 0, no response_format.
                         assert request["enable_thinking"] is False, (dataset, index, request)
                         assert request["temperature"] == 0, (dataset, index, request)
-                        assert request["max_tokens"] == expected_r17_tokens(limits, "decision", frame.get("model_name", "offline-stub")), (dataset, index, request)
+                        assert request["max_tokens"] == expected_r17_tokens(limits, "decision", frame.get("model_name", gateway_model_name)), (dataset, index, request)
                         assert request["response_format_present"] is False, (dataset, index, request)
                         retrying = call_id in history_call_ids
                         if retrying:
-                            assert retry_reply is not None and call_id + "-retry" not in history_call_ids
+                            assert (retry_reply is not None or selection_responder is not None) and call_id + "-retry" not in history_call_ids
                             assert "host_public_candidate" in prompt and "上次回复" in prompt
                         else:
                             assert "recent_round_outcomes" in prompt and "host_public_candidate" in prompt
                         request_options["selection_retry" if retrying else "selection"] = request
-                        response = model_reply(retry_reply if retrying else reply_text, frame["max_tokens"])
+                        response = (selection_responder(frame) if selection_responder is not None else
+                                    model_reply(retry_reply if retrying else reply_text, frame["max_tokens"]))
                         message = response["choices"][0]["message"]
                         reasoning_present = bool(message.get("reasoning_content"))
                         response_id = call_id + "-retry" if retrying else call_id
@@ -792,7 +793,8 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
                     assert configuration["lineage"]["expected_next_parent"] == \
                         lineage_block.get("expected_next_parent")
                     if should_train:
-                        assert decision["model_call_id"] == (call_id + "-retry" if retry_reply is not None else call_id)
+                        used_retry = call_id + "-retry" in history_call_ids
+                        assert decision["model_call_id"] == (call_id + "-retry" if used_retry else call_id)
                     else:
                         assert decision.get("candidate_artifact_id") is None
                         assert "training_decision" in configuration
@@ -813,11 +815,11 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
                 process.kill()
     frame_order = [kind for kind in events if kind != "artifact_read_request" and not kind.startswith("upload_")]
     expected_frames = ["history_request"]
-    if strategy_reply is not None or not save_state:
+    if strategy_reply is not None or not save_state or budget_wait:
         expected_frames.append("model_request")
     if should_train:
         expected_frames.extend(("candidate_request", "model_request"))
-    if retry_reply is not None:
+    if retry_reply is not None or (selection_responder is not None and call_id + "-retry" in history_call_ids):
         expected_frames.append("model_request")
     if save_state:
         expected_frames.append("state_request")

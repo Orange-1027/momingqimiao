@@ -287,8 +287,8 @@
     "platform_sdk/baselines/model.py": "d3e114b96053add871477dfb3c742090d86ca55bdda697fa5a03ec3cf6a091dd",
     "platform_sdk/baselines/predict.py": "80e6787cd862dfefd85cd6bfcd73b5577dd90e202dd3d5bb9f18a52761807452",
     "platform_sdk/baselines/train.py": "8b699a9070819140a5f314775da6c2c91a28ee0085015bffe00456ce00b63402",
-    "platform_sdk/contest_submission.py": "7fff98e5c92c86acd077fedbac23f9a7ac15a268f3d24695f67ee943a8a9180f",
-    "platform_sdk/eval_adequacy.py": "e06ef018a23edd76b6b228841f0e3186f2016338e79c8d3e76c1effc66e854ab",
+    "platform_sdk/contest_submission.py": "22446a1fd09c2c672535f21ae2cbffb102be234aca873619a4d7723ff10fe6bc",
+    "platform_sdk/eval_adequacy.py": "11b6d1b489119b2cb708391e94e23a871c32786894af0f2282a3ab0dd3c09cd9",
     "platform_sdk/lineage.py": "d9c750d9d65144c2d192a31ce9cc0187b488cde9c045185d0d1959aa3f19ebd3",
     "platform_sdk/r17_budget.py": "5be9265bfdce569f92309ac816567b30f3852551f4ab4dd76655f372654408eb",
     "platform_sdk/r3_history_guard.py": "b31c7b8cc1662783ac8aa5e4de9653c0857a2b82a850a8d6ed8f875beaa98c60",
@@ -307,7 +307,7 @@
     "platform_sdk/sdk/template/harness.py": "6ef17e7dfd73558daf8464f7be8b1e963ccf103c76638c623911ec5c334c93f5",
     "platform_sdk/training_strategy.py": "c736bb52198d9c05d4b9f1b85901a1b8f28bf985285f25e66fbb1974a01fee83",
     "platform_sdk/trial2-gas-risk.json": "1a7604f1299e8d9f36aec23a1f1dc705816f47b415fad6b294e86e9cac302b6c",
-    "platform_sdk/trial2_policy.py": "cbeeb57f7359eea7483833434b864b26a5398b4f0b275ceb2178e3a5257e4591"
+    "platform_sdk/trial2_policy.py": "beabb73b0d99758f61e294a5955d49a0d7ea9207dae09781951857c3cb367344"
   },
   "sdk_pristine": {
     "expected_version": "1.0.2",

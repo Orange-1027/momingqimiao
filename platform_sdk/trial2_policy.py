@@ -401,6 +401,14 @@ def bearing_promotion_gate(risk):
     checks = performance.get("checks", {})
     paired_rmse = performance.get("statistics", {}).get("bootstrap", {}).get("delta_rmse")
     paired_upper = paired_rmse.get("hi") if paired_rmse else None
+    # Screen large device-level harm even if a group falls below the threshold
+    # for the standard stratified claim. This screen is relative to this parent.
+    severe_groups = []
+    for name, group in performance.get("strata", {}).items():
+        before, after = group["parent"], group["candidate"]
+        if (before["n"] >= 40 and before["rmse"] is not None and after["rmse"] is not None
+                and after["rmse"] - before["rmse"] >= max(50., .50 * before["rmse"])):
+            severe_groups.append(name)
     eligible = (
         risk["legal_layer1"]["passed"] and risk["layer2_adequacy"]["passed"]
         and gain is not None and gain >= .02
@@ -408,7 +416,8 @@ def bearing_promotion_gate(risk):
         and checks.get("mae_not_worse") is True
         and excess is not None and excess <= .10
     )
-    return {"passed": risk["passed"] or eligible,
+    return {"passed": (risk["passed"] or eligible) and not severe_groups,
             "route": "standard" if risk["passed"] else "pooled_rmse_tradeoff",
+            "emergency_group_veto": severe_groups,
             "relative_rmse_gain": gain, "paired_delta_rmse_upper": paired_upper,
             "severe_overestimate_rate_delta": excess}

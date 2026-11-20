@@ -1094,6 +1094,9 @@ def train(rnd):
                     layered_risk["standard_decision"] = layered_risk["decision"]
                     layered_risk.update(passed=True, decision="PROMOTE_ELIGIBLE",
                                         decision_reason="supported_pooled_rmse_gain")
+                elif tradeoff["emergency_group_veto"]:
+                    layered_risk.update(passed=False, decision="PERFORMANCE_REJECT",
+                                        decision_reason="bearing_group_rmse_emergency_veto")
         if passed and not layered_risk["passed"]:
             passed = False
             candidate_guard_reason = _layered_rejection_reason(dataset, layered_risk)
@@ -1171,18 +1174,30 @@ def train(rnd):
     options = {"max_tokens": token_limit, "temperature": 0, "enable_thinking": False}
     # What we asked the SDK for, kept separately from what the gateway returned.
     request = {**options, "response_format": None}
+    recommendation = "PROMOTE" if passed else "KEEP"
+    selection_intro = "请选择有证据支持的动作。只回复以下一个 JSON 对象，无需解释。\n"
     selection_evidence = evidence
     if trial2 and arm is not None:
+        selection_intro = (
+            "规则已完成训练与风险判定。复核规则建议，只有公开证据显示遗漏风险时才偏离。"
+            "请确认最终动作。只回复一个 JSON 对象，无需解释。\n"
+        )
         # Keep the model request short. The full scored evidence remains in the journal.
         selection_evidence = {key: evidence[key] for key in (
             "dataset", "round", "primary_metric", "recent_round_outcomes",
             "local_public_parent", "host_public_candidate", "deterministic_guard_passed",
             "candidate_guard_reason", "rollback")}
+        selection_evidence["rule_recommendation"] = recommendation
+        if layered_risk is not None:
+            selection_evidence["risk_review"] = {
+                "decision": layered_risk["decision"],
+                "failed_checks": (layered_risk.get("layer3_performance") or {}).get("failed", []),
+                "tradeoff": layered_risk.get("bearing_rmse_tradeoff") or layered_risk.get("r19_recall_tradeoff"),
+            }
     try:
         receipt = rnd.model(
             [{"role": "user", "content": (
-                "请选择有证据支持的动作。只回复以下一个 JSON 对象，无需解释。\n"
-                + " 或 ".join(options_text) + "\n"
+                selection_intro + " 或 ".join(options_text) + "\n"
                 + json.dumps(selection_evidence, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
             )}], **options)
     except HarnessError as exc:
@@ -1203,6 +1218,7 @@ def train(rnd):
         retry_evidence = {key: evidence[key] for key in (
             "dataset", "round", "primary_metric", "local_public_parent",
             "host_public_candidate", "deterministic_guard_passed")}
+        retry_evidence["rule_recommendation"] = recommendation
         retry = rnd.model([{"role": "user", "content": (
             '上次回复不完整或无法解析。候选已通过守卫。只回复 {"action":"PROMOTE"}'
             ' 或 {"action":"KEEP"}，无需解释。\n'
@@ -1246,7 +1262,8 @@ def train(rnd):
     (output / "training.json").replace(record / "training.json")
     (output / "history.jsonl").replace(record / "history.jsonl")
     selection = {**identity, **diagnostic, "selected_artifact_id": selected_id,
-                 "fallback_reason": fallback}
+                 "fallback_reason": fallback, "rule_recommended_action": recommendation,
+                 "model_rule_disagreement": action is not None and action != recommendation}
     strategy_record = {}
     if strategy is not None:
         if selected_id == candidate_id:
