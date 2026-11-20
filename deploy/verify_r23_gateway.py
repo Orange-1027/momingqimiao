@@ -110,7 +110,7 @@ def run(args, task, workspace):
         row, state = round_trip(
             args.image, task, index, 512, valid, train, round_dir, parent, artifacts,
             history, state, '{"action":"PROMOTE"}' if not args.live else None, None, None,
-            output / f"round-{index:02}.stderr.jsonl", score_via_prediction=True,
+            output / f"round-{index:02}.stderr.jsonl", score_via_prediction=not args.batch_host_score,
             observe_selection=True, sdk104=True, wall_seconds=110 if args.live else 90,
             selection_responder=provider, gateway_model_name=MODEL if args.live else "offline-stub")
         parent = row["effective_artifact_id"]
@@ -133,8 +133,11 @@ def main():
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--task", choices=tuple("ABC"))
     parser.add_argument("--validation-limit", type=int)
+    parser.add_argument("--batch-host-score", action="store_true")
     parser.add_argument("--interpreter", default="python")
     args = parser.parse_args()
+    if args.live and args.batch_host_score:
+        parser.error("live cases require the actual image prediction entry")
     if not args.live and not args.projections:
         parser.error("development replay requires released projections")
     if args.validation_limit is not None and args.validation_limit < 1:
@@ -149,7 +152,9 @@ def main():
     write(args.output / "summary.json", {"describe": describe, "tasks": tasks,
           "scope": "real PyTRiO responses through offline SDK host bridge" if args.live else
                    "released projections through offline SDK host with deterministic selection replies",
-          "validation_limit": args.validation_limit, "official_platform_runs": 0})
+          "validation_limit": args.validation_limit,
+          "scorer": "offline host batched Model.predict" if args.batch_host_score else "image predict JSONL",
+          "official_platform_runs": 0})
 
 
 if __name__ == "__main__":
