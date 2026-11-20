@@ -346,10 +346,10 @@
     }
   },
   "git": {
-    "status": "tracked",
-    "commit": "8c0ac8b645acc753df1c25fb28989c2d953437ed",
-    "tracked_file_count": 578,
-    "note": "HEAD commit recorded verbatim; the manifest is committed with it"
+    "status": "unversioned_no_commits",
+    "commit": null,
+    "tracked_file_count": 0,
+    "note": "本仓 main 尚无提交、文件未跟踪；Git 不能恢复可信历史，本轮只做可版本化审查，不 add/commit/push"
   },
   "exclusions": {
     "policy": "清单只收录进入镜像的源码、官方 SDK 文件、依赖声明、配置与Git 身份；数据、历史实验制品、动态输出、密钥永不进入清单",
