@@ -1,0 +1,26 @@
+ARG BASE_IMAGE=zhixun-r11-sdk:r18-candidate
+ARG PYTHON_BASE=python:3.11-slim
+FROM ${BASE_IMAGE} AS sdk
+USER root
+COPY --from=sdk104 pyproject.toml README.md /opt/sdk104/
+COPY --from=sdk104 contest_harness /opt/sdk104/contest_harness
+RUN /opt/official/bin/python -m pip install --no-index --no-deps --no-build-isolation /opt/sdk104 \
+    && /opt/official/bin/python -c "from importlib.metadata import version; assert version('contest_harness') == '1.0.4'"
+
+FROM ${PYTHON_BASE}
+ARG ARM_A=historical
+ARG ARM_B=historical
+ARG ARM_C=guarded_current
+WORKDIR /app
+COPY --from=sdk /opt/official /opt/official
+COPY --from=sdk104 template/harness.py /app/harness.py
+COPY contest_submission.py round_decision.py training_strategy.py lineage.py r3_history_guard.py r17_budget.py trial2_policy.py trial2-gas-risk.json eval_adequacy.py aux_models.py /app/
+COPY baselines /app/baselines
+ENV PATH="/opt/official/bin:${PATH}" PYTHONPATH=/app \
+    CONTEST_SUBMISSION=contest_submission CONTEST_TRIAL2=1 CONTEST_TRAINING_POLICY=legacy \
+    BASELINE_CPU_THREADS=1 CONTEST_AUX_MODE=off CUDA_VISIBLE_DEVICES="" \
+    PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    CONTEST_R19_ARM_A=${ARM_A} CONTEST_R19_ARM_B=${ARM_B} CONTEST_R19_ARM_C=${ARM_C}
+USER 65534:65534
+ENTRYPOINT ["python3", "/app/harness.py"]
+CMD ["describe"]

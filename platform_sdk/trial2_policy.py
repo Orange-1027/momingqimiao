@@ -181,7 +181,18 @@ def _bounded_layer3(layer3):
 # ---------------------------------------------------------------------------
 # A: gas key-class risk (layered)
 # ---------------------------------------------------------------------------
-def gas_risk(rnd, parent, candidate, *, rule=None, projection=None):
+def recall_tradeoff(risk):
+    """Report the five-point comparison and veto sharp measurable recall collapse."""
+    parent, candidate = risk["parent"], risk["candidate"]
+    drops = {label: row["recall"] - candidate[label]["recall"]
+             for label, row in parent.items() if row["support"] >= 10}
+    return {"strict_5pp": all(drop <= .05 + 1e-12 for drop in drops.values()),
+            "collapse": any(candidate[label]["recall"] < .20 and parent[label]["recall"] >= .30
+                            for label in drops),
+            "recall_drops": drops}
+
+
+def gas_risk(rnd, parent, candidate, *, rule=None, projection=None, prepared=None, fit_ids=None):
     """Layered gas gate.  Frozen keys ``passed``/``checks`` stay compatible."""
     rule = rule if rule is not None else load_rule()
     frozen = dict(rule.get("legacy_v1_keys") or {})
@@ -191,8 +202,8 @@ def gas_risk(rnd, parent, candidate, *, rule=None, projection=None):
             frozen.setdefault(key, value)
     classification, _regression = rule_sections(rule)
     strategy = dict(classification.get("statistics") or {})
-    data = read_dataset(rnd.data.validation_path, "classification", parent.meta["classes"],
-                        parent.meta["paths"])
+    data = prepared if prepared is not None else read_dataset(
+        rnd.data.validation_path, "classification", parent.meta["classes"], parent.meta["paths"])
     before, after = (classification_detail(model, data) for model in (parent, candidate))
     classes = after["confusion_labels"]
     expected = np.asarray(data["y"], dtype=np.int64)
@@ -203,9 +214,9 @@ def gas_risk(rnd, parent, candidate, *, rule=None, projection=None):
         legality = eval_adequacy.layer1_legality(
             parent, candidate, task="classification", classes=classes,
             feature_paths=parent.meta["paths"])
-        train_ids = None
+        train_ids = fit_ids
         train_path = getattr(getattr(rnd, "data", None), "train_path", None)
-        if classification.get("leak_check", True) and train_path:
+        if train_ids is None and classification.get("leak_check", True) and train_path:
             try:
                 train_ids = _ids(train_path)
             except (OSError, ValueError):
@@ -264,7 +275,7 @@ def gas_risk(rnd, parent, candidate, *, rule=None, projection=None):
 # ---------------------------------------------------------------------------
 # B/C: regression risk (layered; additive, needs a submission patch to run)
 # ---------------------------------------------------------------------------
-def regression_risk(rnd, parent, candidate, *, rule=None):
+def regression_risk(rnd, parent, candidate, *, rule=None, prepared=None):
     """Layered B/C gate: per-regime/per-stage adequacy + MAE/RMSE risk."""
     rule = rule if rule is not None else load_rule()
     _classification, regression_all = rule_sections(rule)
@@ -272,9 +283,11 @@ def regression_risk(rnd, parent, candidate, *, rule=None):
     regression = dict(regression_all.get("defaults") or {})
     regression.update(regression_all.get(dataset) or {})
     task = parent.meta["task"]
-    data = read_dataset(rnd.data.validation_path, task, None, parent.meta["paths"])
+    data = prepared if prepared is not None else read_dataset(
+        rnd.data.validation_path, task, None, parent.meta["paths"])
     expected = np.asarray(data["y"], dtype=np.float64)
-    keys = _row_meta_keys(rnd.data.validation_path, STRATA_META.get(dataset, "bearing"))
+    keys = (data["groups"] if prepared is not None else
+            _row_meta_keys(rnd.data.validation_path, STRATA_META.get(dataset, "bearing")))
     if len(keys) != len(expected):
         keys = [None] * len(expected)
     present = sum(1 for key in keys if key)

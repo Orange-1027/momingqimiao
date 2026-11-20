@@ -532,7 +532,7 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
                metric_fault, stderr_path, *, score_via_prediction=False, accept_ack=True,
                strategy_reply=None, should_train=True, training_policy=None,
                strategy_thinking=None, gas_recipe=None, gas_history=None, trial2=False,
-               wall_seconds=None, committed_history=True, save_state=True, observe_selection=False):
+               wall_seconds=None, committed_history=True, save_state=True, observe_selection=False, sdk104=False):
     """One workspace-v2 round against the mock host; returns (result, next_state).
 
     The candidate contract is multi-file aware: the submission may declare extra
@@ -584,7 +584,8 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
              "model_name": "offline-stub", "max_output_tokens": limits,
              "parent_artifact": receipt, "parent_checkpoint_sha256": receipt["files"][0]["sha256"],
              "artifacts": [entry[1] for entry in artifacts.values()]}
-    if trial2:
+    chunked = trial2 or sdk104
+    if chunked:
         start.update(resource_limits={"artifact_upload_protocol": "chunked-v1",
                     "artifact_bytes": 64*1024**2, "state_bytes": 64*1024**2,
                     "candidate_upload_bytes_per_round": 64*1024**2,
@@ -630,13 +631,13 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
                 answer = {"id": frame.get("id")}
                 if kind == "history_request":
                     send({**answer, "type": "history_response", "records": history})
-                elif trial2 and kind == "upload_begin_request":
+                elif chunked and kind == "upload_begin_request":
                     key = f"upload-{len(uploads)}"
                     table = {f["path"]: (f, bytearray()) for f in frame["files"]}
                     assert len(table) == len(frame["files"]) <= 64
                     uploads[key] = {"kind":frame["kind"],"table":table,"done":False}
                     send({**answer, "type":"upload_begin_response", "upload_id":key})
-                elif trial2 and kind == "upload_chunk_request":
+                elif chunked and kind == "upload_chunk_request":
                     upload = uploads[frame["upload_id"]]
                     _, chunk = upload["table"][frame["path"]]
                     assert not upload["done"] and len(chunk) == frame["offset"]
@@ -644,7 +645,7 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
                     assert 0 < len(value) <= start["resource_limits"]["upload_chunk_bytes"]
                     chunk.extend(value)
                     send({**answer, "type":"upload_chunk_response", "offset":len(chunk)})
-                elif trial2 and kind == "upload_finish_request":
+                elif chunked and kind == "upload_finish_request":
                     key = frame["upload_id"]
                     upload = uploads[key]
                     assert not upload["done"]
@@ -657,7 +658,7 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
                     assert frame["parent_checkpoint_sha256"] == start["parent_checkpoint_sha256"]
                     candidate_root = root / "candidate"
                     candidate_root.mkdir()
-                    if trial2:
+                    if chunked:
                         key = frame.pop("upload_id")
                         assert uploads[key]["done"] and uploads[key]["kind"] == "candidate" and key not in receipts_consumed
                         receipts_consumed.add(key)
@@ -741,7 +742,7 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
                           "response": response})
                 elif kind == "state_request":
                     assert frame["parent_state_sha256"] == parent_state_digest
-                    if trial2:
+                    if chunked:
                         key = frame["upload_id"]
                         assert uploads[key]["done"] and uploads[key]["kind"] == "state" and key not in receipts_consumed
                         receipts_consumed.add(key)
@@ -932,7 +933,7 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
                 candidate,
                 make_artifact_receipt(candidate_id, candidate_descriptor, candidate.parent))
         history.append({"id": f"local-{dataset}-record-{index}",
-                        **(completed if trial2 and committed_history else {})})
+                        **(completed if chunked and committed_history else {})})
     model_fixture = {
         "thinking_requested": (request_options["analysis"] or
                                request_options["selection"] or {}).get("enable_thinking"),

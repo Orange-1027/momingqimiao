@@ -28,7 +28,7 @@ from baselines.model import (Model, REGRESSION_CALIBRATION_FORMAT,
                              REGRESSION_CALIBRATION_KIND)
 from baselines.data import flatten, read_dataset
 from baselines.predict import predict as baseline_prediction
-from baselines.train import metrics, train_run
+from baselines.train import continuation_options, metrics, train_run
 from contest_harness.errors import HarnessError
 import aux_models
 import lineage
@@ -780,6 +780,13 @@ def train(rnd):
     if declared != task:
         raise ValueError("dataset and task contract disagree")
     policy = round_policy()
+    arm = os.environ.get(f"CONTEST_R19_ARM_{dataset}")
+    if arm is not None:
+        if not trial2:
+            raise ValueError("R19 recipe selection requires the guarded release")
+        if arm != "static":
+            continuation_options(dataset, arm)
+        policy["r19_arm"] = arm
     log_event("round_policy", rnd, **policy)
     history_resolution = history_policy_for(dataset, policy)
     parent = parent_checkpoint(rnd)
@@ -856,6 +863,21 @@ def train(rnd):
     } for entry in prior_records[-3:]]
     strategy = None
     snapshot = None
+    if arm == "static":
+        trial2_wait(rnd, "frozen_development_static_policy", recent_ids, policy, parent_block,
+                    seed=parent_model.meta["seed"], state=state, inheritance=inheritance)
+        return
+    if arm == "opportunity":
+        previous_attempt = next((entry for entry in reversed(prior_records)
+                                 if entry.get("candidate_artifact_id") and entry.get("projection")), None)
+        if previous_attempt:
+            projection_before = previous_attempt["projection"]
+            if (projection_before.get("train_sha256") == "sha256:" + digest(rnd.data.train_path)
+                    and projection_before.get("validation_sha256") == "sha256:" + digest(rnd.data.validation_path)):
+                trial2_wait(rnd, "unchanged_training_and_validation_projection", recent_ids, policy,
+                            parent_block, seed=parent_model.meta["seed"], state=state,
+                            inheritance=inheritance)
+                return
     if policy["training_policy"] == "qwen":
         if plan is not None:
             previous = history_guard.prior_snapshot(incoming_state, plan["commits"].get(rnd.round_index - 1))
@@ -874,12 +896,21 @@ def train(rnd):
                         plan=plan, history_evidence=history_evidence)
             return
     recipe = training_recipe_for(dataset, policy)
+    if arm is not None:
+        selected_options = continuation_options(dataset, arm)
+        if "recipe_id" in selected_options:
+            recipe.update({"applied": True, "selected": selected_options["recipe_id"],
+                           "recipe_id": selected_options["recipe_id"]})
+        elif recipe["applied"]:
+            raise ValueError("R19 arm conflicts with CONTEST_GAS_RECIPE")
     log_event("round_recipe", rnd, **recipe)
     steps = step_preset_for(dataset, policy)
     log_event("round_steps", rnd, **steps)
     output = root / "training"
     history_training_kwargs = {"canonical_history": plan} if plan is not None else {}
-    if recipe["applied"]:
+    if arm is not None:
+        fit_options = {**selected_options, "final_validation_only": True}
+    elif recipe["applied"]:
         fit_options = {"recipe_id": recipe["recipe_id"]}
     elif steps["applied"]:
         fit_options = {"epochs": steps["epochs"], "learning_rate": steps["learning_rate"]}
@@ -900,7 +931,7 @@ def train(rnd):
                     history_evidence=history_evidence, inheritance=inheritance)
         return
     b_calibration = None
-    if dataset == "B":
+    if dataset == "B" and arm is None:
         report, b_calibration = attach_b_prediction_calibration(
             output / "checkpoint.npz", rnd.data.validation_path, report)
         log_event("b_prediction_calibration", rnd, **b_calibration)
@@ -972,6 +1003,10 @@ def train(rnd):
         config["recipe"] = recipe_summary
     if b_calibration is not None:
         config["b_calibration"] = b_calibration
+    if arm is not None:
+        config["r19_continuation"] = {"arm": arm, "options": selected_options,
+                                       "sampling": report.get("sampling"),
+                                       "calibration": report.get("calibration")}
     if steps["applied"]:
         hypothesis = ("按 R17 冻结步长预设继续训练，在当前获准公开验证集改善主指标并保持风险项。")
         changed = ("从本轮平台父 checkpoint.npz 及 Adam 状态继续训练；只改变冻结预设登记的 "
@@ -985,6 +1020,9 @@ def train(rnd):
                       "在当前获准公开验证集改善主指标并保持类别风险。")
         changed = ("从本轮平台父 checkpoint.npz 及 Adam 状态继续训练；仅按冻结配置改变采样、"
                    "损失权重、平滑与训练预算（及可选预测校准），MLP结构/缩放/类别顺序/优化器状态不变。")
+    if arm is not None and not recipe["applied"]:
+        changed = ("从宿主父 checkpoint 和 Adam 状态续训，保持特征缩放和目标单位。"
+                   f"配方 {arm}，训练 {config['epochs']} 轮。")
     candidate = root / "candidate"
     candidate.mkdir()
     checkpoint.replace(candidate / "checkpoint.npz")
@@ -1037,6 +1075,11 @@ def train(rnd):
     if trial2:
         if dataset == "A":
             layered_risk = trial2_policy.gas_risk(rnd, parent_model, candidate_model)
+            if arm is not None:
+                tradeoff = trial2_policy.recall_tradeoff(layered_risk)
+                layered_risk["r19_recall_tradeoff"] = tradeoff
+                if tradeoff["collapse"] or (arm == "historical_strict" and not tradeoff["strict_5pp"]):
+                    layered_risk.update(passed=False, decision="PERFORMANCE_REJECT")
         else:
             layered_risk = trial2_policy.regression_risk(rnd, parent_model, candidate_model)
         if passed and not layered_risk["passed"]:

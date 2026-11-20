@@ -188,7 +188,11 @@ class Model:
         hidden = np.tanh(x @ self.params["w1"] + self.params["b1"])
         return hidden, hidden @ self.params["w2"] + self.params["b2"]
 
-    def fit(self, x, y, epochs):
+    def fit(self, x, y, epochs, *, overestimate_weight=1.0):
+        if not _finite_number(overestimate_weight) or not 1 <= overestimate_weight <= 4:
+            raise ValueError("overestimate weight must be between 1 and 4")
+        if overestimate_weight != 1 and self.meta["task"] != "regression":
+            raise ValueError("overestimate weight is regression-only")
         if type(epochs) is not int or not 1 <= epochs <= 10000:
             raise ValueError("epochs must be between 1 and 10000")
         x = self.normalized(x)
@@ -220,7 +224,12 @@ class Model:
                     delta /= len(indices)
                 else:
                     error = logits[:, 0] - expected
-                    loss_sum += float(np.sum(error ** 2))
+                    if overestimate_weight != 1:
+                        weights = np.where(error > 0, overestimate_weight, 1.0)
+                        loss_sum += float(np.sum(weights * error ** 2))
+                        error = weights * error
+                    else:
+                        loss_sum += float(np.sum(error ** 2))
                     delta = (2 * error / len(indices))[:, None]
                 gradients = {"w2": hidden.T @ delta, "b2": delta.sum(axis=0)}
                 hidden_delta = (delta @ self.params["w2"].T) * (1 - hidden ** 2)

@@ -1,0 +1,61 @@
+{
+  "schema": "zhixun.a-simulated/1.1",
+  "rounds": 10,
+  "resource_limits": {
+    "cpus": 4,
+    "memory_bytes": 8589934592,
+    "wall_seconds_per_candidate": 45
+  },
+  "initial_checkpoint_sha256": {
+    "A": "fd1e08b2aad08b2e9754f9b2dfdc029481c0da7ecdedca0abb0ec6fcc818c757",
+    "B": "c7d819fcee9d25459c583b5ffdb35593d4a47b524ed152d0226bf81a283314b4",
+    "C": "98ec6e30e38aee56ca15b7d624a8f412226d46fe97b170667a567601c700bc4e"
+  },
+  "development": {
+    "A": "Official batch1 FIT and batch2 validation in R1. Batches 3..8 arrive in R2..7 with disjoint FIT and validation rows: every fifth source row is validation, the rest FIT. Batch8 validation remains the anchor in R8..10; batch9 and batch10 are previously exposed acceptance only.",
+    "B": "R1 FIT Bearing1_1 and Bearing1_2. R2..8 release Bearing2_1, Bearing3_1, Bearing3_2, Bearing3_3, Bearing1_3, Bearing2_2, Bearing2_3 in that order. Public validation bearings 1_4,2_4,3_4 remain held out. Acceptance uses raw-derived Bearing1_5,2_5,3_5 with reconstructed local RUL.",
+    "C": "Official public rows partitioned by whole unit and source subset. For each subset sort training units and release ten consecutive equal-width partitions. Public validation units stay held out. Acceptance uses one last visible cycle per test unit in FD001..FD004 with local public RUL files."
+  },
+  "offline_authorization": "SDK 1.0.4: all current and former validation rows are evaluation-only. Only partitions explicitly designated FIT may enter training. B and C arrival order is simulated.",
+  "acceptance": "Run after policy selection, with frozen selected checkpoint digests. Separate CLI mode. Scores on public historical data are reused acceptance, with unknown history exposure for individual evaluation rows.",
+  "development_selection": "Compare gate-selected checkpoint trajectories. Rank development arms by mean signed difference from static on upcoming A events and final public metrics for B/C, subject to group risk. Preserve static comparator, per-domain results and matched-fit ablations. Use no acceptance scores for selection.",
+  "arms": {
+    "A": [
+      "static",
+      "current",
+      "historical",
+      "teammate",
+      "teammate_matched",
+      "historical_strict",
+      "opportunity",
+      "teammate_guarded"
+    ],
+    "B": [
+      "static",
+      "current",
+      "historical",
+      "teammate",
+      "teammate_matched",
+      "teammate_uniform",
+      "opportunity",
+      "historical_global"
+    ],
+    "C": [
+      "static",
+      "current",
+      "historical",
+      "teammate",
+      "teammate_matched",
+      "opportunity",
+      "guarded_current"
+    ]
+  },
+  "local_candidate_budget_per_round": 1,
+  "optimization_comparison": [
+    "1 thread serial",
+    "2 threads serial",
+    "4 threads serial",
+    "1 thread per task, three tasks in parallel"
+  ],
+  "decision_pre_registration": "Before acceptance: test teammate sampling under the production gate, a tempered vs global FIT-scale B ablation, and C native one-epoch under the production gate. Require B final development per-bearing RMSE no more than 10% above static. Holdout acceptance stays unopened."
+}

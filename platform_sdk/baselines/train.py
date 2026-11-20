@@ -498,9 +498,67 @@ def metrics(model, data):
     return result
 
 
+def continuation_options(profile, arm):
+    """Frozen A-package comparison recipes, with native parent continuation."""
+    if arm in ("current", "guarded_current"):
+        count, rate = {"A": (1, .0003), "B": (1, .0003), "C": (1, .0002)}[profile]
+        return {"epochs": count, "learning_rate": rate}
+    if arm.startswith("teammate"):
+        count, rate = {"A": (4, .0005), "B": (2, .0002), "C": (2, .0005)}[profile]
+        sampling = {"teammate": "duplicate", "teammate_matched": "matched",
+                    "teammate_uniform": "uniform", "teammate_guarded": "matched"}[arm]
+        return {"epochs": count, "learning_rate": rate, "sampling": sampling}
+    if arm == "historical_global" and profile == "B":
+        return {"epochs": 1, "learning_rate": .0003,
+                "regression_calibration": "round_fit_through_origin"}
+    if arm in ("historical", "historical_strict"):
+        if profile == "A":
+            return {"recipe_id": "r6_boundary_hard_nocalib"}
+        return {"epochs": 1 if profile == "B" else 10,
+                "learning_rate": .0003 if profile == "B" else .0002,
+                "regression_calibration": "r18_temper_prior" if profile == "B" else "round_fit_through_origin"}
+    if arm == "opportunity":
+        if profile == "A":
+            return {"epochs": 5, "learning_rate": .002}
+        if profile == "B":
+            return {"epochs": 2, "learning_rate": .0002, "sampling": "matched"}
+        return {"epochs": 5, "learning_rate": .0002, "overestimate_weight": 1.5}
+    raise ValueError("unknown continuation arm")
+
+
+def continuation_sample(profile, model, targets, sampling):
+    """Port the teammate's duplication with an optional fixed-update ablation."""
+    if sampling not in ("duplicate", "matched", "uniform"):
+        raise ValueError("unknown continuation sampling")
+    if profile == "A":
+        chosen = targets == model.meta["classes"].index("Acetaldehyde")
+        repeats = 1
+    elif profile == "B":
+        chosen = targets > 300.0
+        repeats = 12
+    elif profile == "C":
+        chosen = targets > 80.0
+        repeats = 1
+    else:
+        raise ValueError("unknown sampling profile")
+    original = np.arange(len(targets))
+    repeated = np.tile(original[chosen], repeats)
+    expanded = np.concatenate((original, repeated))
+    if sampling == "matched":
+        rng = np.random.default_rng(np.random.SeedSequence([model.meta["seed"], model.meta["epochs"], 19]))
+        expanded = expanded[rng.choice(len(expanded), len(original), replace=False)]
+    elif sampling == "uniform" and len(repeated):
+        expanded[len(original):] = np.resize(original, len(repeated))
+    return expanded, {"mode": sampling, "base_rows": len(original),
+                      "effective_rows": len(expanded), "matched_rows": int(chosen.sum()),
+                      "extra_copies": repeats}
+
+
 def train_run(profile, train_path, validation_path, output, *, resume=None, epochs=None,
               learning_rate=None, batch_size=None, seed=None, stage_id="baseline",
-              label_provenance=None, recipe_id=None, history_pool=None, canonical_history=None):
+              label_provenance=None, recipe_id=None, history_pool=None, canonical_history=None,
+              prepared=None, sampling=None, final_validation_only=False,
+              overestimate_weight=1.0, regression_calibration=None):
     output = Path(output)
     if output.exists() or output.is_symlink():
         raise ValueError("output must be a new directory; previous rounds are never overwritten")
@@ -553,9 +611,16 @@ def train_run(profile, train_path, validation_path, output, *, resume=None, epoc
             raise ValueError("label provenance requires status=draft|approved and a nonempty method")
         provenance = {"sha256": sha256(raw), "declared_status": declared["status"], "method": declared["method"]}
     classes = config.get("classes", [])
-    train = (canonical_history["projection"] if canonical_history is not None
-             else read_dataset(train_path, config["task"], classes))
-    validation = read_dataset(validation_path, config["task"], classes, train["paths"])
+    if prepared is None:
+        train = (canonical_history["projection"] if canonical_history is not None
+                 else read_dataset(train_path, config["task"], classes))
+        validation = read_dataset(validation_path, config["task"], classes, train["paths"])
+    else:
+        if canonical_history is not None or history_pool is not None or not resume:
+            raise ValueError("prepared projections require a parent and one FIT source")
+        train, validation = prepared
+        if validation["paths"] != train["paths"]:
+            raise ValueError("prepared validation schema differs from FIT")
     if set(train["ids"]) & set(validation["ids"]):
         raise ValueError("training and validation sample IDs overlap")
     parent = checkpoint_digest(resume) if resume else None
@@ -696,11 +761,21 @@ def train_run(profile, train_path, validation_path, output, *, resume=None, epoc
         validation_detail_before = classification_detail(model, validation)
     else:
         validation_detail_before = None
+    sampling_record = None
+    if sampling is not None:
+        if recipe is not None or not resume:
+            raise ValueError("sampling requires plain continuation from a parent")
+        selected, sampling_record = continuation_sample(config["profile"], model, fit_y, sampling)
+        fit_x, fit_y = fit_x[selected], fit_y[selected]
     started = time.monotonic()
     records = []
-    for _ in range(count):
+    if final_validation_only and recipe is None:
+        losses = model.fit(fit_x, fit_y, count, overestimate_weight=overestimate_weight)
+        records.append({"epoch": model.meta["epochs"], "step": model.meta["steps"],
+                        "loss": losses[-1], "validation": metrics(model, validation)})
+    for _ in range(0 if records else count):
         if recipe is None:
-            loss = model.fit(fit_x, fit_y, 1)[0]
+            loss = model.fit(fit_x, fit_y, 1, overestimate_weight=overestimate_weight)[0]
         else:
             loss = model.fit_recipe(fit_x, fit_y, 1, class_weights=weight_vector,
                                     label_smoothing=float(recipe["mechanisms"]["label_smoothing"]["value"])
@@ -732,6 +807,26 @@ def train_run(profile, train_path, validation_path, output, *, resume=None, epoc
         validation_detail_after = classification_detail(model, validation)
     else:
         validation_detail_after = None
+    calibration_record = None
+    if regression_calibration is not None:
+        if model.meta["task"] != "regression" or not resume:
+            raise ValueError("regression calibration requires a regression parent")
+        model.meta.pop("predict_calibration", None)
+        if regression_calibration == "r18_temper_prior" and config["profile"] == "B":
+            scale = .995
+        elif regression_calibration == "round_fit_through_origin":
+            predicted = model.predict(fit_x)
+            denominator = predicted @ predicted
+            scale = float(np.clip((predicted @ fit_y) / denominator, .75, 1.30)) if denominator > 0 else 1.0
+        else:
+            raise ValueError("unknown regression calibration")
+        calibration_record = {"method": regression_calibration, "scale": scale,
+                              "fit_ids_sha256": _fit_ids_sha256(fit_ids)
+                              if regression_calibration == "round_fit_through_origin" else None}
+        model.meta["predict_calibration"] = {"format": "contest.affine-calib.v1", "kind": "affine",
+                                             "scale": scale, "offset": 0.0}
+        model.validate()
+        validation_after = metrics(model, validation)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".baseline-", dir=output.parent) as temporary:
         staging = Path(temporary) / "result"
@@ -757,6 +852,14 @@ def train_run(profile, train_path, validation_path, output, *, resume=None, epoc
                       "requested_epochs": count, "classes": model.meta["classes"]},
                   "source_sha256": {name: sha256((ROOT / name).read_bytes()) for name in ("model.py", "data.py", "train.py", "predict.py")},
                   "label_provenance": provenance, "created_at": datetime.now(timezone.utc).isoformat()}
+        if calibration_record is not None:
+            report["calibration"] = calibration_record
+        if sampling_record is not None:
+            report["sampling"] = sampling_record
+        if overestimate_weight != 1.0:
+            report["overestimate_weight"] = overestimate_weight
+        if final_validation_only:
+            report["validation_schedule"] = "last_epoch" if recipe is None else "each_epoch"
         if recipe is not None:
             report["training_recipe"] = recipe_record
             report["validation_detail_before"] = validation_detail_before
