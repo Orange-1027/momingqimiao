@@ -500,6 +500,9 @@ def metrics(model, data):
 
 def continuation_options(profile, arm):
     """Frozen A-package comparison recipes, with native parent continuation."""
+    if profile == "A":
+        arm = {"historical_f1": "historical", "teammate_f1": "teammate",
+               "teammate_matched_f1": "teammate_matched"}.get(arm, arm)
     if arm in ("current", "guarded_current"):
         count, rate = {"A": (1, .0003), "B": (1, .0003), "C": (1, .0002)}[profile]
         return {"epochs": count, "learning_rate": rate}

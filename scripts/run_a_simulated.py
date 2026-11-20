@@ -77,7 +77,7 @@ def detailed(task, model, data):
 
 
 def gate(task, arm, parent, candidate, fit, validation, before, after, *, rollback=False):
-    if arm.startswith("teammate") and arm != "teammate_guarded":
+    if arm in ("teammate", "teammate_matched", "teammate_uniform"):
         delta = after[PRIMARY[task]] - before[PRIMARY[task]]
         return {"passed": delta > .0001 if task == "A" else delta < -.001, "kind": "teammate_primary"}
     if not public_gate(task, before, after):
@@ -86,11 +86,8 @@ def gate(task, arm, parent, candidate, fit, validation, before, after, *, rollba
         return {"passed": True, "kind": "public"}
     if task == "A":
         risk = trial2_policy.gas_risk(None, parent, candidate, prepared=validation, fit_ids=fit["ids"].tolist())
-        tradeoff = trial2_policy.recall_tradeoff(risk)
-        allowed = risk["layer2_adequacy"]["passed"] and risk["layer3_performance"]["passed"] if rollback else risk["passed"]
-        return {"passed": allowed and not tradeoff["collapse"]
-                and (arm != "historical_strict" or tradeoff["strict_5pp"]),
-                "kind": "layered_classification", **tradeoff, "risk": risk}
+        tradeoff = trial2_policy.gas_promotion_gate(risk, arm, rollback=rollback)
+        return {"kind": "layered_classification", **tradeoff, "risk": risk}
     risk = trial2_policy.regression_risk(SimpleNamespace(dataset_key=task), parent, candidate, prepared=validation)
     return {"passed": risk["passed"], "kind": "layered_regression", "risk": risk}
 

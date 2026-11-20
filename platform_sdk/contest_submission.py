@@ -1074,11 +1074,16 @@ def train(rnd):
     layered_risk = None
     if trial2:
         if dataset == "A":
-            layered_risk = trial2_policy.gas_risk(rnd, parent_model, candidate_model)
+            fit_ids = (plan["pool"].ids_list() if arm in trial2_policy.GAS_F1_ARMS and plan else None)
+            layered_risk = trial2_policy.gas_risk(rnd, parent_model, candidate_model, fit_ids=fit_ids)
             if arm is not None:
-                tradeoff = trial2_policy.recall_tradeoff(layered_risk)
+                tradeoff = trial2_policy.gas_promotion_gate(layered_risk, arm)
                 layered_risk["r19_recall_tradeoff"] = tradeoff
-                if tradeoff["collapse"] or (arm == "historical_strict" and not tradeoff["strict_5pp"]):
+                if tradeoff["passed"] and tradeoff["route"] == "f1_tradeoff":
+                    layered_risk["standard_decision"] = layered_risk["decision"]
+                    layered_risk.update(passed=True, decision="PROMOTE_ELIGIBLE",
+                                        decision_reason="supported_macro_f1_tradeoff", decision_failed=[])
+                elif not tradeoff["passed"] and layered_risk["passed"]:
                     layered_risk.update(passed=False, decision="PERFORMANCE_REJECT")
         else:
             layered_risk = trial2_policy.regression_risk(rnd, parent_model, candidate_model)

@@ -192,6 +192,41 @@ def recall_tradeoff(risk):
             "recall_drops": drops}
 
 
+GAS_F1_ARMS = frozenset({"historical_f1", "teammate_f1", "teammate_matched_f1"})
+
+
+def gas_promotion_gate(risk, arm, *, rollback=False):
+    """Allow a supported, large F1 gain despite moderate per-class tradeoffs."""
+    tradeoff = recall_tradeoff(risk)
+    adequacy = risk["layer2_adequacy"]
+    performance = risk["layer3_performance"]
+    if rollback:
+        return {**tradeoff, "passed": adequacy["passed"] and performance["passed"]
+                and not tradeoff["collapse"], "route": "rollback"}
+    if risk["passed"] and not tradeoff["collapse"]:
+        return {**tradeoff, "passed": arm != "historical_strict" or tradeoff["strict_5pp"],
+                "route": "standard"}
+    if arm not in GAS_F1_ARMS:
+        return {**tradeoff, "passed": False, "route": "standard"}
+
+    established_collapse = [label for label, row in risk["parent"].items()
+                            if row["support"] >= 20 and row["recall"] >= .50
+                            and risk["candidate"][label]["recall"] <= .05]
+    checks = adequacy["checks"]
+    supported_gain = (
+        risk["layer1_legality"]["passed"]
+        and checks.get("no_fit_validation_id_overlap") is True
+        and checks.get("projection_identity_consistent") is True
+        and adequacy["total_support"] >= 30
+        and sum(row["support"] >= 5 for row in risk["parent"].values()) >= 3
+        and risk["macro_f1_gain"] >= .02
+        and performance["checks"].get("fixed6_gain_ci_positive") is True
+    )
+    return {**tradeoff, "passed": supported_gain and not established_collapse,
+            "route": "f1_tradeoff", "established_class_collapse": established_collapse,
+            "supported_gain": supported_gain}
+
+
 def gas_risk(rnd, parent, candidate, *, rule=None, projection=None, prepared=None, fit_ids=None):
     """Layered gas gate.  Frozen keys ``passed``/``checks`` stay compatible."""
     rule = rule if rule is not None else load_rule()
@@ -252,6 +287,7 @@ def gas_risk(rnd, parent, candidate, *, rule=None, projection=None, prepared=Non
     return {
         "passed": decision == "PROMOTE_ELIGIBLE",
         "checks": checks,
+        "macro_f1_gain": after["macro_f1_fixed6"] - before["macro_f1_fixed6"],
         "parent": before["classes"],      # frozen key
         "candidate": after["classes"],    # frozen key
         "gate_version": GATE_VERSION,
