@@ -28,7 +28,7 @@
         {"arm": "r25_b_matched_r4", "factor": "sampling=matched_r4", "change": "long-life duplication 12x -> 4x then matched to N", "implementation": "train.py:_r25_sample", "expected": "dose-response of long-life weighting"},
         {"arm": "r25_b_rul_stratified", "factor": "sampling=stratified_rul", "change": "equal row mass across frozen RUL bins to the same N", "implementation": "train.py:_r25_sample + _equal_stratified", "expected": "balance life stages without device skew"},
         {"arm": "r25_b_device_balanced", "factor": "sampling=device_balanced", "change": "equal row mass across the 9 FIT bearings to the same N", "implementation": "train.py:_r25_sample + data.py groups", "expected": "cross-device balance"},
-        {"arm": "r25_b_* + device_guard", "factor": "CONTEST_R25_MODE=fixed (device guard on)", "change": "pre-registered veto: any current-validation device n>=30 with RMSE > parent +10%", "implementation": "platform_sdk/trial2_policy.py:bearing_device_guard + contest_submission.py gate + platform_sdk/r25-risk.json", "expected": "intercept the Bearing1_4 class of damage"}
+        {"arm": "r25_b_rul_stratified+guard", "factor": "CONTEST_R25_MODE=fixed (device guard on)", "change": "pre-registered veto: any current-validation device n>=30 with RMSE > parent +10%", "implementation": "platform_sdk/trial2_policy.py:bearing_device_guard + contest_submission.py gate + platform_sdk/r25-risk.json", "expected": "intercept the Bearing1_4 class of damage"}
       ],
       "evaluation": ["frozen R1 full-length 1679-row RMSE/MAE", "device-equal mean RMSE", "per-bearing RMSE/MAE", "RUL-bin errors", "severe overestimate rate", "worst-device change vs parent/static", "promotion/guard-rejection record"]
     },

@@ -183,19 +183,25 @@ def verify_record(record):
         return {"passed": False, "checks": checks,
                 "reason": record.get("parse_error") or "no_parsed_output"}
     change = parsed["change_summary"]
+    rationale = parsed["selection_rationale"]
+    selection_text = change + "\n" + rationale
     action = decision["training_action"]
     selection = decision["selection_action"]
     if action == "WAIT":
         checks["wait_not_described_as_training"] = ("训练" not in change) or ("WAIT" in change) or ("等待" in change)
     else:
         checks["train_described"] = ("训练" in change) or ("TRAIN" in change) or ("续训" in change)
+    # The final selection may be stated in change_summary or in selection_rationale;
+    # the consistency check covers both fields of the explanation triple.
     if selection == "PROMOTE":
-        checks["promote_described"] = "PROMOTE" in change or "采用候选" in change or "晋升" in change
+        checks["promote_described"] = any(token in selection_text
+                                          for token in ("PROMOTE", "采用候选", "晋升"))
     elif selection == "KEEP":
-        checks["keep_described"] = "KEEP" in change or "保留" in change or "父" in change
+        checks["keep_described"] = any(token in selection_text
+                                       for token in ("KEEP", "保留", "父"))
     elif selection == "ROLLBACK":
-        checks["rollback_described"] = "ROLLBACK" in change or "回滚" in change
-    rationale = parsed["selection_rationale"]
+        checks["rollback_described"] = any(token in selection_text
+                                           for token in ("ROLLBACK", "回滚"))
     checks["rationale_cites_metric"] = any(token in rationale for token in
                                            ("macro", "F1", "rmse", "RMSE", "门控", "guard"))
     primary = record["context"]["parent_and_candidate"]
@@ -257,16 +263,57 @@ class PyTrioSampler:
                                     "enable_thinking": False}}
 
 
+def _sha256_text(text):
+    import hashlib
+    return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _fields_verification(records):
+    """Per-call matrix: explanation fields present, action consistency, usage."""
+    explanation = ("hypothesis", "change_summary", "selection_rationale")
+    rows = []
+    for record in records:
+        parsed = record.get("parsed")
+        checks = (record.get("verification") or {}).get("checks") or {}
+        present = {key: bool(isinstance(parsed, dict) and isinstance(parsed.get(key), str)
+                             and parsed[key].strip()) for key in explanation}
+        decision = record["real_decision"]
+        rows.append({
+            "call_id": record["call_id"], "task": record["task"], "round": record["round"],
+            "fields_present": present,
+            "confidence_present": bool(isinstance(parsed, dict)
+                                       and isinstance(parsed.get("confidence"), (int, float))
+                                       and not isinstance(parsed.get("confidence"), bool)),
+            "real_action": {"training_action": decision["training_action"],
+                            "selection_action": decision["selection_action"],
+                            "effective_arm": decision.get("effective_arm")},
+            "action_consistent": dict(checks),
+            "verification_passed": bool((record.get("verification") or {}).get("passed")),
+            "usage": (record.get("qwen") or {}).get("usage"),
+            "latency_ms": (record.get("qwen") or {}).get("latency_ms"),
+            "attempts": len(record.get("attempts") or []),
+        })
+    return {"schema": "zhixun.r25-qwen-fields-verification/1",
+            "scope": "A_SIMULATED", "model_id": MODEL_ID, "records": len(rows),
+            "fields_present_count": {key: sum(1 for row in rows if row["fields_present"][key])
+                                     for key in explanation},
+            "confidence_present_count": sum(1 for row in rows if row["confidence_present"]),
+            "action_consistent_count": sum(1 for row in rows if row["verification_passed"]),
+            "all_passed": all(row["verification_passed"] for row in rows),
+            "rows": rows}
+
+
 def main(args):
     plans = json.loads(args.plans.read_bytes())
-    output = args.output
-    output.mkdir(parents=True, exist_ok=False)
     contexts = []
     for task, folder in args.runs.items():
         contexts.extend(build_contexts(task, folder, plans))
     contexts.sort(key=lambda item: (item["task"], item["round"]))
     if len(contexts) != 30:
         raise ValueError("expected 30 task-round contexts, got %d" % len(contexts))
+    output = args.output
+    output.mkdir(parents=True, exist_ok=False)
+    retry_failed = int(getattr(args, "retry_failed", 0) or 0)
     sampler = None if args.dry_run else PyTrioSampler(timeout_s=args.timeout)
     records = []
     with (output / "records.jsonl").open("x", encoding="utf-8") as stream:
@@ -279,33 +326,59 @@ def main(args):
                                                       "top_p": TOP_P, "top_k": TOP_K, "seed": SEED,
                                                       "enable_thinking": False}},
                       "real_decision": context["real_decision"]}
+            attempts = []
             if sampler is not None:
-                response = sampler.sample(context["messages"])
-                parsed, error = parse_response(response["text"])
-                record["qwen"] = {"model_id": response["model_id"],
-                                  "response_raw": response["text"],
-                                  "finish_reason": response["finish_reason"],
-                                  "usage": response["usage"],
-                                  "rendered_input_tokens": response["rendered_input_tokens"],
-                                  "latency_ms": response["latency_ms"]}
-                record["parsed"] = parsed
-                record["parse_error"] = error
-                record["verification"] = verify_record(record)
+                for attempt in range(1, retry_failed + 2):
+                    try:
+                        response = sampler.sample(context["messages"])
+                    except Exception as error:  # SDK exception text can contain request internals
+                        attempts.append({"attempt": attempt, "status": "sdk_call_failed",
+                                         "error_type": type(error).__name__,
+                                         "message_persisted": False})
+                        continue
+                    parsed, error = parse_response(response["text"])
+                    record["qwen"] = {"model_id": response["model_id"],
+                                      "response_raw": response["text"],
+                                      "finish_reason": response["finish_reason"],
+                                      "usage": response["usage"],
+                                      "rendered_input_tokens": response["rendered_input_tokens"],
+                                      "latency_ms": response["latency_ms"]}
+                    record["parsed"] = parsed
+                    record["parse_error"] = error
+                    record["verification"] = verify_record(record)
+                    passed = parsed is not None and record["verification"]["passed"]
+                    attempts.append({"attempt": attempt, "status": "sampled", "passed": passed,
+                                     "latency_ms": response["latency_ms"],
+                                     "usage": response["usage"],
+                                     "parse_error": error,
+                                     "verification_passed": record["verification"]["passed"],
+                                     "response_sha256": _sha256_text(response["text"])})
+                    if passed:
+                        break
+                if record.get("qwen") is None:
+                    record["parsed"] = None
+                    record["parse_error"] = "sdk_call_failed"
+                    record["verification"] = {"passed": False, "checks": {},
+                                              "reason": "sdk_call_failed"}
+                record["attempts"] = attempts
                 (output / f"{call_id}.json").write_text(
                     json.dumps({key: record[key] for key in
                                 ("schema", "call_id", "task", "round", "request", "qwen",
-                                 "parsed", "parse_error", "real_decision", "verification")},
+                                 "parsed", "parse_error", "real_decision", "verification",
+                                 "attempts")},
                                ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             else:
                 record["qwen"] = None
                 record["parsed"] = None
                 record["parse_error"] = "dry_run"
                 record["verification"] = {"passed": False, "checks": {}, "reason": "dry_run"}
+                record["attempts"] = []
             records.append(record)
             stream.write(json.dumps(record, ensure_ascii=False) + "\n")
             stream.flush()
-            print("%d/30 %s parsed=%s verified=%s" % (index, call_id, record["parsed"] is not None,
-                                                     record["verification"]["passed"]), flush=True)
+            print("%d/30 %s parsed=%s verified=%s attempts=%d"
+                  % (index, call_id, record["parsed"] is not None,
+                     record["verification"]["passed"], len(record["attempts"])), flush=True)
     complete = sum(1 for record in records if record["parsed"] is not None
                    and record["verification"]["passed"])
     usage = {"calls": len([record for record in records if record["qwen"]]),
@@ -317,6 +390,9 @@ def main(args):
                                   for record in records),
              "completion_tokens": sum((record["qwen"] or {}).get("usage", {}).get("output_tokens", 0)
                                       for record in records)}
+    verification = _fields_verification(records)
+    (output / "fields-verification.json").write_text(
+        json.dumps(verification, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     manifest = {"schema": "zhixun.r25-qwen-manifest/1", "scope": "A_SIMULATED",
                 "model_id": MODEL_ID, "records": len(records), "expected_records": 30,
                 "complete": complete == 30, "usage": usage,
@@ -324,6 +400,17 @@ def main(args):
                           for task in "ABC"},
                 "run_dirs": {task: str(Path(folder)) for task, folder in args.runs.items()},
                 "plans_sha256": _sha256(args.plans),
+                "retry_policy": {"retry_failed": retry_failed,
+                                 "max_attempts_per_call": retry_failed + 1},
+                "attempts": {
+                    "total_sampling_calls": sum(len(record["attempts"]) for record in records),
+                    "retried_calls": [{"call_id": record["call_id"],
+                                       "attempts": len(record["attempts"])}
+                                      for record in records if len(record["attempts"]) > 1],
+                    "per_call": [{"call_id": record["call_id"],
+                                  "attempts": len(record["attempts"]),
+                                  "final_passed": record["verification"]["passed"]}
+                                 for record in records]},
                 "isolation": {"qwen_decides_training_action": False,
                               "qwen_decides_promotion": False,
                               "actions_copied_from_real_record": True},
@@ -333,6 +420,11 @@ def main(args):
                     "local_structured_fields": ["hypothesis", "change_summary",
                                                 "selection_rationale", "real_decision",
                                                 "verification"],
+                    "file": "fields-verification.json",
+                    "fields_present_count": verification["fields_present_count"],
+                    "confidence_present_count": verification["confidence_present_count"],
+                    "action_consistent_count": verification["action_consistent_count"],
+                    "all_passed": verification["all_passed"],
                     "note": ("PyTRiO sampling returns text/usage/finish_reason; the three R25 "
                              "explanations are requested inside the prompt and stored in the local "
                              "structured record with the consistency checks above.")}}
@@ -350,17 +442,24 @@ def _sha256(path):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runs", nargs="+", required=True, metavar="TASK=FOLDER")
+    parser.add_argument("--runs", nargs="+", action="append", required=True,
+                        metavar="TASK=FOLDER",
+                        help="TASK=FOLDER；可重复给出三个 --runs，或一次给出多个 TASK=FOLDER")
     parser.add_argument("--plans", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--timeout", type=float, default=120)
+    parser.add_argument("--retry-failed", type=int, default=2, dest="retry_failed",
+                        help="某组解析/核验失败后，对同一组追加的真实采样重试次数（默认 2）")
     parsed = parser.parse_args()
     runs = {}
-    for item in parsed.runs:
-        task, _, folder = item.partition("=")
-        if task not in "ABC" or not folder:
-            parser.error("--runs expects TASK=FOLDER with TASK in A,B,C")
-        runs[task] = Path(folder)
+    for group in parsed.runs:
+        for item in group:
+            task, _, folder = item.partition("=")
+            if task not in ("A", "B", "C") or not folder:
+                parser.error("--runs expects TASK=FOLDER with TASK in A,B,C")
+            runs[task] = Path(folder)
+    if sorted(runs) != ["A", "B", "C"]:
+        parser.error("--runs must provide exactly one folder for each of A, B and C")
     parsed.runs = runs
     main(parsed)

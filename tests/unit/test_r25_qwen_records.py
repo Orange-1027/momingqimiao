@@ -130,3 +130,75 @@ def test_dry_run_writes_30_records_and_manifest(tmp_path):
     assert manifest["records"] == 30
     assert manifest["isolation"]["qwen_decides_promotion"] is False
     assert manifest["complete"] is False  # dry run never claims real records
+
+
+def test_verification_accepts_promotion_stated_in_rationale():
+    """The final selection may be stated in selection_rationale, not only change_summary."""
+    record = {"context": {"parent_and_candidate": {}},
+              "real_decision": {"training_action": "TRAIN", "selection_action": "PROMOTE"},
+              "parsed": {"hypothesis": "事前计划要求在新授权 FIT 释放后从合法父模型续训并接受门控。" * 2,
+                         "change_summary": "执行 TRAIN 续训，候选 Macro-F1 由 0.70 提升至 0.88。",
+                         "selection_rationale": "最终选择 PROMOTE 候选模型：公开验证与干净审计均改善且门控通过。",
+                         "confidence": 0.9},
+              "parse_error": None}
+    verification = records.verify_record(record)
+    assert verification["passed"] is True, verification
+    assert verification["checks"]["promote_described"] is True
+
+
+def test_retry_failed_records_attempts_and_fields_verification(tmp_path, monkeypatch):
+    """A failed parse is retried on the same group; attempts/matrix are recorded."""
+
+    class FakeSampler:
+        def __init__(self, *args, **kwargs):
+            self.calls = 0
+
+        def sample(self, messages, max_tokens=records.MAX_TOKENS):
+            self.calls += 1
+            if self.calls % 2:  # every group's first attempt is unparsable
+                text = "这不是 JSON"
+            else:
+                text = json.dumps({"hypothesis": "基于事前计划与当前可见证据，按冻结配方执行续训。" * 2,
+                                   "change_summary": "执行 TRAIN 续训；候选未通过门控，最终 KEEP 保留父模型。",
+                                   "selection_rationale": "候选 macro_f1 与 RMSE 门控未通过，因此 KEEP。",
+                                   "confidence": 0.5}, ensure_ascii=False)
+            return {"text": text, "model_id": "fake", "finish_reason": "stop",
+                    "usage": {"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
+                    "rendered_input_tokens": 10, "latency_ms": 1.0}
+
+    monkeypatch.setattr(records, "PyTrioSampler", FakeSampler)
+
+    class Args:
+        dry_run = False
+        timeout = 1
+        retry_failed = 1
+        plans = None
+        output = None
+        runs = {}
+
+    run_dirs = {}
+    for task in "ABC":
+        run_dirs[task] = make_run(tmp_path / task, task)
+    plans_path = tmp_path / "plans.json"
+    plans_path.write_text(json.dumps(plans()), encoding="utf-8")
+    args = Args()
+    args.plans = plans_path
+    args.output = tmp_path / "out"
+    args.runs = run_dirs
+    records.main(args)
+    rows = [json.loads(line) for line in
+            (args.output / "records.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 30
+    assert all(row["parsed"] is not None for row in rows)
+    assert all(len(row["attempts"]) == 2 for row in rows)
+    manifest = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["complete"] is True
+    assert manifest["retry_policy"]["max_attempts_per_call"] == 2
+    assert manifest["attempts"]["total_sampling_calls"] == 60
+    assert len(manifest["attempts"]["retried_calls"]) == 30
+    verification = json.loads((args.output / "fields-verification.json").read_text(encoding="utf-8"))
+    assert verification["all_passed"] is True
+    assert verification["fields_present_count"] == {
+        "hypothesis": 30, "change_summary": 30, "selection_rationale": 30}
+    assert verification["action_consistent_count"] == 30
+    assert all(row["usage"]["total_tokens"] == 15 for row in verification["rows"])

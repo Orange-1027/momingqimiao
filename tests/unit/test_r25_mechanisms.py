@@ -285,14 +285,22 @@ def test_rule_trains_on_first_round():
 
 
 def test_rule_recipe_falls_back_after_two_gainless_default_attempts():
-    outcomes = [outcome(1, gain=False, recipe="r25_a_hist_equal"),
-                outcome(2, gain=False, recipe="r25_a_hist_equal")]
+    # The menu is the frozen module constant; the test must follow it instead of
+    # pinning a stale arm name (the R25 default arm is now r25_a_hist_limited).
+    menu = r25_strategy.RULE_RECIPE_MENUS["A"]
+    assert len(menu) >= 2
+    default, fallback = menu[0], menu[1]
+    outcomes = [outcome(1, gain=False, recipe=default),
+                outcome(2, gain=False, recipe=default)]
     recipe, record = r25_strategy.select_recipe("A", outcomes)
-    assert recipe == r25_strategy.RULE_RECIPE_MENUS["A"][1]
+    assert recipe == fallback
     assert record["reason"] == "default_failed_twice_without_promotion"
 
 
 def test_rule_recipe_keeps_default_on_a_promotion():
-    outcomes = [outcome(1, gain=False), outcome(2, gain=True, promoted=True)]
+    menu = r25_strategy.RULE_RECIPE_MENUS["A"]
+    outcomes = [outcome(1, gain=False, recipe=menu[0]),
+                outcome(2, gain=True, promoted=True, recipe=menu[0])]
     recipe, record = r25_strategy.select_recipe("A", outcomes)
-    assert recipe == r25_strategy.RULE_RECIPE_MENUS["A"][0]
+    assert recipe == menu[0]
+    assert record["reason"] == "default_recipe"

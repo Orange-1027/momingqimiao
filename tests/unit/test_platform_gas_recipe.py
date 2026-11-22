@@ -172,9 +172,102 @@ def tamper_checkpoint(source, destination, mutate):
 # ---------------------------------------------------------------------------
 
 class RecipeConfigTests(unittest.TestCase):
+    R25_RECIPE_PREFIX = "r25_a_"
+    # The frozen R25 A ablation matrix may only change the named single factors.
+    R25_ALLOWED_WEIGHT_FORMULAS = {"inverse_sqrt", "inverse_sqrt_gentle", "uniform"}
+    R25_ALLOWED_QUOTA_POLICIES = {"class46_heavy", "class46_mild"}
+    R25_ALLOWED_MECHANISM_PATHS = (
+        "boundary_hard.enabled", "boundary_hard.temperature",
+        "boundary_hard.quota_policy", "class_weights.formula",
+        "history_balance", "raw_pool",
+    )
+
+    @staticmethod
+    def changed_paths(base, candidate, path=""):
+        """Dotted paths where two nested JSON values differ (additions included)."""
+        if isinstance(base, dict) and isinstance(candidate, dict):
+            changes = set()
+            for key in set(base) | set(candidate):
+                child = "%s.%s" % (path, key) if path else key
+                if key not in base or key not in candidate:
+                    changes.add(child)
+                else:
+                    changes |= RecipeConfigTests.changed_paths(
+                        base[key], candidate[key], child)
+            return changes
+        return set() if base == candidate else {path}
+
+    def assert_r25_ablation_is_a_single_factor_derivative(self, recipe_id, recipe,
+                                                          frozen_nocalib):
+        """R25 registered only frozen single-factor A ablations of R6-nocalib."""
+        self.assertEqual("contest.gas-recipe.v1", recipe["format"])
+        self.assertEqual(recipe_id, recipe["recipe_id"])
+        # Legitimate R25 new fact: each ablation inherits the frozen R6 budget and
+        # parent contract bit-for-bit (no hidden/feature/class/seed drift).
+        self.assertEqual(frozen_nocalib["budget"], recipe["budget"])
+        self.assertEqual(frozen_nocalib["parent_contract"], recipe["parent_contract"])
+        mechanisms = recipe["mechanisms"]
+        base = frozen_nocalib["mechanisms"]
+        self.assertNotIn("calibration", mechanisms)
+        self.assertLessEqual(set(mechanisms),
+                             {"boundary_hard", "class_weights",
+                              "label_smoothing", "history_balance", "raw_pool"})
+        changed = self.changed_paths(base, mechanisms)
+        for path in sorted(changed):
+            self.assertTrue(
+                any(path == allowed or path.startswith(allowed + ".")
+                    for allowed in self.R25_ALLOWED_MECHANISM_PATHS),
+                "unregistered R25 mechanism change: %s in %s" % (path, recipe_id))
+        # Class weights stay enabled; only the frozen formulas may be selected.
+        weights = mechanisms["class_weights"]
+        self.assertIs(True, weights["enabled"])
+        self.assertIn(weights["formula"], self.R25_ALLOWED_WEIGHT_FORMULAS)
+        boundary = mechanisms["boundary_hard"]
+        # The frozen safety fields of the boundary mechanism never move.
+        for key in ("seed", "quota_seed", "margin", "weight"):
+            self.assertEqual(base["boundary_hard"][key], boundary[key],
+                             "%s.%s" % (recipe_id, key))
+        self.assertIs(True, boundary["sample_count_unchanged"])
+        raw_pool = mechanisms.get("raw_pool")
+        if raw_pool is True:
+            # Only the registered raw-distribution ablation disables the resample.
+            self.assertEqual("r25_a_raw_pool", recipe_id)
+            self.assertIs(False, boundary["enabled"])
+        else:
+            self.assertIsNone(raw_pool)
+            self.assertIs(True, boundary["enabled"])
+            self.assertTrue(0 < boundary["temperature"] <= 10)
+            self.assertIn(boundary["quota_policy"], self.R25_ALLOWED_QUOTA_POLICIES)
+        # Any history-balance block must itself be a legal frozen block.
+        balance = mechanisms.get("history_balance")
+        if balance is not None:
+            self.assertIs(True, balance["enabled"])
+            self.assertIn(balance["mode"], ("batch_equal", "batch_decay"))
+            if balance["mode"] == "batch_decay":
+                self.assertTrue(0 < balance["decay"] <= 1)
+            else:
+                self.assertIsNone(balance["decay"])
+            share = balance.get("history_share")
+            if share is not None:
+                self.assertTrue(0 < share < 1)
+            self.assertTrue(balance["causal_note"].strip())
+        # select_recipe is the production validator: every registered recipe passes.
+        validated = sdk_train.select_recipe(CONFIG, recipe_id)
+        self.assertEqual(recipe_id, validated["recipe_id"])
+        self.assertEqual(sdk_train.recipe_identity(recipe),
+                         sdk_train.recipe_identity(validated))
+
     def test_two_frozen_variants_exist_with_the_frozen_core_fields(self):
         recipes = CONFIG["training_recipes"]
-        self.assertEqual({RECIPE_CALIB, RECIPE_NOCALIB}, set(recipes))
+        # Legitimate R25 new fact: A.json registers the nine frozen r25_a_*
+        # single-factor ablations next to the two frozen R6 variants, and the
+        # registration set must equal the arms actually wired into train.R25_ARMS.
+        r25_ids = {recipe_id for recipe_id in recipes
+                   if recipe_id.startswith(self.R25_RECIPE_PREFIX)}
+        self.assertEqual({RECIPE_CALIB, RECIPE_NOCALIB} | r25_ids, set(recipes))
+        self.assertEqual({spec["recipe_id"] for spec in sdk_train.R25_ARMS["A"].values()
+                          if spec["recipe_id"].startswith(self.R25_RECIPE_PREFIX)},
+                         r25_ids)
         for recipe_id in (RECIPE_CALIB, RECIPE_NOCALIB):
             with self.subTest(recipe_id=recipe_id):
                 recipe = recipes[recipe_id]
@@ -209,6 +302,10 @@ class RecipeConfigTests(unittest.TestCase):
                              "enabled", "kind", "tau", "per_class_tau",
                              "extra_boost")})
         self.assertNotIn("calibration", recipes[RECIPE_NOCALIB]["mechanisms"])
+        for recipe_id in sorted(r25_ids):
+            with self.subTest(recipe_id=recipe_id):
+                self.assert_r25_ablation_is_a_single_factor_derivative(
+                    recipe_id, recipes[recipe_id], recipes[RECIPE_NOCALIB])
 
     def test_legacy_a_json_fields_are_unchanged(self):
         expected = {
@@ -384,7 +481,9 @@ class RecipeConfigTests(unittest.TestCase):
                          policy["frozen_in"])
         self.assertEqual("legacy",
                          manifest["policy"]["consistency"]["source_gas_recipe_default"])
-        self.assertEqual(33, len(manifest["source_files"]))
+        # R25 grows the frozen runtime inventory 33 -> 35 (r25_strategy.py +
+        # r25-risk.json); the manifest is re-rendered by the release owner.
+        self.assertEqual(35, len(manifest["source_files"]))
         self.assertIn("platform_sdk/baselines/history.py", manifest["source_files"])
         history_digest = hashlib.sha256(
             (SDK_ROOT / "baselines" / "history.py").read_bytes()).hexdigest()

@@ -1732,7 +1732,9 @@ class DeliveryPolicyTests(unittest.TestCase):
     def test_dockerfile_copy_coverage_includes_history_runtime_file(self):
         files = di.resolve_copy_files(di.read_dockerfile()["copy"])
         self.assertIn("platform_sdk/baselines/history.py", files)
-        self.assertEqual(33, len(files))
+        # R25 legitimately adds the frozen strategy module and its risk table to
+        # the runtime image, so the frozen COPY inventory grows 33 -> 35.
+        self.assertEqual(35, len(files))
         self.assertIn("platform_sdk/r3_history_guard.py", files)
         self.assertIn("platform_sdk/contest_submission.py", files)
 
@@ -1744,7 +1746,9 @@ class DeliveryPolicyTests(unittest.TestCase):
     def test_stored_manifest_contains_history_after_the_release_regeneration(self):
         manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
         source_files = manifest.get("source_files") or {}
-        self.assertEqual(33, len(source_files))
+        # R25 grows the frozen runtime inventory 33 -> 35 (r25_strategy.py +
+        # r25-risk.json); the manifest is re-rendered by the release owner.
+        self.assertEqual(35, len(source_files))
         self.assertIn("platform_sdk/r3_history_guard.py", source_files)
         self.assertIn("platform_sdk/baselines/history.py", source_files)
         current_a_json = hashlib.sha256(CONFIG_PATH.read_bytes()).hexdigest()

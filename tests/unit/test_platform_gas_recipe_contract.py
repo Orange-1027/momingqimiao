@@ -332,10 +332,15 @@ class ConfigImplementationSyncTests(unittest.TestCase):
         self.assertEqual(0.34, sdk_train.QUOTA_POLICY_SHARE)
         self.assertEqual("contest.gas-recipe.v1", sdk_train.RECIPE_FORMAT)
         config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-        self.assertEqual({RECIPE_CALIB, RECIPE_NOCALIB},
-                         set(config["training_recipes"]))
-        for recipe_id in (RECIPE_CALIB, RECIPE_NOCALIB):
-            boundary = config["training_recipes"][recipe_id]["mechanisms"]["boundary_hard"]
+        recipes = config["training_recipes"]
+        # R25 legitimately registers nine frozen r25_a_* single-factor ablations
+        # next to the two R6 variants; every one of them is a derivative of
+        # r6_boundary_hard_nocalib and must document the same frozen seeds.
+        r25_ids = {recipe_id for recipe_id in recipes
+                   if recipe_id.startswith("r25_a_")}
+        self.assertEqual({RECIPE_CALIB, RECIPE_NOCALIB} | r25_ids, set(recipes))
+        for recipe_id in sorted(recipes):
+            boundary = recipes[recipe_id]["mechanisms"]["boundary_hard"]
             with self.subTest(recipe_id=recipe_id):
                 self.assertEqual([42, 20261114], boundary["seed"])
                 self.assertEqual([42, 20261112], boundary["quota_seed"])

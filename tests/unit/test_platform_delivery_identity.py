@@ -157,19 +157,34 @@ class ManifestRecomputeTests(unittest.TestCase):
                         "delivery identity check failed: %r" % report["problems"])
         self.assertEqual({"added": [], "removed": [], "changed": []},
                          report["drift"])
-        self.assertEqual(33, len(self.manifest["source_files"]))
+        self.assertEqual(35, len(self.manifest["source_files"]))
 
-    def test_pre_git_delivery_provenance_survives_first_commit(self):
+    def test_git_provenance_is_live_for_a_tracked_manifest(self):
+        # Legitimate new fact: the repository now has commits, so the frozen
+        # manifest records the real tracked Git state instead of the R18
+        # "unversioned_no_commits" placeholder.  Two protections stay:
+        #   * a tracked manifest is checked against the live Git state, so a
+        #     changed HEAD is reported as delivery drift (never silently kept);
+        #   * an unversioned (historical R18) manifest still preserves its own
+        #     recorded provenance during a source check.
         live_git = {"status": "tracked", "commit": "a" * 40,
                     "tracked_file_count": 570}
         with patch.object(di, "git_state", return_value=live_git):
             report = di.check_manifest()
+            self.assertFalse(report["ok"])
+            self.assertTrue(any("git.commit" in problem
+                                for problem in report["problems"]),
+                            report["problems"])
+            self.assertEqual(live_git, report["generated"]["git"])
+        pre_git = {"status": "unversioned_no_commits", "commit": None,
+                   "tracked_file_count": 0}
+        historical = json.loads(json.dumps(self.manifest))
+        historical["git"] = pre_git
+        with patch.object(di, "git_state", return_value=live_git), \
+                patch.object(di, "load_manifest", return_value=historical):
+            report = di.check_manifest()
             self.assertTrue(report["ok"], report["problems"])
-            self.assertEqual(self.manifest["git"], report["generated"]["git"])
-            generated = di.build_manifest(
-                self.manifest["sdk_pristine"]["files"],
-                self.manifest["sdk_pristine"].get("provenance"))
-            self.assertEqual(live_git, generated["git"])
+            self.assertEqual(pre_git, report["generated"]["git"])
 
     def test_manifest_is_byte_deterministic_and_has_no_timestamp(self):
         generated = di.build_manifest(
@@ -292,7 +307,10 @@ class DockerfileCoverageTests(unittest.TestCase):
                          "missing=%r unrecorded=%r"
                          % (sorted(copied - set(self.source_files)),
                             sorted(set(self.source_files) - copied)))
-        self.assertEqual(33, len(copied),
+        # R25 legitimately grows the runtime COPY inventory 33 -> 35
+        # (r25_strategy.py + r25-risk.json); the release owner re-renders the
+        # stored manifest from the same current tree.
+        self.assertEqual(35, len(copied),
                          "runtime source file count changed; update the confirmed "
                          "delivery list and the manifest deliberately")
 
@@ -335,7 +353,9 @@ class DockerfileCoverageTests(unittest.TestCase):
     def test_runtime_imports_are_covered_by_copied_files(self):
         problems, count = di._runtime_import_requirements(self.source_files)
         self.assertEqual([], problems)
-        self.assertEqual(9, count,
+        # R25 adds the frozen r25_strategy runtime module imported by the
+        # submission entry, so the local runtime import count grows 9 -> 10.
+        self.assertEqual(10, count,
                          "unexpected local runtime import count; the image may be "
                          "missing a module the submission imports")
 
@@ -506,8 +526,27 @@ class EntryContractTests(unittest.TestCase):
 
     def test_git_identity_is_truthful_not_fabricated(self):
         git = self.manifest["git"]
-        self.assertEqual("unversioned_no_commits", git["status"])
-        self.assertIsNone(git["commit"])
+        # Legitimate new fact: the repository now carries commits, so the
+        # manifest records a real tracked Git state.  The assertion still fails
+        # if the recorded commit/count is fabricated or stale.
+        self.assertIn(git["status"], ("tracked", "unversioned_no_commits"))
+        self.assertIsInstance(git.get("note"), str)
+        if git["status"] == "tracked":
+            self.assertRegex(git["commit"], r"^[0-9a-f]{40}$")
+            live_head = subprocess.run(["git", "rev-parse", "HEAD"],
+                                       cwd=str(REPO_ROOT), capture_output=True,
+                                       text=True, encoding="utf-8").stdout.strip()
+            self.assertEqual(live_head, git["commit"],
+                             "manifest git commit is not the real HEAD")
+            live_tracked = subprocess.run(["git", "ls-files"],
+                                          cwd=str(REPO_ROOT), capture_output=True,
+                                          text=True, encoding="utf-8"
+                                          ).stdout.splitlines()
+            self.assertEqual(len([line for line in live_tracked if line.strip()]),
+                             git["tracked_file_count"])
+        else:
+            self.assertIsNone(git["commit"])
+            self.assertEqual(0, git["tracked_file_count"])
 
 
 class IdentityPolicyTests(unittest.TestCase):

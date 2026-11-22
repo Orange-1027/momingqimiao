@@ -144,15 +144,19 @@ def main(args):
             continue
         completed, config, rows = load_run(folder)
         label, task = config["experiment"], config["task"]
-        experiments[label] = summarize(label, task, rows)
-        scalars.extend(scalar_rows(label, task, rows))
-        groups.extend(group_rows(label, task, rows))
+        # One run folder per (arm label, task): the final E0/E1/E2 matrix has the
+        # same arm label for three tasks, so the key must include the task.
+        key = f"{label}-{task}"
+        experiments[key] = {**summarize(label, task, rows), "run_dir": folder.name}
+        scalars.extend(scalar_rows(key, task, rows))
+        groups.extend(group_rows(key, task, rows))
     baseline = None
     if args.baseline_root is not None and (args.baseline_root / "summary.json").exists():
         baseline = read_json(args.baseline_root / "summary.json")
     comparisons = {}
     if baseline is not None:
-        for label, summary in experiments.items():
+        for key, summary in experiments.items():
+            label = summary["label"]
             task = summary["task"]
             arm = args.baseline_arm if args.baseline_arm else (
                 "E0" if label.endswith("E0") else "E2" if label.endswith("E2") else "E1")
@@ -160,7 +164,7 @@ def main(args):
             if not reference:
                 continue
             primary = KEY[task]
-            comparisons[label] = {
+            comparisons[key] = {
                 "baseline_arm": arm,
                 "public_final_delta": gain(primary, summary["public_final"].get(primary),
                                            reference["public_final"].get(primary)),
