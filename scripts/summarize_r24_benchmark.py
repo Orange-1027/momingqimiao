@@ -82,6 +82,14 @@ def main(root):
                             "allowed_actions": ["WAIT", "TRAIN"],
                             "allowed_recipes": [json.loads((folder / "frozen-config.json").read_bytes())["recipe"]]}
                         answer = {k: strategy[k] for k in ("drift_type", "evidence_ids", "comparisons", "action", "reason")}
+                        schema = json.loads((Path(__file__).resolve().parents[1] / "configs/schemas/r24_pretrain_decision.json").read_bytes())
+                        assert set(schema["properties"]["context"]["required"]) <= context.keys()
+                        assert set(schema["properties"]["context"]["properties"]["parent"]["required"]) <= context["parent"].keys()
+                        assert set(schema["properties"]["context"]["properties"]["release"]["required"]) <= context["release"].keys()
+                        assert set(schema["properties"]["answer"]["required"]) == answer.keys()
+                        assert all(p["round"] < row["round"] for p in context["own_history"])
+                        assert all(p["round"] < row["round"] for p in context["public_evidence"].get("history", {}).get("observations", []))
+                        assert context["release"]["terminal_rows_exposed_to_harness"] == 0
                         stream.write(json.dumps({"context": context, "answer": answer}, ensure_ascii=False) + "\n")
     for task in "ABC":
         initial = []
@@ -101,7 +109,7 @@ def main(root):
     write_json(root / "reconciliation.json", {"rounds": 90, "same_initial_per_task": True,
         "same_projections_all_arms": True, "same_audit_ids_all_arms": True, "parent_inheritance_matches": 81,
         "complete_history_reference_rounds": 90, "terminal_rows_scored": 0,
-        "actual_model_calls": 0, "scope": "A_SIMULATED"})
+        "actual_model_calls": 0, "pretrain_exchange_contract_checks": 30, "scope": "A_SIMULATED"})
     print(json.dumps({k: {"primary": v["public_final"][KEY[k[0]]], "train": v["training_rounds"],
           "promote": v["promotion_rounds"]} for k,v in summaries.items()}, indent=2))
 
