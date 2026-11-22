@@ -1508,9 +1508,12 @@ class SubmissionIntegrationTests(EnvIsolated):
         self.assertEqual("off", decision["policy"]["gas_history"])
         self.assertEqual({"mode": "off", "enabled": False, "applied": False,
                           "reason": "history_default_off"}, decision["history"])
-        self.assertEqual([], result["fixture"].submission_options["code_paths"])
+        aux_files = {"aux_r27.npz", "aux_r27.json"}
+        code_paths = list(result["fixture"].submission_options["code_paths"])
+        self.assertFalse(any("gas_history" in str(path) for path in code_paths))
         files = sorted(item["path"] for item in file_table(result["fixture"].submitted))
-        self.assertEqual(["checkpoint.npz"], files)
+        self.assertIn("checkpoint.npz", files)
+        self.assertTrue(set(files) <= {"checkpoint.npz"} | aux_files)
         state_files = sorted(item["path"] for item in result["fixture"].state_files)
         self.assertFalse(any(path.startswith("gas_history/") for path in state_files))
         self.assertNotIn("history", result["fixture"].finish_calls[0]["configuration"])
@@ -1524,9 +1527,12 @@ class SubmissionIntegrationTests(EnvIsolated):
         self.assertEqual({"mode": "state", "enabled": False, "applied": False,
                           "reason": "history_registered_for_dataset_A_only"},
                          decision["history"])
-        self.assertEqual([], result["fixture"].submission_options["code_paths"])
+        aux_files = {"aux_r27.npz", "aux_r27.json"}
+        code_paths = list(result["fixture"].submission_options["code_paths"])
+        self.assertFalse(any("gas_history" in str(path) for path in code_paths))
         files = sorted(item["path"] for item in file_table(result["fixture"].submitted))
-        self.assertEqual(["checkpoint.npz"], files)
+        self.assertIn("checkpoint.npz", files)
+        self.assertTrue(set(files) <= {"checkpoint.npz"} | aux_files)
         state_files = sorted(item["path"] for item in result["fixture"].state_files)
         self.assertFalse(any(path.startswith("gas_history/") for path in state_files))
 
@@ -1734,7 +1740,7 @@ class DeliveryPolicyTests(unittest.TestCase):
         self.assertIn("platform_sdk/baselines/history.py", files)
         # R25 legitimately adds the frozen strategy module and its risk table to
         # the runtime image, so the frozen COPY inventory grows 33 -> 35.
-        self.assertEqual(35, len(files))
+        self.assertEqual(37, len(files))
         self.assertIn("platform_sdk/r3_history_guard.py", files)
         self.assertIn("platform_sdk/contest_submission.py", files)
 

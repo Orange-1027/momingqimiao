@@ -17,12 +17,15 @@ from baselines.model import Model
 def test_mode_and_family_are_strict(monkeypatch):
     monkeypatch.delenv(r27_aux.MODE_ENV, raising=False)
     monkeypatch.delenv(r27_aux.FAMILY_ENV, raising=False)
-    assert r27_aux.mode()["r27_mode"] == "off"
+    assert r27_aux.mode()["r27_mode"] == "default"
+    assert r27_aux.dataset_mode("A")["r27_mode"] == "off"
+    assert r27_aux.dataset_mode("B")["r27_mode"] == "auto"
     assert r27_aux.family("A") == {"r27_family": "random_forest", "r27_family_source": "default"}
     monkeypatch.setenv(r27_aux.MODE_ENV, "bogus")
     with pytest.raises(ValueError):
         r27_aux.mode()
     monkeypatch.setenv(r27_aux.MODE_ENV, "auto")
+    assert r27_aux.dataset_mode("A")["r27_mode"] == "auto"
     monkeypatch.setenv(r27_aux.FAMILY_ENV, "bogus")
     with pytest.raises(ValueError):
         r27_aux.family("B")

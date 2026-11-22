@@ -28,7 +28,10 @@ import numpy as np
 
 MODE_ENV = "CONTEST_R27_MODE"
 FAMILY_ENV = "CONTEST_R27_FAMILY"
-MODES = ("off", "fixed", "auto")
+MODES = ("off", "fixed", "auto", "default")
+# Final-ten-round choice: only B showed a net win for the nested family; A/C
+# keep the R26 MLP baseline (their ten-round chains lost or broke promotions).
+DEFAULT_MODES = {"A": "off", "B": "auto", "C": "off"}
 FAMILIES = ("extra_trees", "random_forest", "ridge")
 AUX_NPZ = "aux_r27.npz"
 AUX_JSON = "aux_r27.json"
@@ -41,10 +44,19 @@ AUX_SEED_SALT = 20261124
 
 def mode():
     raw = os.environ.get(MODE_ENV)
-    value = "off" if raw is None else raw
+    value = "default" if raw is None else raw
     if value not in MODES:
         raise ValueError("unknown R27 mode: %s" % value)
     return {"r27_mode": value, "r27_mode_source": "default" if raw is None else "env"}
+
+
+def dataset_mode(dataset):
+    """Effective per-dataset switch: an explicit env value overrides the defaults."""
+    selected = mode()
+    if selected["r27_mode"] == "default":
+        value = DEFAULT_MODES[dataset]
+        return {"r27_mode": value, "r27_mode_source": "registered_default"}
+    return selected
 
 
 def family(task):
@@ -79,7 +91,7 @@ def round_plan(dataset, prior_records):
     * after two consecutive disabled rounds that were not promoted -> switch on
       again (retry the family with the newer cumulative FIT).
     """
-    selected = mode()
+    selected = dataset_mode(dataset)
     chosen_family = family(dataset)
     if selected["r27_mode"] == "off":
         return {"enabled": False, "family": None, "reason": "mode_off", **selected, **chosen_family}

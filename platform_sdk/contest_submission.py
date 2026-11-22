@@ -1099,7 +1099,7 @@ def train(rnd):
     r27_declaration = None
     r27_selection = None
     r27_files = []
-    r27_mode = r27_aux.mode()
+    r27_mode = r27_aux.dataset_mode(dataset)
     if r27_mode["r27_mode"] != "off":
         try:
             r27_plan = r27_aux.round_plan(dataset, prior_records)
