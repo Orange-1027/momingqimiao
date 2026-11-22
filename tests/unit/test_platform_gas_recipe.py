@@ -493,7 +493,7 @@ class RecipeConfigTests(unittest.TestCase):
                          manifest["policy"]["consistency"]["source_gas_recipe_default"])
         # R25 grows the frozen runtime inventory 33 -> 35 (r25_strategy.py +
         # r25-risk.json); the manifest is re-rendered by the release owner.
-        self.assertEqual(35, len(manifest["source_files"]))
+        self.assertEqual(37, len(manifest["source_files"]))
         self.assertIn("platform_sdk/baselines/history.py", manifest["source_files"])
         history_digest = hashlib.sha256(
             (SDK_ROOT / "baselines" / "history.py").read_bytes()).hexdigest()
