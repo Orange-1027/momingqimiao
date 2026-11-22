@@ -1,0 +1,42 @@
+{
+  "schema": "zhixun.r27-r20-multimodel/1",
+  "scope": "A_SIMULATED",
+  "profile": "high_utilization",
+  "rounds": 10,
+  "locked_terminal": "NEVER_OPEN",
+  "baseline": "R26 final matrix outputs/experiments/r26-final-20261123 (E0/E1/E2 x A/B/C, selected sha A 0ef89ec6 B b31786fb C 77d9f162) and R24 frozen E0/E1/E2",
+  "model_space": {
+    "main_model": "official MLP continuation every round (unchanged; parent/Adam/normalization contract preserved)",
+    "nested_family": {
+      "implementation": "platform_sdk/numpy_family.py (pure NumPy; official predict worker has NumPy only)",
+      "families": ["extra_trees", "random_forest", "ridge"],
+      "contract": "nested auxiliary inside the candidate artifact, declared in code_paths; new family may only add a bounded blend, never replace the main continuation; main checkpoint identity/lineage/rollback unchanged",
+      "evidence": "docs/r26-uplift.md + platform_sdk/aux_models.py organiser clarification + platform_sdk/sdk/HARNESS_SDK.md artifact/predict contract"
+    },
+    "switching": {
+      "modes": {"off": "R26 behaviour", "fixed": "same family every round", "auto": "explainable switch: enable on round 1, switch off after two enabled non-promoted rounds, retry after two disabled non-promoted rounds, otherwise keep state"},
+      "gates": "unchanged deterministic gates; blend weight is selected on the same current-round public validation rows the candidate gates already use, with frozen minimum-gain and risk constraints",
+      "decision_isolation": "Qwen never selects families, blends or promotions"
+    }
+  },
+  "policies": {
+    "static": "E0 official checkpoint, no fitting",
+    "fixed": "E1 main MLP only (R26 baseline)",
+    "family": "E1f main MLP + nested family (fixed)",
+    "rule": "E2 rule WAIT/TRAIN + R27 auto family switching"
+  },
+  "independent_audit": {
+    "A": "current-round public validation + clean audit + per-source-batch F1, worst batch, minimum class recall, latest-release batch",
+    "B": "frozen R1 full-length 1679 rows + device-equal mean + per-bearing + RUL-bin + severe overestimate rate",
+    "C": "validation union 28752 rows + per-FD + engine-equal mean + RUL-bin + NASA + severe overestimate rate"
+  },
+  "risk": {"device_guard": "platform_sdk/r25-risk.json unchanged (10% relative RMSE, >=30 rows)"},
+  "qwen": {
+    "role": "explanation only (hypothesis / change_summary / selection_rationale)",
+    "final_simulation": "PyTRiO real calls with Qwen/Qwen3.8-27B, 3 tasks x 10 rounds",
+    "decision_isolation": "Qwen never changes TRAIN/WAIT, family, blend weight, KEEP/PROMOTE or rollback"
+  },
+  "resources": {"numeric_library_threads": 1, "execution": "serial native Windows; measured, no container limit claim",
+                "container_contract": "4C/8GB/CPU-only/no-network; nested family inference must stay pure NumPy"},
+  "analysis": "single frozen seed per arm; paired descriptive comparison, no significance claim"
+}

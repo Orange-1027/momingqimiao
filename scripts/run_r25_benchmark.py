@@ -38,6 +38,7 @@ from run_r20_replay import (ARMS, Protocol, ReplayHost, ReplayRound, encode,
 from baselines.data import read_dataset
 from baselines.model import Model
 from baselines.train import classification_detail, metrics, continuation_options
+import r27_aux
 
 RUL_BINS = {"B": (0, 100, 200, 300, 500, 1000, float("inf")),
             "C": (0, 25, 50, 75, 100, 125, 200, float("inf"))}
@@ -141,7 +142,8 @@ def run(args):
     config = json.loads(args.config.read_bytes())
     require(config["scope"] == "A_SIMULATED" and config["locked_terminal"] == "NEVER_OPEN", "Wrong scope")
     arm = args.arm if args.policy == "fixed" else None
-    config.update(experiment=args.label, task=args.task, policy=args.policy, injected_arm=args.arm, guard=args.guard,
+    config.update(experiment=args.label, task=args.task, policy=args.policy, injected_arm=args.arm,
+                  guard=args.guard, r27_mode=args.r27_mode, r27_family=args.r27_family,
                   protocol_sha256=protocol.protocol_sha,
                   initial_checkpoint_sha256=sha(protocol.checkpoint),
                   git_head=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
@@ -162,6 +164,10 @@ def run(args):
             del os.environ[name]
     os.environ.update(CONTEST_WORK=str(work), CONTEST_TRIAL2="1", CONTEST_GAS_HISTORY="off",
                       CONTEST_AUX_MODE="off", CONTEST_TRAINING_POLICY="legacy")
+    if args.r27_mode != "off":
+        os.environ["CONTEST_R27_MODE"] = args.r27_mode
+        if args.r27_family:
+            os.environ["CONTEST_R27_FAMILY"] = args.r27_family
     if args.policy == "static":
         os.environ[f"CONTEST_R19_ARM_{args.task}"] = "static"
         os.environ["CONTEST_R25_MODE"] = "off"
@@ -223,14 +229,14 @@ def run(args):
             clean_path = directory / "audit-clean.jsonl"
             audit_path.write_bytes(b"".join(protocol.rows[sid] for sid in sorted(audit_union)))
             clean_path.write_bytes(b"".join(protocol.rows[sid] for sid in sorted(clean_ids)))
-            reference = Model.load(parent_path)
+            reference = r27_aux.load_checkpoint_predictor(parent_path)
             union_data = load_scoring_data(audit_path, reference)
             clean_data = subset_data(union_data, clean_ids)
             public_data = load_scoring_data(paths["validation"], reference)
             models = {"parent": parent_path, "selected": selected}
             if rnd.candidate_id:
                 models["candidate"] = host.artifacts[rnd.candidate_id].checkpoint_path()
-            loaded = {role: Model.load(path) for role, path in models.items()}
+            loaded = {role: r27_aux.load_checkpoint_predictor(path) for role, path in models.items()}
             review = {"union": {role: score_data(args.task, model, union_data)
                                 for role, model in loaded.items()}}
             clean = {role: score_data(args.task, model, clean_data)
@@ -271,7 +277,8 @@ def run(args):
     (out / "completed.json").write_text(json.dumps({"rounds": 10, "selected_sha256": sha(out / "selected.npz"),
         "scope": "A_SIMULATED", "wall_seconds": time.monotonic() - wall_start,
         "cpu_seconds": time.process_time() - cpu_start, "terminal_rows_scored": 0,
-        "policy": args.policy, "injected_arm": args.arm, "guard": args.guard}, indent=2), encoding="utf-8")
+        "policy": args.policy, "injected_arm": args.arm, "guard": args.guard,
+        "r27_mode": args.r27_mode, "r27_family": args.r27_family}, indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":
@@ -284,4 +291,8 @@ if __name__ == "__main__":
     parser.add_argument("--label", required=True)
     parser.add_argument("--guard", choices=("on", "off"), default="off",
                         help="enable the pre-registered R25 B device guard")
+    parser.add_argument("--r27-mode", choices=("off", "fixed", "auto"), default="off",
+                        help="R27 nested multi-model family mode")
+    parser.add_argument("--r27-family", default=None,
+                        help="R27 pure-numpy family (default is registered per task)")
     run(parser.parse_args())

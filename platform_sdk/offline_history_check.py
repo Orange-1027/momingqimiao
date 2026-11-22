@@ -391,7 +391,8 @@ class MockHost:
         self.state_sources.pop(round_index, None)
 
     def score_candidate(self, artifact, validation_path):
-        model = Model.load(artifact.checkpoint_path())
+        import r27_aux
+        model = r27_aux.load_checkpoint_predictor(artifact.checkpoint_path())
         data = read_dataset(validation_path, model.meta["task"],
                             model.meta["classes"], model.meta["paths"])
         return summary_metrics(metrics(model, data))

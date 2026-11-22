@@ -1,0 +1,77 @@
+{
+  "schema": "zhixun.r27-pre-registered-plans/1",
+  "scope": "A_SIMULATED",
+  "written_at": "2026-11-24T04:20+08:00",
+  "stage": "R27 final ten-round simulation (E1 MLP-only, E1f nested family, E2 rule + auto switch); written after the R27 capability screening and before the final run results were read",
+  "context": {
+    "model_space_evidence": {
+      "screening": "outputs/experiments/r27-screening/REPORT.md: 9 task-round x 66 model fits on the same per-round clean audit as R26, baseline recomputed with abs diff 0.",
+      "A": "no consistent multi-round winner; sklearn ET/RF beat MLP at R5/R10 but collapse at R1 cold start; pure-NumPy family capability at R10 (0.917 RF) below MLP (0.964) -> nested family expected not to attach; negative evidence intended.",
+      "B": "sklearn ET strictly passed R1/R5/R10 full-length audit (-46/-61/-50 RMSE, device-equal/worst/short-life/severe all improved) but Bearing1_4 +34~38%; pure-NumPy ET at R10 current-round validation 350.6 vs MLP 462.6 with lower severe rate -> nested family worth ten-round validation under the frozen device guard.",
+      "C": "sklearn HGB sqrt-target best (48.65/47.22/47.21 vs 52.02/51.05/50.97; NASA/severe/engine-equal/FD all improved; R1 NASA tail risk). Pure-NumPy HGB is not implemented this round; deployable RF sqrt-target is the fallback candidate and is tested in chain."
+    },
+    "r26_baseline_retained_if_no_win": true,
+    "adopted_change_candidate": "nested pure-NumPy family + deterministic auto switch; main MLP continuation is never replaced",
+    "qwen_model": "Qwen/Qwen3.8-27B (4B validation from R26 remains 28/30 -> 27B retained)",
+    "selection_rules": {
+      "A": "adopt nested family only if final clean macro-F1 >= R26 E1 + 0.002 and worst-batch/min-class-recall not worse; otherwise keep R26 baseline",
+      "B": "adopt only if final full-length RMSE improves >= 1% with device-equal not worse, worst-device within the frozen 10% guard and severe overestimate not worse",
+      "C": "adopt only if final RMSE improves >= 1% with NASA/MAE/severe not worse",
+      "switching": "E2 auto must not score worse than E1f or E1; cost and switch records reported",
+      "negative_result_policy": "keep R26 baseline and report the negative result; never force a family/promotion"
+    }
+  },
+  "tasks": {
+    "A": {
+      "task_role": "气体分类; 目标是验证多模型候选能否改善最差批次/逐类稳定性, 并验证无收益时自动回退",
+      "final_arm": "nested random_forest (candidate only; expected no attach)",
+      "frozen_constraints": ["R20 协议与释放时序", "官方父 checkpoint 与 Adam/标准化继承", "锁定终测永不打开", "门控不放宽"],
+      "round_hypotheses": [
+        {"round": 1, "expected": "FIT 仅 445 行, 家族模型弱于 MLP 且可能缺类; 预期 blend 权重视为不可行, 不附加家族, E1f 等同 E1"},
+        {"round": 2, "expected": "同一投影, 规则版可 WAIT; 家族仍不具收益"},
+        {"round": 3, "expected": "新增 1495 条 FIT; 观察家族能力是否随数据增长, 但公开验证以 MLP 为参考, 不强行切换"},
+        {"round": 4, "expected": "无新增 FIT; 自动切换在无收益时不启用家族"},
+        {"round": 5, "expected": "新增 130 条 FIT; 筛选显示 R5 附近树模型可能追平, 观察是否附加"},
+        {"round": 6, "expected": "新增 164 条 FIT; 若有附加需通过逐类/最差批次风险约束"},
+        {"round": 7, "expected": "新增 2189 条 FIT; 家族能力提升窗口"},
+        {"round": 8, "expected": "新增 3464 条 FIT; 观察最差批次与最低类召回"},
+        {"round": 9, "expected": "新增 667 条 FIT; 若家族始终未附加, 记录为负结果"},
+        {"round": 10, "expected": "新增 2760 条 FIT; 最终 clean audit 1996 行与 R26 E1 配对比较"}
+      ]
+    },
+    "B": {
+      "task_role": "轴承 RUL; 目标是验证嵌套 ExtraTrees 能否在设备守卫内改善全长 RMSE, 并验证自动切换的安全性",
+      "final_arm": "nested extra_trees",
+      "frozen_constraints": ["只改候选预测, 主 MLP 仍真实续训父模型", "冻结逐设备守卫 10%/30 行", "锁定终测永不打开", "风险门控不放宽"],
+      "round_hypotheses": [
+        {"round": 1, "expected": "家族 R10 能力检查显示预测显著优于 MLP 但 B1_4 有风险; blend 权重受父模型逐设备 RMSE/MAE 与寿命阶段约束, 预期低权重或附加失败"},
+        {"round": 2, "expected": "同一投影; 若 R1 附加且晋升, 父模型变化, 家族在新父上重训"},
+        {"round": 3, "expected": "无新增 FIT; 自动切换依据前两轮晋升情况决定是否保留家族"},
+        {"round": 4, "expected": "无新增 FIT; 设备守卫持续检查 B1_4"},
+        {"round": 5, "expected": "新增 52 条 Bearing1_5 FIT; 观察族重训效果"},
+        {"round": 6, "expected": "无新增 FIT; 若前两轮未晋升则按 auto 规则切回纯 MLP 一轮"},
+        {"round": 7, "expected": "无新增 FIT; 记录切换原因"},
+        {"round": 8, "expected": "新增 339 条 Bearing2_5 FIT; 家族重试窗口"},
+        {"round": 9, "expected": "无新增 FIT; 最终候选前风险检查"},
+        {"round": 10, "expected": "无新增 FIT; 最终 1679 行全长审计与 R26 E1 配对, 重点 B1_4"}
+      ]
+    },
+    "C": {
+      "task_role": "发动机 RUL; 目标是验证可部署的纯 NumPy 家族(sqrt 目标 RF)在 ep5 链上能否改善 RMSE/NASA 并安全切换",
+      "final_arm": "nested random_forest (sqrt target)",
+      "frozen_constraints": ["主 MLP ep5 链不变", "NASA/MAE/高估/寿命阶段门控不放宽", "截尾轨迹按 R20 协议使用", "锁定终测永不打开"],
+      "round_hypotheses": [
+        {"round": 1, "expected": "113089 条 FIT; 家族在 sqrt 目标上训练, 若候选风险(尤其 NASA 尾)改善不足则不附加"},
+        {"round": 2, "expected": "同一投影; 观察 R1 晋升后父模型更新带来的差异"},
+        {"round": 3, "expected": "同一投影; 规则版可 WAIT"},
+        {"round": 4, "expected": "新增 17065 条截尾 FIT; 家族重训后可能改善尾部"},
+        {"round": 5, "expected": "新增 14618 条 FIT; 自动切换按历史收益决定是否继续"},
+        {"round": 6, "expected": "新增 14021 条 FIT; 观察 fallback ep2 与家族的交互"},
+        {"round": 7, "expected": "新增 15418 条 FIT; 验证集扩容"},
+        {"round": 8, "expected": "新增 13513 条 FIT; NASA 与严重高估检查"},
+        {"round": 9, "expected": "新增 13624 条 FIT; 终测前倒数第二轮"},
+        {"round": 10, "expected": "新增 12921 条 FIT; 最终 28752 行审计与 R26 E1 配对"}
+      ]
+    }
+  }
+}

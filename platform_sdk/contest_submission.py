@@ -28,7 +28,7 @@ from baselines.model import (Model, REGRESSION_CALIBRATION_FORMAT,
                              REGRESSION_CALIBRATION_KIND)
 from baselines.data import flatten, read_dataset
 from baselines.predict import predict as baseline_prediction
-from baselines.train import continuation_options, metrics, train_run
+from baselines.train import classification_detail, continuation_options, metrics, train_run
 from contest_harness.errors import HarnessError
 import aux_models
 import lineage
@@ -39,6 +39,7 @@ from round_decision import (
 )
 from training_strategy import recommend_training, strategy_thinking
 import r25_strategy
+import r27_aux
 
 TASKS = ("classification", "regression")
 TASK_BY_DATASET = {"A": "classification", "B": "regression", "C": "regression"}
@@ -821,7 +822,7 @@ def check_rollback(rnd, prior_records, root, before):
     checkpoint = restored / "checkpoint.npz"
     if digest(checkpoint) != previous_sha:
         return {"eligible": False, "reason": "predecessor_digest_mismatch"}
-    model = Model.load(checkpoint)
+    model = r27_aux.load_checkpoint_predictor(checkpoint)
     predecessor = {"artifact_id": previous_id, "checkpoint_sha256": previous_sha,
                    "steps": model.meta["steps"],
                    "optimizer_sha256": lineage.optimizer_sha256(model),
@@ -874,7 +875,7 @@ def train(rnd):
     log_event("round_policy", rnd, **policy)
     history_resolution = history_policy_for(dataset, policy)
     parent = parent_checkpoint(rnd)
-    parent_model = Model.load(parent)
+    parent_model = r27_aux.load_checkpoint_predictor(parent)
     parent_sha = rnd.parent.checkpoint_sha256.removeprefix("sha256:")
     parent_block = identity_block(parent_model, rnd.parent.artifact_id, parent_sha)
     history = rnd.history()
@@ -1092,6 +1093,49 @@ def train(rnd):
     if not continued:
         raise ValueError(f"continuation lineage is incomplete: {continuation_reason}")
     candidate_model = Model.load(checkpoint)
+    r27_record = None
+    r27_plan = None
+    r27_family_model = None
+    r27_declaration = None
+    r27_selection = None
+    r27_files = []
+    r27_mode = r27_aux.mode()
+    if r27_mode["r27_mode"] != "off":
+        try:
+            r27_plan = r27_aux.round_plan(dataset, prior_records)
+            if r27_plan.get("enabled"):
+                fit_data = read_dataset(rnd.data.train_path, task,
+                                        candidate_model.meta["classes"], candidate_model.meta["paths"])
+                validation_data = read_dataset(rnd.data.validation_path, task,
+                                               candidate_model.meta["classes"], candidate_model.meta["paths"])
+                built = r27_aux.build_candidate(dataset, task, fit_data, validation_data,
+                                                candidate_model,
+                                                family_name=r27_plan["family"],
+                                                seed=candidate_model.meta["seed"],
+                                                round_index=rnd.round_index, plan=r27_plan,
+                                                parent_model=parent_model)
+                r27_selection = {key: built["selection"].get(key) for key in
+                                 ("selected_weight", "main", "family", "primary")}
+                r27_record = {"plan": r27_plan, "attached": bool(built["attached"]),
+                              "weight": built["weight"], "family": r27_plan["family"],
+                              "reason": built["reason"], "selection": r27_selection}
+                if built["attached"]:
+                    candidate_model = built["model"]
+                    r27_family_model = built["family_model"]
+                    r27_declaration = built["declaration"]
+                    report["validation_after"] = metrics(candidate_model, validation_data)
+                    if task == "classification":
+                        report["validation_detail_after"] = classification_detail(candidate_model, validation_data)
+        except (ValueError, KeyError, TypeError, MemoryError, FloatingPointError,
+                OSError, ArithmeticError) as exc:
+            r27_record = {"plan": r27_plan, "attached": False,
+                          "reason": "aux_build_failed:%s" % type(exc).__name__,
+                          "detail": short_text(exc)}
+    log_event("r27_nested_family", rnd,
+              enabled=bool(r27_record and r27_record.get("plan", {}).get("enabled")),
+              attached=bool(r27_record and r27_record.get("attached")),
+              family=(r27_record or {}).get("family"), weight=(r27_record or {}).get("weight"),
+              reason=(r27_record or {}).get("reason") or (r27_plan or {}).get("reason"))
     candidate_identity = lineage.model_identity(candidate_model)
     candidate_optimizer = lineage.optimizer_sha256(candidate_model)
     recipe_evidence = None
@@ -1174,8 +1218,16 @@ def train(rnd):
     checkpoint.replace(candidate / "checkpoint.npz")
     history_candidate = None
     code_paths = []
+    if r27_declaration is not None:
+        r27_files = r27_aux.save_aux(candidate, {"family_model": r27_family_model,
+                                                 "declaration": r27_declaration})
+        r27_declaration["files"] = r27_aux.aux_inventory(candidate)
+        config["r27_aux"] = r27_declaration
+        r27_record["files"] = r27_declaration["files"]
     host_limit_block = host_limits(rnd)
     byte_cap, byte_cap_source = candidate_byte_cap(rnd)
+    if r27_declaration is not None:
+        code_paths = [*code_paths, *r27_files]
     if history_training is not None:
         # The merged pool travels inside the candidate artifact and is declared in
         # code_paths, so the next round can recover it through the parent mount if
@@ -1293,6 +1345,8 @@ def train(rnd):
                 "training_recipe": recipe,
                 "training_steps": steps,
                 "projection": projection, "rollback": rollback}
+    if r27_record is not None:
+        evidence["r27"] = r27_record
     if layered_risk is not None:
         evidence["gas_key_class_risk" if dataset == "A" else "regression_layer_risk"] = layered_risk
     if device_guard is not None:
@@ -1451,6 +1505,9 @@ def train(rnd):
                             selected_metrics=rollback["local_public_metrics"])
         strategy_record = {"training_decision": strategy, "drift_snapshot": snapshot}
     decision_policy = {**policy, "decision_request": request}
+    if r27_record is not None:
+        config["r27_decision"] = {key: r27_record.get(key) for key in
+                                  ("plan", "attached", "weight", "family", "reason")}
     decision_record = {**evidence, **config, **selection, **strategy_record,
                        "recommendation": action or "INVALID", "used_history_ids": history_ids,
                        "reason": reason, "policy": decision_policy, "lineage": lineage_block}
@@ -1514,7 +1571,7 @@ def train(rnd):
 
 @lru_cache(maxsize=1)
 def load_prediction_model(path):
-    return Model.load(path)
+    return r27_aux.load_checkpoint_predictor(path)
 
 
 def _log_aux_once(meta):

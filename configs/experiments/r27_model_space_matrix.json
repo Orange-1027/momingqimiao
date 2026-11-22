@@ -1,0 +1,45 @@
+{
+  "schema": "zhixun.r27-model-space-matrix/1",
+  "scope": "A_SIMULATED",
+  "pre_registered": "2026-11-24",
+  "protocol": "frozen R20 high_utilization ten rounds; official parent MLP continuation; deterministic gates unchanged",
+  "screening_evidence": "outputs/experiments/r27-screening/REPORT.md (9 task-round x 66 fits, same clean audit and metric functions as R26, baseline recomputed abs diff 0)",
+  "candidates": {
+    "A": {
+      "families_screened": ["hist_gradient_boosting", "extra_trees", "random_forest", "svc_rbf", "xgboost_hist"],
+      "screening_verdict": "no consistent multi-round winner (R1 cold start fails; R5/R10 ET/RF >= MLP but pure-NumPy family at R10 is below MLP)",
+      "deployable_test": "nested random_forest (pure NumPy)",
+      "expected": "no feasible blend -> E1f == E1; negative evidence"
+    },
+    "B": {
+      "families_screened": ["hist_gradient_boosting", "extra_trees", "random_forest", "xgboost_hist"],
+      "screening_verdict": "sklearn extra_trees strictly passed R1/R5/R10 full-length audit (-8%); Bearing1_4 +34~38% but worst-device improved",
+      "deployable_test": "nested extra_trees (pure NumPy; R10 capability 350.6 vs MLP 462.6 on the same current validation)",
+      "expected": "blend only under frozen device-guard risk constraints; gate may reject -> negative/partial"
+    },
+    "C": {
+      "families_screened": ["hist_gradient_boosting", "extra_trees", "random_forest", "xgboost_hist"],
+      "screening_verdict": "sklearn HGB sqrt-target best (RMSE 47.2 vs 51.0, NASA 1.3e9 vs 3.8e9); HGB pure-NumPy port not implemented this round",
+      "deployable_test": "nested random_forest with sqrt target (pure NumPy)",
+      "expected": "tail-risk improvement may attach; magnitude likely below HGB ceiling"
+    }
+  },
+  "final_arms": {
+    "E1": "main MLP only (R26 behaviour, CONTEST_R27_MODE=off)",
+    "E1f": "fixed nested family every round",
+    "E2": "rule WAIT/TRAIN + R27 auto family switching"
+  },
+  "selection_rules": {
+    "A": "final clean macro-F1 >= R26 E1 + 0.002 AND worst-batch F1/ minimum class recall not lower",
+    "B": "final full-length RMSE <= R26 E1 * 0.99 AND device-equal not worse AND worst device within frozen 10% guard AND severe not worse",
+    "C": "final RMSE <= R26 E1 * 0.99 AND NASA/MAE/severe not worse",
+    "switching": "E2 must not be worse than E1f or E1; if family never attaches, report the negative result and keep R26 baseline",
+    "negative_result_policy": "no forced switch or promotion"
+  },
+  "eval_metrics": [
+    "A: clean macro-F1, worst-batch F1, minimum class recall, per-class recall, latest-release batch",
+    "B: full-length 1679 RMSE/MAE, device-equal mean, per-bearing, worst device, RUL bins, severe overestimate rate",
+    "C: 28752-row RMSE/MAE/NASA, per-FD, engine-equal, RUL bins, severe overestimate rate",
+    "all: wall/cpu cost, artifact bytes, family attach/switch record, inference latency (family benchmark)"
+  ]
+}
