@@ -60,6 +60,40 @@ def _metric(block, primary):
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
+_R27_AUX_KEYS = ("plan", "attached", "weight", "family", "reason")
+
+
+def _r27_machine_record(decision):
+    """Copy the machine-written R27 aux/switch record (read-only, never decided by Qwen)."""
+    record = decision.get("r27_decision")
+    if not isinstance(record, dict):
+        record = decision.get("r27")
+    if not isinstance(record, dict):
+        return None
+    compact = {key: record.get(key) for key in _R27_AUX_KEYS if key in record}
+    return compact or None
+
+
+def _plan_selection_criteria(plans, task, plan):
+    """R25/R26 plans carry selection_criteria per task; R27 carries them in context.selection_rules.
+
+    The R27 pre-registered plans file is read-only input, so the pipeline derives the
+    task's selection criteria from the registered rules instead of requiring a plan
+    rewrite; the original rules are preserved verbatim in the context.
+    """
+    declared = plan.get("selection_criteria")
+    if declared:
+        return declared
+    rules = (plans.get("context") or {}).get("selection_rules") or {}
+    derived = []
+    if rules.get(task):
+        derived.append("%s: %s" % (task, rules[task]))
+    for key in ("switching", "negative_result_policy"):
+        if rules.get(key):
+            derived.append("%s: %s" % (key, rules[key]))
+    return derived
+
+
 def _round_summary(row):
     decision = row["decision"]
     primary = "macro_f1" if row["task"] == "A" else "rmse"
@@ -74,6 +108,7 @@ def _round_summary(row):
         "reason": decision.get("reason"),
         "candidate_guard_reason": decision.get("candidate_guard_reason"),
         "effective_arm": row.get("effective_arm"),
+        "r27_aux": _r27_machine_record(decision),
         "release": {key: row["evidence"].get(key) for key in
                     ("new_fit_rows", "cumulative_fit_rows", "validation_rows",
                      "validation_union_to_date", "train_file_sha256", "validation_file_sha256")},
@@ -100,12 +135,12 @@ def build_contexts(task, folder, plans):
             "task": task,
             "round": row["round"],
             "pre_registered_plan": {
-                "task_role": plan["task_role"],
-                "final_arm": plan["final_arm"],
-                "hypotheses": [item for item in plan["round_hypotheses"]
-                               if item["round"] == row["round"]],
-                "frozen_constraints": plan["frozen_constraints"],
-                "selection_criteria": plan["selection_criteria"],
+                "task_role": plan.get("task_role"),
+                "final_arm": plan.get("final_arm"),
+                "hypotheses": [item for item in (plan.get("round_hypotheses") or [])
+                               if item.get("round") == row["round"]],
+                "frozen_constraints": plan.get("frozen_constraints") or [],
+                "selection_criteria": _plan_selection_criteria(plans, task, plan),
             },
             "visible_evidence": summary["release"],
             "parent_and_candidate": {
@@ -120,6 +155,7 @@ def build_contexts(task, folder, plans):
                 "candidate_guard_reason": summary["candidate_guard_reason"],
                 "reason": summary["reason"],
                 "effective_arm": summary["effective_arm"],
+                "r27_aux": summary["r27_aux"],
             },
             "own_history": list(history),
             "action_is_fixed": True,
@@ -139,6 +175,7 @@ def build_contexts(task, folder, plans):
                              "selected_sha256": summary["selected_sha256"],
                              "train_file_sha256": summary["release"]["train_file_sha256"],
                              "validation_file_sha256": summary["release"]["validation_file_sha256"],
+                             "r27_aux": summary["r27_aux"],
                          }})
         history.append({"round": summary["round"], "training_action": summary["training_action"],
                         "selection_action": summary["selection_action"],

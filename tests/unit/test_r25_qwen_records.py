@@ -246,6 +246,47 @@ def make_replay_records(folder, tmp_path):
     return folder
 
 
+def test_r27_plans_without_selection_criteria_and_aux_record(tmp_path):
+    """R27 plans carry selection rules in context.selection_rules and r27_decision rows."""
+    plans_r27 = {"context": {"selection_rules": {
+        "B": "adopt only if full-length RMSE improves >= 1%",
+        "switching": "auto must not score worse than E1f or E1",
+        "negative_result_policy": "keep the R26 baseline and report the negative result"}},
+        "tasks": {task: {"task_role": "role-%s" % task, "final_arm": "arm-%s" % task,
+                         "round_hypotheses": [{"round": number, "expected": "e%d" % number}
+                                              for number in range(1, 11)],
+                         "frozen_constraints": ["constraint"]}
+                  for task in "ABC"}}
+    folder = make_run(tmp_path / "runB", "B")
+    rows = [json.loads(line) for line in
+            (folder / "rounds.jsonl").read_text(encoding="utf-8").splitlines()]
+    for row in rows:
+        if row["round"] % 4 == 1:  # rounds 1, 5, 9 carry the machine-written aux record
+            attached = row["round"] == 5
+            row["decision"]["r27_decision"] = {
+                "plan": {"enabled": True, "family": "extra_trees", "switch": "on"},
+                "attached": attached, "weight": 0.15 if attached else 0.0,
+                "family": "extra_trees",
+                "reason": None if attached else "no_feasible_blend_gain"}
+    (folder / "rounds.jsonl").write_text(
+        "\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+
+    contexts = records.build_contexts("B", folder, plans_r27)
+    assert len(contexts) == 10
+    first = contexts[0]
+    criteria = first["context"]["pre_registered_plan"]["selection_criteria"]
+    assert len(criteria) == 3
+    assert any("switching" in item for item in criteria)
+    assert first["context"]["pre_registered_plan"]["hypotheses"][0]["expected"] == "e1"
+    assert first["real_decision"]["r27_aux"]["family"] == "extra_trees"
+    assert first["real_decision"]["r27_aux"]["attached"] is False
+    assert contexts[4]["real_decision"]["r27_aux"] == {
+        "plan": {"enabled": True, "family": "extra_trees", "switch": "on"},
+        "attached": True, "weight": 0.15, "family": "extra_trees", "reason": None}
+    assert contexts[1]["real_decision"]["r27_aux"] is None
+    assert "extra_trees" in first["messages"][1]["content"]
+
+
 def test_replay_mode_reuses_messages_and_records_model(tmp_path, monkeypatch):
     monkeypatch.setattr(records, "PyTrioSampler", ValidFakeSampler)
     source = make_replay_records(tmp_path / "r25-final", tmp_path)

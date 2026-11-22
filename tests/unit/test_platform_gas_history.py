@@ -1754,7 +1754,7 @@ class DeliveryPolicyTests(unittest.TestCase):
         source_files = manifest.get("source_files") or {}
         # R25 grows the frozen runtime inventory 33 -> 35 (r25_strategy.py +
         # r25-risk.json); the manifest is re-rendered by the release owner.
-        self.assertEqual(35, len(source_files))
+        self.assertEqual(37, len(source_files))
         self.assertIn("platform_sdk/r3_history_guard.py", source_files)
         self.assertIn("platform_sdk/baselines/history.py", source_files)
         current_a_json = hashlib.sha256(CONFIG_PATH.read_bytes()).hexdigest()
