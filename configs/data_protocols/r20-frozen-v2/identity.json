@@ -1,0 +1,23 @@
+{
+  "schema": "zhixun.frozen-protocol-identity/1",
+  "scope": "A_SIMULATED",
+  "source": "Existing R20 default protocol, byte-identical import; no repartition or raw-data copy",
+  "files": [
+    {
+      "path": "r20_data_protocol.json",
+      "sha256": "8156c71a36c6582cd5e03da5bfd2623e6113ac63043606cf17aa121f2e778857"
+    },
+    {
+      "path": "A_sample_ids.tsv",
+      "sha256": "cb21b44f8aea933df4080ab21d00b9d16b3c09d1594ac8773e35647df814124d"
+    },
+    {
+      "path": "B_sample_ids.tsv",
+      "sha256": "9f8c0466cad70389d99825f2a579cc8897168b37c4f2e7534ed6338ed90df89f"
+    },
+    {
+      "path": "C_sample_ids.tsv",
+      "sha256": "0516b402021bc468845854c6f74458d13b333000d066493be02d8f7ad04e025b"
+    }
+  ]
+}

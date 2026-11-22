@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:zhixun:r24:pretrain-decision:1",
+  "title": "R24 training-before-decision exchange",
+  "type": "object",
+  "required": ["context", "answer"],
+  "additionalProperties": false,
+  "properties": {
+    "context": {
+      "type": "object",
+      "required": ["schema", "scope", "task", "round", "parent", "release", "public_evidence", "own_history", "budget", "allowed_actions", "allowed_recipes"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "zhixun.r24-pretrain-context/1"},
+        "scope": {"const": "A_SIMULATED"},
+        "task": {"enum": ["A", "B", "C"]},
+        "round": {"type": "integer", "minimum": 1, "maximum": 10},
+        "parent": {"type": "object", "required": ["artifact_id", "checkpoint_sha256", "steps", "optimizer_sha256", "inheritance_status"]},
+        "release": {"type": "object", "required": ["protocol_sha256", "new_fit_rows", "cumulative_fit_rows", "train_sha256", "validation_sha256", "validation_rows", "terminal_rows_exposed_to_harness"]},
+        "public_evidence": {"type": "object", "description": "Current parent only: training_strategy.public_evidence; no current candidate, cross-arm score or audit"},
+        "own_history": {"type": "array", "items": {"type": "object", "required": ["round", "training_action", "selection_action", "reason"]}},
+        "budget": {"type": "object", "required": ["remaining_wall_seconds", "candidate_limit", "model_token_limit"]},
+        "allowed_actions": {"const": ["WAIT", "TRAIN"]},
+        "allowed_recipes": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+      }
+    },
+    "answer": {
+      "type": "object",
+      "required": ["drift_type", "evidence_ids", "comparisons", "action", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "drift_type": {"enum": ["FEATURE_SHIFT", "LABEL_SHIFT", "MIXED_SHIFT", "PERFORMANCE_DROP", "NO_CLEAR_SHIFT", "INSUFFICIENT_EVIDENCE"]},
+        "evidence_ids": {"type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true, "items": {"type": "string"}},
+        "comparisons": {"type": "object", "required": ["WAIT", "TRAIN"], "additionalProperties": false,
+          "properties": {"WAIT": {"type": "string", "minLength": 1, "maxLength": 160}, "TRAIN": {"type": "string", "minLength": 1, "maxLength": 160}}},
+        "action": {"enum": ["WAIT", "TRAIN"]},
+        "reason": {"type": "string", "minLength": 1, "maxLength": 160}
+      }
+    }
+  },
+  "x-runtime-checks": [
+    "Own-history task and campaign must match; every history.round < context.round",
+    "Use only released FIT and current public validation; terminal exposure must be zero",
+    "No current candidate, audit, other-arm outcome or future release in public_evidence",
+    "Resolve evidence_ids against production evidence_catalog and validate with strategy_response",
+    "TRAIN means the pre-registered recipe from the host-selected parent; no new architecture or checkpoint",
+    "Production continuation, lineage, adequacy, performance and risk gates decide promotion independently",
+    "Save input digest, answer, parser rejection, receipt, hypothesis, change summary and measured resources",
+    "This schema documents the next-stage interface; the current benchmark uses existing R17 rules and no Qwen"
+  ]
+}
