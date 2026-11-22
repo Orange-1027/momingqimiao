@@ -1,0 +1,26 @@
+{
+  "schema": "zhixun.r24-r20-benchmark/1",
+  "scope": "A_SIMULATED",
+  "profile": "high_utilization",
+  "rounds": 10,
+  "locked_terminal": "NEVER_OPEN",
+  "seed": "inherited_from_official_checkpoint",
+  "E0": "official checkpoint static, no fitting",
+  "E1": "fixed recipe each round, production promotion and rollback gates",
+  "E2": "existing R17 strong_rule_decision before training, same recipes and gates as E1",
+  "recipes": {"A": "historical_f1", "B": "teammate_rmse", "C": "guarded_current"},
+  "public": "same frozen current validation IDs for all arms at each round",
+  "audit": {
+    "timing": "after selection; never returned to policy or used for tuning",
+    "A": "public validation union to date; fixed six-class F1 and batch strata",
+    "B": "fixed official R1 full-length validation guard (1679 rows); per-bearing RMSE and device-equal mean",
+    "C": "public validation union to date; FD strata and device-equal mean RMSE",
+    "independence": "independent recomputation, not an unseen holdout; no new data split"
+  },
+  "history": "own task and arm only; completed earlier rounds only",
+  "inheritance": "host-selected checkpoint with Adam and step identity verification",
+  "resources": {"numeric_library_threads": 1, "execution": "serial native Windows; measured, no container limit claim"},
+  "selection_receipts": "local protocol fixture choosing only production-gate-eligible actions",
+  "qwen_live_calls": 0,
+  "analysis": "single frozen seed; paired descriptive comparison, no significance claim"
+}
