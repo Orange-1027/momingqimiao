@@ -27,16 +27,17 @@ ROOT = Path(__file__).resolve().parent
 MODE_ENV = "CONTEST_R25_MODE"
 MODES = ("off", "fixed", "rule")
 # Frozen defaults used by the submitted Harness (no experimental env injected).
-# Updated only after the R25 paired ablations select a winner; the value here is
-# recorded in every decision as ``r25_default_arm``.
-DEFAULT_ARMS = {"A": "r25_a_hist_equal", "B": "r25_b_matched_r2", "C": "r25_c_ep3"}
+# Selected by the paired R25 ten-round ablations against the frozen R24 E0/E1/E2
+# anchors; the value here is recorded in every decision as ``r25_default_arm``.
+DEFAULT_ARMS = {"A": "r25_a_hist_limited", "B": "r25_b_rul_stratified", "C": "r25_c_ep5"}
 # Frozen recipe menu for the rule-gated arm.  The first entry is the default;
 # a later entry may only be selected through ``select_recipe``'s explainable
-# fallback rule, never by an external model.
+# fallback rule, never by an external model.  Every entry is a frozen arm with
+# its own measured R25 ablation result.
 RULE_RECIPE_MENUS = {
-    "A": ["r25_a_hist_equal", "r25_a_anchor"],
-    "B": ["r25_b_matched_r2", "teammate_rmse"],
-    "C": ["r25_c_ep3", "guarded_current"],
+    "A": ["r25_a_hist_limited", "r25_a_quota_mild"],
+    "B": ["r25_b_rul_stratified", "r25_b_matched_r2"],
+    "C": ["r25_c_ep5", "guarded_current"],
 }
 RULE_VERSION = "r25-rule-v1"
 IMPROVEMENT_EPSILON = 1e-9
@@ -242,7 +243,8 @@ def rule_recommendation(rnd, parent_path, previous, learning_rate, *, recent_out
     if error is not None or validated != answer:
         raise ValueError("R25 rule answer rejected by the production validator: %s" % error)
     call_id = "local-r25-rule-%s-r%02d" % (dataset, rnd.round_index)
-    receipt = {"call_id": call_id, "backend": "LOCAL_DETERMINISTIC_RULE_R25",
+    receipt = {"call_id": call_id, "model_call_id": call_id,
+               "backend": "LOCAL_DETERMINISTIC_RULE_R25",
                "output_tokens": 0, "finish_reason": "local",
                "fields": {"hypothesis_intent": "pre_registered_plan_recalled_locally",
                           "change_summary": "derived_from_real_round_record",

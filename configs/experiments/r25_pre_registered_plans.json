@@ -1,0 +1,98 @@
+{
+  "schema": "zhixun.r25-pre-registered-plans/1",
+  "scope": "A_SIMULATED",
+  "written_at": "2026-11-23T02:30+08:00",
+  "stage": "final ten-round simulation (E0/E1/E2), written before the final run results were read",
+  "note": "These are the development-stage plans recalled by the Qwen explanation records. They record ex-ante intent only; they are never rewritten from the outcome. Qwen may not change any action, recipe or promotion.",
+  "tasks": {
+    "A": {
+      "task_role": "气体分类，重点解决隐藏阶段泛化与漂移波动；在保护公开收益的前提下提高最差批次/逐类召回与最新批次泛化。",
+      "final_arm": "r25_a_hist_limited",
+      "selection_basis": "A1-A9 十轮配对消融：hist_limited 最终 public Macro-F1 0.963866（anchor 0.944189）、min class recall 0.907（anchor 0.847）、最新批次 batch10 F1 0.975；worst-batch 0.8031 不低于 anchor 0.8000；组合 arm 0.9103 末轮门控拒绝→不选；quota_mild 作为规则菜单 fallback。",
+      "frozen_constraints": [
+        "从官方父 checkpoint 与 Adam/标准化/预测接口继承，不改模型结构",
+        "仅使用本轮已授权累计 FIT（R20 高利用率协议）",
+        "评价只用当前轮公开 validation（干净集），锁定终测永不打开",
+        "晋升/回滚/风险门控保持现有实现，不放宽阈值"
+      ],
+      "selection_criteria": [
+        "final current-round public Macro-F1 不得低于冻结 E1 anchor",
+        "clean audit 最差批次 Macro-F1 不低于 anchor 且不低于 0.80",
+        "逐类最低召回不低于 anchor",
+        "最新释放批次 F1 作为未见阶段泛化代理指标",
+        "训练/晋升轮数与 CPU 成本可解释"
+      ],
+      "round_hypotheses": [
+        {"round": 1, "planned_action": "TRAIN", "expected": "仅 batch2 的 445 条 FIT，历史上限机制不生效；从官方父模型按 R6 边界困难配方续训，预期候选在公开验证改善并过门控。"},
+        {"round": 2, "planned_action": "TRAIN", "expected": "无新增 FIT；父模型已更新，继续同配方续训，验证持续优化是否仍有效。"},
+        {"round": 3, "planned_action": "TRAIN", "expected": "新增 1495 条 FIT（batch3），开始出现跨批次权重差异；预期最差批次 F1 仍是主要风险，历史上限把旧批次总采样质量限于 35%。"},
+        {"round": 4, "planned_action": "TRAIN", "expected": "无新增 FIT；验证父模型更新后的候选是否继续改善。"},
+        {"round": 5, "planned_action": "TRAIN", "expected": "新增 130 条 FIT 与全新验证批次，观察旧批次保留与新批次泛化的平衡点。"},
+        {"round": 6, "planned_action": "TRAIN", "expected": "新增 164 条 FIT；早前消融显示该区间最差批次可能下探，历史上限的收益应在此后体现。"},
+        {"round": 7, "planned_action": "TRAIN", "expected": "新增 2189 条 FIT，训练分布显著变化；预期本配方防止新批把旧批采样质量挤掉的机制开始生效。"},
+        {"round": 8, "planned_action": "TRAIN", "expected": "新增 3464 条 FIT（最大单轮放行）；验证最新批次泛化与最差批次风险，必要时由门控拒绝。"},
+        {"round": 9, "planned_action": "TRAIN", "expected": "新增 667 条 FIT；观察 recall 最低类别是否被新数据继续推高。"},
+        {"round": 10, "planned_action": "TRAIN", "expected": "新增 2760 条 FIT；最终 clean audit 覆盖 1996 行、9 个批次，与冻结 E1 做配对比较。"}
+      ]
+    },
+    "B": {
+      "task_role": "轴承 RUL 回归，重点优化跨设备泛化并控制最差设备退化；不因池化 RMSE 更低而接受单设备大幅恶化。",
+      "final_arm": "r25_b_rul_stratified",
+      "selection_basis": "B1-B5 十轮配对：rul_stratified 全长 1679 行 RMSE 655.32（静态 681.16，−3.79%），设备等权 432.34（静态 447.87），最差设备 Bearing1_4 253.69（+4.84%，在 10% 冻结守卫内）；matched 12x 池化更低但 Bearing1_4 +47.02% 被守卫全部拒绝（10/10 per_device_degradation）；rul_stratified 全程守卫通过。",
+      "frozen_constraints": [
+        "只改采样构成，父模型/训练数据/epoch/学习率/更新步数保持可比",
+        "设备守卫阈值 10% 相对父模型、最少 30 行，运行前冻结于 r25-risk.json",
+        "不把只离线可用的特征加入推理（34 维官方标量接口不变）",
+        "评价含全长、设备等权、逐设备、RUL 区间、严重高估率"
+      ],
+      "selection_criteria": [
+        "全长 audit RMSE 相对静态基线不升（优先）且设备等权 RMSE 不升",
+        "任何被测量设备的 RMSE 相对父模型增加不超过 10%（冻结守卫）",
+        "严重高估率不明显恶化；RUL 区间 6 箱多数不退化",
+        "晋升轮与守卫拒绝记录完整可追溯"
+      ],
+      "round_hypotheses": [
+        {"round": 1, "planned_action": "TRAIN", "expected": "首批 7032 条 FIT，9 个轴承（训练侧）与验证侧 3 个 _4 轴承设备不同；按 RUL 分箱等质量采样，预期相对 matched 12x 显著降低长寿命偏置，首轮候选应在池化与最差设备之间取得平衡。"},
+        {"round": 2, "planned_action": "TRAIN", "expected": "无新增 FIT；父模型可能已更新，继续分层采样续训，观察设备守卫是否再次放行。"},
+        {"round": 3, "planned_action": "TRAIN", "expected": "无新增 FIT；若最近两轮无收益且无新数据，规则版可 WAIT，固定版继续并接受门控。"},
+        {"round": 4, "planned_action": "TRAIN", "expected": "无新增 FIT；设备守卫持续检查 Bearing1_4/2_4/3_4。"},
+        {"round": 5, "planned_action": "TRAIN", "expected": "新增 52 条 Bearing1_5 FIT；预期候选对短寿命设备的影响由守卫拦截。"},
+        {"round": 6, "planned_action": "TRAIN", "expected": "无新增 FIT；验证全链最差设备风险是否累计（历史教训 +47%）。"},
+        {"round": 7, "planned_action": "TRAIN", "expected": "无新增 FIT；保持池化收益与设备安全。"},
+        {"round": 8, "planned_action": "TRAIN", "expected": "新增 339 条 Bearing2_5 FIT；观察是否触发守卫或带来真实收益。"},
+        {"round": 9, "planned_action": "TRAIN", "expected": "无新增 FIT；最终候选前的稳定性检查。"},
+        {"round": 10, "planned_action": "TRAIN", "expected": "无新增 FIT；最终 clean audit 1679 行与冻结 E0/E1/E2 配对比较，重点报告 Bearing1_4。"}
+      ]
+    },
+    "C": {
+      "task_role": "发动机 RUL 回归，核心目标是找到在 R20 十轮前向数据流中持续产生有效候选、且不突破风险门控的续训机制。",
+      "final_arm": "r25_c_ep5",
+      "selection_basis": "C1-C2 十轮配对（clean audit 28752 行）：ep5 RMSE 50.9700/MAE 38.0645/NASA 3.786e9，晋升 [1,2]；ep2 RMSE 50.9953/MAE 37.9681/NASA 4.087e9，晋升 [1,2,3]；fd_equal RMSE 50.9109/NASA 3.926e9，晋升 [1,2]；overest1.5 MAE 37.5354 最好但 NASA 5.219e9 明显恶化→不选；drop_censored 51.1248 与冻结 E1 相同（R1 无截尾行）；ep3/lr1e-4/stage_equal 均差于基线。按“C1 强度消融为主线、最终 RMSE 与 NASA 风险为选择主指标”取 ep5，ep2 作为持久性证据、fd_equal 作为下一阶段候选。",
+      "frozen_constraints": [
+        "从官方父 checkpoint 继承权重/Adam/标准化，仅改 epoch 数",
+        "截尾轨迹与验证数据的使用严格遵循冻结 R20 协议，不重建标签",
+        "NASA/MAE/寿命区间/严重高估门控不放宽",
+        "10 epoch 历史强预算仅作为离线 R1 对照记录，未进入本轮最终链"
+      ],
+      "selection_criteria": [
+        "最终 clean audit（28752 行）RMSE 低于冻结 E1 51.1248 且不高于 E0 52.3927",
+        "NASA 不超过冻结 E1 水平（不可用 MAE 收益换取尾部风险）",
+        "严重高估率不恶化",
+        "候选改善轮数/晋升轮数作为持续优化能力证据",
+        "逐 FD、整机等权、RUL 区间与成本一并报告"
+      ],
+      "round_hypotheses": [
+        {"round": 1, "planned_action": "TRAIN", "expected": "113089 条累计 FIT；将固定 1 epoch 提升为 5 epoch，预期单轮更新更充分，R1 候选应显著改善 RMSE。"},
+        {"round": 2, "planned_action": "TRAIN", "expected": "无新增 FIT；父模型可能是更强候选，继续 5 epoch 续训，预期仍有小幅改善但需防过冲。"},
+        {"round": 3, "planned_action": "TRAIN", "expected": "无新增 FIT；与 R2 投影相同，若 R2 已无收益应谨慎；固定版继续训练并由门控拒绝。"},
+        {"round": 4, "planned_action": "TRAIN", "expected": "新增 17065 条 FIT，其中大部分为截尾 test 轨迹；预期长寿命偏置抬高预测，高估风险检查是关键。"},
+        {"round": 5, "planned_action": "TRAIN", "expected": "新增 14618 条 FIT；继续观察截尾数据对整体与 tail 的影响。"},
+        {"round": 6, "planned_action": "TRAIN", "expected": "新增 14021 条 FIT；若候选仍无法改善，说明 R4+ 数据分布冲击需要更强机制。"},
+        {"round": 7, "planned_action": "TRAIN", "expected": "新增 15418 条 FIT 与验证集扩容；同轮配对评价。"},
+        {"round": 8, "planned_action": "TRAIN", "expected": "新增 13513 条 FIT；风险指标关注 NASA 与严重高估。"},
+        {"round": 9, "planned_action": "TRAIN", "expected": "新增 13624 条 FIT；终测前倒数第二轮，若候选不改善继续保持父模型。"},
+        {"round": 10, "planned_action": "TRAIN", "expected": "新增 12921 条 FIT；最终 clean audit 28752 行与冻结 E0/E1/E2 配对比较。"}
+      ]
+    }
+  }
+}

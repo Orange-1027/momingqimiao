@@ -1,4 +1,4 @@
-﻿"""R25 paired benchmark over the frozen R20 replay and the production Harness.
+"""R25 paired benchmark over the frozen R20 replay and the production Harness.
 
 Differences from the frozen R24 runner (which stays byte-identical):
 
@@ -43,17 +43,25 @@ RUL_BINS = {"B": (0, 100, 200, 300, 500, 1000, float("inf")),
             "C": (0, 25, 50, 75, 100, 125, 200, float("inf"))}
 
 
-def score_rows(task, model, path, keep_ids=None):
-    data = read_dataset(path, model.meta["task"], model.meta["classes"], model.meta["paths"])
-    meta = data.get("meta") or [{} for _ in data["ids"]]
-    groups = data.get("groups") or [None for _ in data["ids"]]
+def load_scoring_data(path, model):
+    return read_dataset(path, model.meta["task"], model.meta["classes"], model.meta["paths"])
+
+
+def subset_data(data, keep_ids):
     ids = data["ids"]
-    if keep_ids is not None:
-        mask = np.asarray([identity in keep_ids for identity in ids])
-        data = {**data, "x": data["x"][mask], "y": data["y"][mask]}
-        ids = [identity for identity, flag in zip(ids, mask.tolist()) if flag]
-        meta = [row for row, flag in zip(meta, mask.tolist()) if flag]
-        groups = [row for row, flag in zip(groups, mask.tolist()) if flag]
+    mask = np.asarray([identity in keep_ids for identity in ids])
+    meta = data.get("meta") or [{} for _ in ids]
+    groups = data.get("groups") or [None for _ in ids]
+    return {**data, "x": data["x"][mask], "y": data["y"][mask],
+            "ids": [identity for identity, flag in zip(ids, mask.tolist()) if flag],
+            "meta": [row for row, flag in zip(meta, mask.tolist()) if flag],
+            "groups": [row for row, flag in zip(groups, mask.tolist()) if flag]}
+
+
+def score_data(task, model, data):
+    ids = data["ids"]
+    meta = data.get("meta") or [{} for _ in ids]
+    groups = data.get("groups") or [None for _ in ids]
     if not len(ids):
         return {"rows": 0, "id_sha256": None}
     result = {"rows": len(ids), "id_sha256": id_sha(set(ids))}
@@ -158,8 +166,9 @@ def run(args):
         os.environ[f"CONTEST_R19_ARM_{args.task}"] = "static"
         os.environ["CONTEST_R25_MODE"] = "off"
     elif args.policy == "fixed":
-        os.environ["CONTEST_R25_MODE"] = ("fixed" if args.guard
-                                        else ("off" if args.arm is not None else "fixed"))
+        guard_on = args.guard == "on"
+        os.environ["CONTEST_R25_MODE"] = ("fixed" if guard_on
+                                         else ("off" if args.arm is not None else "fixed"))
         if args.arm is not None:
             os.environ[f"CONTEST_R19_ARM_{args.task}"] = args.arm
     else:
@@ -195,8 +204,8 @@ def run(args):
                 for role in ("train", "validation"):
                     require(decision["projection"][f"{role}_sha256"] == "sha256:" + evidence[f"{role}_file_sha256"],
                             "Projection mismatch")
-            elif args.policy in ("fixed", "static"):
-                raise ValueError(f"{args.policy} round produced no candidate: {decision['reason']}")
+            elif args.policy == "fixed":
+                raise ValueError(f"fixed round produced no candidate: {decision['reason']}")
             host.parent_id = finish["selected_artifact_id"]
             host.state_sources[number + 1] = rnd.state_saved
             host.history.append({"id": f"r25-{args.label}-{args.task}-r{number:02d}", "round": number,
@@ -214,19 +223,20 @@ def run(args):
             clean_path = directory / "audit-clean.jsonl"
             audit_path.write_bytes(b"".join(protocol.rows[sid] for sid in sorted(audit_union)))
             clean_path.write_bytes(b"".join(protocol.rows[sid] for sid in sorted(clean_ids)))
-            review = {"union": {role: score_rows(args.task, Model.load(path), audit_path)
-                                for role, path in {"parent": parent_path, "selected": selected,
-                                                   **({"candidate": host.artifacts[rnd.candidate_id].checkpoint_path()}
-                                                      if rnd.candidate_id else {})}.items()}}
-            clean = {role: score_rows(args.task, Model.load(path), clean_path)
-                     for role, path in {"parent": parent_path, "selected": selected,
-                                        **({"candidate": host.artifacts[rnd.candidate_id].checkpoint_path()}
-                                           if rnd.candidate_id else {})}.items()}
-            public = {"parent": score_rows(args.task, Model.load(parent_path), paths["validation"]),
-                      "selected": score_rows(args.task, Model.load(selected), paths["validation"])}
+            reference = Model.load(parent_path)
+            union_data = load_scoring_data(audit_path, reference)
+            clean_data = subset_data(union_data, clean_ids)
+            public_data = load_scoring_data(paths["validation"], reference)
+            models = {"parent": parent_path, "selected": selected}
             if rnd.candidate_id:
-                candidate_path = host.artifacts[rnd.candidate_id].checkpoint_path()
-                public["candidate"] = score_rows(args.task, Model.load(candidate_path), paths["validation"])
+                models["candidate"] = host.artifacts[rnd.candidate_id].checkpoint_path()
+            loaded = {role: Model.load(path) for role, path in models.items()}
+            review = {"union": {role: score_data(args.task, model, union_data)
+                                for role, model in loaded.items()}}
+            clean = {role: score_data(args.task, model, clean_data)
+                     for role, model in loaded.items()}
+            public = {role: score_data(args.task, model, public_data)
+                      for role, model in loaded.items()}
             key = "macro_f1" if args.task == "A" else "rmse"
             record = {"experiment": args.label, "task": args.task, "round": number, "policy": args.policy,
                       "injected_arm": args.arm,

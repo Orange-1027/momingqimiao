@@ -15,6 +15,10 @@ FORBIDDEN_INPUTS = {"truerul", "normalizedrul", "remainingusefullife", "rul", "t
 # must not be invented.
 GROUP_FIELDS = {"classification": ("source_batch",), "regression": ("bearing", "source_subset")}
 SPLIT_FIELDS = ("source_split",)
+# Bounded, non-feature metadata kept for legal audit stratification only (the
+# engine id is needed for engine-equal regression metrics).  Unknown keys and
+# absent values stay out of the record; they are never used as model inputs.
+KEEP_FIELDS = ("unit", "snapshot", "source_index", "cycle")
 
 
 def sha256(raw):
@@ -100,7 +104,8 @@ def read_dataset(path, task, classes=None, expected_paths=None):
         else:
             raise ValueError("unsupported task")
         ids.append(identity); seen.add(identity); features.append(values); targets.append(target)
-        metas.append({key: meta.get(key) for key in (*GROUP_FIELDS[task], *SPLIT_FIELDS) if meta.get(key) is not None})
+        metas.append({key: meta.get(key) for key in (*GROUP_FIELDS[task], *SPLIT_FIELDS, *KEEP_FIELDS)
+                      if meta.get(key) is not None})
     if not ids:
         raise ValueError("dataset is empty")
     fields = GROUP_FIELDS[task]

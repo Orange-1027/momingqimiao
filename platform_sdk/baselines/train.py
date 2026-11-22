@@ -1037,13 +1037,20 @@ def train_run(profile, train_path, validation_path, output, *, resume=None, epoc
                                                "boundary/class-quota resampling")}
         else:
             balance = recipe["mechanisms"].get("history_balance")
+            # ``fit_groups`` is aligned with ``base_x`` only on the plain FIT
+            # path; a merged cross-round history pool has no per-row batch
+            # metadata, so a balance recipe must not be combined with it.
+            aligned_groups = fit_groups if len(fit_groups) == len(base_x) else None
+            if balance is not None and aligned_groups is None:
+                raise ValueError("history balance requires per-row source batches")
             selected, resample_record = boundary_hard_fit_indices(
                 model, base_x, base_y, recipe["mechanisms"]["boundary_hard"],
-                groups=(fit_groups if balance is not None else None), balance=balance)
+                groups=(aligned_groups if balance is not None else None), balance=balance)
             fit_x = base_x[selected]
             fit_y = base_y[selected]
             fit_ids = [fit_ids[index] for index in selected]
-            fit_groups = [fit_groups[index] for index in selected]
+            if aligned_groups is not None:
+                fit_groups = [aligned_groups[index] for index in selected]
         weight_vector, weights_record = class_weight_vector(
             fit_y, recipe["mechanisms"]["class_weights"])
         calibration = build_calibration(fit_y, recipe["mechanisms"].get("calibration"))

@@ -1,0 +1,50 @@
+{
+  "schema": "zhixun.r25-ablation-matrix/1",
+  "scope": "A_SIMULATED",
+  "pre_registered": "2026-11-23",
+  "protocol": "frozen R20 high_utilization, 10 rounds, official parent checkpoint, production continuation/gates/rollback, locked terminal NEVER_OPEN",
+  "factor_policy": "one registered change per arm relative to its row's baseline; results are paired on identical projections",
+  "tasks": {
+    "A": {
+      "baseline": "E1 = historical_f1 (R6 boundary-hard nocalib), frozen R24 result 0.944189",
+      "variants": [
+        {"arm": "r25_a_hist_equal", "factor": "history_balance=batch_equal", "change": "equalise per-class resample mass across every authorized source batch", "implementation": "platform_sdk/baselines/train.py:boundary_hard_fit_indices + _history_balance_weights; platform_sdk/baselines/configs/A.json:r25_a_hist_equal", "expected": "protect early batches against forgetting"},
+        {"arm": "r25_a_hist_decay", "factor": "history_balance=batch_decay(0.6)", "change": "older batches keep 0.6^age relative sampling mass", "implementation": "same + A.json:r25_a_hist_decay", "expected": "limited history retention"},
+        {"arm": "r25_a_hist_limited", "factor": "history_balance=batch_decay(1.0)+history_share=0.35", "change": "cap all older batches at 35% total sampling mass", "implementation": "same + A.json:r25_a_hist_limited", "expected": "explicit limited-history budget"},
+        {"arm": "r25_a_gentle_weights", "factor": "class_weights.formula=inverse_sqrt_gentle", "change": "rare-class power 0.5 -> 0.25", "implementation": "train.py:class_weight_vector + A.json:r25_a_gentle_weights", "expected": "less rare-class bias harm"},
+        {"arm": "r25_a_uniform_weights", "factor": "class_weights.formula=uniform", "change": "class weights removed", "implementation": "train.py:class_weight_vector + A.json:r25_a_uniform_weights", "expected": "original distribution control"},
+        {"arm": "r25_a_boundary_soft", "factor": "boundary_hard.temperature 0.5->1.0", "change": "softer hard-example emphasis", "implementation": "A.json:r25_a_boundary_soft", "expected": "less overfit to boundary samples"},
+        {"arm": "r25_a_quota_mild", "factor": "quota_policy=class46_mild", "change": "class4/6 quota share 0.34 -> 0.20", "implementation": "train.py:replay_fit_indices + A.json:r25_a_quota_mild", "expected": "reduce class4/6 over-bias"},
+        {"arm": "r25_a_raw_pool", "factor": "raw_pool=true", "change": "boundary/class-quota resample disabled", "implementation": "A.json:r25_a_raw_pool + train_run raw_pool branch", "expected": "original distribution control"},
+        {"arm": "r25_a_hist_limited_quota_mild", "factor": "history_share 0.35 + class46_mild", "change": "combination of the two independently measured A changes", "implementation": "A.json:r25_a_hist_limited_quota_mild", "expected": "combined gain only if mechanisms are independent"}
+      ],
+      "evaluation": ["current-round public Macro-F1", "clean audit Macro-F1", "per-class precision/recall/F1 + confusion matrix", "per-source-batch F1", "worst-batch F1", "minimum class recall", "latest-release batch F1", "round-to-round floor stability", "training/promotion rounds", "CPU/wall cost"]
+    },
+    "B": {
+      "baseline": "E1 = teammate_rmse/matched (targets>300 duplicated 12x then matched to N), frozen R24 result 457.876 with Bearing1_4 +47.02%",
+      "variants": [
+        {"arm": "r25_b_plain", "factor": "sampling=None", "change": "original row distribution, same epochs/learning rate", "implementation": "baselines/train.py:continuation_options + A.json:R25_ARMS", "expected": "isolate matched upsampling effect"},
+        {"arm": "r25_b_matched_r2", "factor": "sampling=matched_r2", "change": "long-life duplication 12x -> 2x then matched to N", "implementation": "train.py:_r25_sample", "expected": "milder long-life weighting"},
+        {"arm": "r25_b_matched_r4", "factor": "sampling=matched_r4", "change": "long-life duplication 12x -> 4x then matched to N", "implementation": "train.py:_r25_sample", "expected": "dose-response of long-life weighting"},
+        {"arm": "r25_b_rul_stratified", "factor": "sampling=stratified_rul", "change": "equal row mass across frozen RUL bins to the same N", "implementation": "train.py:_r25_sample + _equal_stratified", "expected": "balance life stages without device skew"},
+        {"arm": "r25_b_device_balanced", "factor": "sampling=device_balanced", "change": "equal row mass across the 9 FIT bearings to the same N", "implementation": "train.py:_r25_sample + data.py groups", "expected": "cross-device balance"},
+        {"arm": "r25_b_* + device_guard", "factor": "CONTEST_R25_MODE=fixed (device guard on)", "change": "pre-registered veto: any current-validation device n>=30 with RMSE > parent +10%", "implementation": "platform_sdk/trial2_policy.py:bearing_device_guard + contest_submission.py gate + platform_sdk/r25-risk.json", "expected": "intercept the Bearing1_4 class of damage"}
+      ],
+      "evaluation": ["frozen R1 full-length 1679-row RMSE/MAE", "device-equal mean RMSE", "per-bearing RMSE/MAE", "RUL-bin errors", "severe overestimate rate", "worst-device change vs parent/static", "promotion/guard-rejection record"]
+    },
+    "C": {
+      "baseline": "E1 = guarded_current 1 epoch lr 2e-4, frozen R24 result 51.124820 (only R1 promoted)",
+      "variants": [
+        {"arm": "r25_c_ep2", "factor": "epochs 1->2", "change": "continuation strength", "implementation": "baselines/train.py:R25_ARMS", "expected": "persistent candidate improvement"},
+        {"arm": "r25_c_ep3", "factor": "epochs 1->3", "change": "continuation strength", "implementation": "same", "expected": "persistent candidate improvement"},
+        {"arm": "r25_c_ep5", "factor": "epochs 1->5", "change": "continuation strength", "implementation": "same", "expected": "upper bound / overfit check"},
+        {"arm": "r25_c_lr1e4", "factor": "learning_rate 2e-4->1e-4", "change": "smaller update per round", "implementation": "same", "expected": "reduce risk of overshoot"},
+        {"arm": "r25_c_stage_equal", "factor": "sampling=stage_equal", "change": "equal FIT row mass across life-stage terciles", "implementation": "train.py:_r25_sample", "expected": "tail-stage balance"},
+        {"arm": "r25_c_fd_equal", "factor": "sampling=fd_equal", "change": "equal FIT row mass across FD001-FD004", "implementation": "train.py:_r25_sample", "expected": "cross-regime balance"},
+        {"arm": "r25_c_drop_censored", "factor": "fit_filter=drop_censored", "change": "exclude the progressively released censored test-lifecycle FIT rows", "implementation": "train.py:train_run fit_filter", "expected": "quantify the 527 censored trajectories' effect"},
+        {"arm": "r25_c_overest15", "factor": "overestimate_weight=1.5", "change": "penalise remaining-life overestimation in the squared loss", "implementation": "train.py:train_run overestimate_weight", "expected": "reduce tail risk, possibly hurt RMSE/NASA"}
+      ],
+      "evaluation": ["current-round public RMSE/MAE/NASA", "clean audit RMSE/MAE/NASA", "per-FD metrics", "engine-equal mean RMSE", "RUL-bin errors", "severe overestimate rate", "candidate-vs-parent per round", "gate rejection reasons", "cost"]
+    }
+  }
+}
