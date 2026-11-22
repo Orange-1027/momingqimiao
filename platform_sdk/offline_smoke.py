@@ -776,7 +776,7 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
                     if not observe_selection:
                         assert selected == expected_selection, (dataset, index, selected, decision)
                     assert completed["model_call_ids"] == history_call_ids
-                    assert completed["history_ids"] == [row["id"] for row in history[-3:]]
+                    assert completed["history_ids"] == [row["id"] for row in history]
                     if not save_state:
                         assert trial2 and not should_train and selected == parent_id and not uploads
                         assert completed["configuration"]["training_decision"]["action"] == "WAIT"
@@ -942,7 +942,7 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
             artifacts[candidate_id] = (
                 candidate,
                 make_artifact_receipt(candidate_id, candidate_descriptor, candidate.parent))
-        history.append({"id": f"local-{dataset}-record-{index}",
+        history.append({"id": f"local-{dataset}-record-{index}", "round": index,
                         **(completed if chunked and committed_history else {})})
     model_fixture = {
         "thinking_requested": (request_options["analysis"] or

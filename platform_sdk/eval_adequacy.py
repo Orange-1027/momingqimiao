@@ -694,6 +694,34 @@ def layer3_regression(expected, parent_predicted, candidate_predicted, player,
         parent_row = _stratum_metrics(expected, parent_predicted, mask, overestimate)
         candidate_row = _stratum_metrics(expected, candidate_predicted, mask, overestimate)
         stages[name] = {"parent": parent_row, "candidate": candidate_row}
+    stage_min_rows = int(rule.get("min_stage_rows", 100))
+    stage_rmse_ratio = float(rule.get("per_stage_rmse_degradation_ratio", 0.25))
+    stage_severe_tolerance = float(rule.get("per_stage_severe_overestimate_tolerance", 0.10))
+    block_unmeasurable = rule.get("block_unmeasurable_lifetime_stage", True)
+    if (stage_min_rows < 1 or not math.isfinite(stage_rmse_ratio) or stage_rmse_ratio < 0
+            or not 0 <= stage_severe_tolerance <= 1 or type(block_unmeasurable) is not bool):
+        raise ValueError("invalid lifetime stage risk rule")
+    stage_failures = []
+    stage_evidence_gaps = []
+    for name, row in stages.items():
+        before, after = row["parent"], row["candidate"]
+        failures = []
+        if before["n"] < stage_min_rows:
+            row["status"] = "UNMEASURABLE"
+            stage_evidence_gaps.append({
+                "scope": "lifetime_risk", "stage": name, "rows": before["n"],
+                "min_rows": stage_min_rows, "reason": "insufficient_lifetime_stage_rows",
+                "disposition": "BLOCK_PROMOTION" if block_unmeasurable else "REPORT_ONLY",
+            })
+        else:
+            if after["rmse"] > before["rmse"] * (1.0 + stage_rmse_ratio) + 1e-9:
+                failures.append("rmse")
+            if after["severe_overestimate_rate"] > before["severe_overestimate_rate"] + stage_severe_tolerance:
+                failures.append("severe_overestimate_rate")
+            row["status"] = "FAIL" if failures else "PASS"
+        row["failed"] = failures
+        stage_failures.extend(f"{name}:{failure}" for failure in failures)
+    checks["lifetime_stages_safe"] = not stage_failures and not (block_unmeasurable and stage_evidence_gaps)
     bootstrap = paired_bootstrap_regression(expected, parent_predicted, candidate_predicted,
                                             draws=int(strategy.get("bootstrap_draws", 4000)),
                                             seed=int(strategy.get("bootstrap_seed", 20261118)))
@@ -739,6 +767,10 @@ def layer3_regression(expected, parent_predicted, candidate_predicted, player,
         "per_stratum_mae_degradation_ratio": stratum_mae_ratio,
         "per_stratum_severe_overestimate_tolerance": stratum_severe_tolerance,
         "stratum_risk_failures": stratum_failures,
+        "lifetime_risk_failures": stage_failures,
+        "lifetime_risk_rule": {"min_rows": stage_min_rows, "rmse_degradation_ratio": stage_rmse_ratio,
+                               "severe_overestimate_tolerance": stage_severe_tolerance,
+                               "block_unmeasurable": block_unmeasurable},
         "diagnostic_strata": diagnostic_strata,
         "no_significant_mae_degradation": checks["bootstrap_mae_non_inferior"],
         "no_significant_rmse_degradation": checks["bootstrap_rmse_non_inferior"],
@@ -752,7 +784,7 @@ def layer3_regression(expected, parent_predicted, candidate_predicted, player,
     return {"layer": 3, "checks": checks,
             "parent": parent_metrics, "candidate": candidate_metrics,
             "strata": strata, "stages": stages, "stage_edges": edges,
-            "unmeasurable_checks": unmeasurable,
+            "unmeasurable_checks": unmeasurable + stage_evidence_gaps,
             "statistics": statistics,
             "passed": all(value for value in checks.values() if value is not None),
             "failed": [name for name, value in checks.items() if value is False]}
@@ -799,6 +831,9 @@ def decide(*, legality, adequacy, layer3):
                                              adequacy.get("insufficient_strata", [])),
                 "failed": adequacy.get("failed", []),
                 "unmeasurable_checks": unmeasurable}
+    if any(item.get("disposition") == "BLOCK_PROMOTION" for item in unmeasurable):
+        return {"decision": "INSUFFICIENT_EVIDENCE", "reason": "lifetime_risk_unmeasurable",
+                "failed": layer3.get("failed", []), "unmeasurable_checks": unmeasurable}
     if not layer3.get("passed"):
         return {"decision": "PERFORMANCE_REJECT",
                 "reason": "performance_or_risk_guard_failed",

@@ -281,7 +281,8 @@ class HostRound:
         self.candidate_id = None
 
     def history(self):
-        return [{"id": item["id"]} for item in self.host.history]
+        return [{"id": item["id"], "round": index}
+                for index, item in enumerate(self.host.history[:self.round_index - 1], 1)]
 
     def state_workspace(self, directory):
         destination = Path(directory)
@@ -573,7 +574,7 @@ def run_round(host, checks, *, round_index, train_path, validation_path,
                        (finish["configuration"].get("history") or {}).get("mode"), "state")
     round_checks.equal("finish.history_ids",
                        finish["history_ids"],
-                       [item["id"] for item in host.history[-3:]])
+                       [item["id"] for item in host.history[:round_index - 1]])
     round_checks.equal("finish.model_call_ids",
                        finish["model_call_ids"], [round_fixture.model_calls[0]["call_id"]])
     round_checks.equal("finish.training_action",

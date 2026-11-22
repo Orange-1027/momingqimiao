@@ -324,8 +324,8 @@ def regression_risk(rnd, parent, candidate, *, rule=None, prepared=None):
     expected = np.asarray(data["y"], dtype=np.float64)
     keys = (data["groups"] if prepared is not None else
             _row_meta_keys(rnd.data.validation_path, STRATA_META.get(dataset, "bearing")))
-    if len(keys) != len(expected):
-        keys = [None] * len(expected)
+    metadata_misaligned = len(keys) != len(expected)
+    keys = [str(key) if key else None for key in keys] if not metadata_misaligned else [None] * len(expected)
     present = sum(1 for key in keys if key)
     if present == 0:
         # Official platform data contract lists only id/inputs/answer: stratum
@@ -334,12 +334,10 @@ def regression_risk(rnd, parent, candidate, *, rule=None, prepared=None):
         # A "tied to evaluation data" deadlock onto B/C).
         strata_metadata = "EVIDENCE_MISSING"
         strata = {"counts": {}}
-        strata_keys = []
     else:
         strata_metadata = "PRESENT" if present == len(expected) else "PARTIAL_EVIDENCE_MISSING"
         strata = {"counts": {str(key): int(count)
                              for key, count in Counter(keys).items() if key}}
-        strata_keys = [key for key in keys if key]
     parent_predicted = parent.predict(data["x"])
     candidate_predicted = candidate.predict(data["x"])
     try:
@@ -347,6 +345,9 @@ def regression_risk(rnd, parent, candidate, *, rule=None, prepared=None):
         adequacy = eval_adequacy.layer2_adequacy_regression(
             expected, strata, strategy=regression)
         adequacy["strata_metadata"] = strata_metadata
+        adequacy["metadata_coverage"] = {"present": present, "missing": len(expected) - present,
+                                         "misaligned": metadata_misaligned}
+        adequacy["checks"]["all_rows_declared"] = present == len(expected)
         if strata_metadata != "PRESENT":
             adequacy.setdefault("unmeasurable_checks", []).append({
                 "scope": "strata_metadata",
@@ -358,7 +359,7 @@ def regression_risk(rnd, parent, candidate, *, rule=None, prepared=None):
                                "the global decision still uses the overall MAE/RMSE/NASA claim",
             })
         layer3 = eval_adequacy.layer3_regression(
-            expected, parent_predicted, candidate_predicted, dataset, strata_keys,
+            expected, parent_predicted, candidate_predicted, dataset, keys,
             regression, regression.get("statistics") or {}, adequacy=adequacy)
         wired = eval_adequacy.decide(legality=legality, adequacy=adequacy, layer3=layer3)
     except Exception as error:  # never promote on an internal gate error
@@ -416,7 +417,9 @@ def bearing_promotion_gate(risk):
         and checks.get("mae_not_worse") is True
         and excess is not None and excess <= .10
     )
-    return {"passed": (risk["passed"] or eligible) and not severe_groups,
+    stage_veto = checks.get("lifetime_stages_safe") is False
+    return {"passed": (risk["passed"] or eligible) and not severe_groups and not stage_veto,
+            "lifetime_stage_veto": stage_veto,
             "route": "standard" if risk["passed"] else "pooled_rmse_tradeoff",
             "emergency_group_veto": severe_groups,
             "relative_rmse_gain": gain, "paired_delta_rmse_upper": paired_upper,

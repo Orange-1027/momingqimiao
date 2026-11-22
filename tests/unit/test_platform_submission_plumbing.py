@@ -269,6 +269,49 @@ class SubmissionPlumbingTest(unittest.TestCase):
                          block["expected_next_parent"])
         self.assertLess(len(json.dumps(configuration).encode()), 65536)
 
+    def test_experiment_is_based_on_real_training_and_keep_after_invalid_reply(self):
+        first = self.round(1)
+        first.reply = "BANANA"
+        events, _ = self.run_train(first)
+        decision = self.decision(1)
+        experiment = decision["experiment"]
+        self.assertEqual(experiment["training_action"], "TRAIN")
+        self.assertEqual(experiment["selection_action"], "KEEP")
+        self.assertEqual(decision["selected_artifact_id"], "initial-parent")
+        self.assertEqual(experiment["hypothesis"], first.submission["hypothesis"])
+        self.assertEqual(experiment["candidate_change_summary"], first.submission["change_summary"])
+        self.assertEqual(experiment["change_summary"], first.finish_calls[0]["change_summary"])
+        self.assertEqual(experiment["change_summary"], events["decision_acknowledged"]["change_summary"])
+        self.assertGreater(decision["training_steps"], 0)
+        self.assertIn("invalid_model_reply", decision["fallback_reason"])
+
+    def test_training_abort_is_distinct_from_wait_without_a_training_attempt(self):
+        rnd = self.round(1)
+        flags = {"CONTEST_TRIAL2": "1", "CONTEST_R19_ARM_A": "historical_f1"}
+        with mock.patch.dict(os.environ, flags), mock.patch.object(
+                contest_submission, "train_run", side_effect=TimeoutError("local budget")):
+            events, _ = self.run_train(rnd)
+        experiment = self.decision(1)["experiment"]
+        self.assertEqual(experiment["training_action"], "TRAIN_ABORTED")
+        self.assertEqual(experiment["selection_action"], "KEEP")
+        self.assertEqual(experiment["hypothesis"], events["training_intent"]["hypothesis"])
+        self.assertEqual(experiment["change_summary"], rnd.finish_calls[0]["change_summary"])
+        self.assertIn("local budget", experiment["change_summary"])
+        self.assertIsNone(rnd.submission)
+
+    def test_candidate_transport_failure_keeps_intent_and_never_finishes(self):
+        rnd = self.round(1)
+        trace = io.StringIO()
+        with mock.patch.object(rnd, "submit_candidate",
+                               side_effect=HarnessError("HOST_STREAM_CLOSED")), contextlib.redirect_stderr(trace):
+            with self.assertRaises(HarnessError):
+                contest_submission.train(rnd)
+        events = {row["event"]: row for row in map(json.loads, trace.getvalue().splitlines())}
+        self.assertEqual(events["training_intent"]["hypothesis"], events["candidate_request_failed"]["hypothesis"])
+        self.assertEqual(events["candidate_request_prepared"]["change_summary"],
+                         events["candidate_request_failed"]["change_summary"])
+        self.assertEqual(rnd.finish_calls, [])
+
     def test_second_round_matches_previous_selection_identity(self):
         first = self.round(1)
         self.run_train(first)

@@ -612,6 +612,51 @@ def ack_summary(ack):
     return result
 
 
+def official_history(rnd, records):
+    """Order eligible completed records from this SDK session by their declared round."""
+    by_round, by_id, conflicts, excluded = {}, {}, set(), []
+    for row in records:
+        identifier = row["id"]
+        config = row.get("configuration")
+        config = config if isinstance(config, dict) else {}
+        blocks = [row, config.get("experiment_round"), config.get(history_guard.COMMIT_KEY)]
+        blocks = [block for block in blocks if isinstance(block, dict)]
+        numbers = [block[key] for block in blocks for key in ("round", "round_index") if key in block]
+        tasks = [block[key] for block in blocks for key in ("dataset", "dataset_key") if key in block]
+        if (not numbers or any(type(n) is not int or n != numbers[0] for n in numbers)
+                or not 1 <= numbers[0] < rnd.round_index or any(task != rnd.dataset_key for task in tasks)
+                or row.get("accepted", True) is not True or row.get("completed", True) is not True
+                or str(row.get("status", "")).lower() in ("pending", "running", "failed", "rejected", "incomplete")):
+            excluded.append(identifier)
+            continue
+        number = numbers[0]
+        if identifier in by_id or number in by_round:
+            conflicts.update((number, by_id.get(identifier, number)))
+            excluded.append(identifier)
+        by_id[identifier] = number
+        by_round[number] = identifier
+    legal = {number: identifier for number, identifier in sorted(by_round.items()) if number not in conflicts}
+    return legal, {"excluded_ids": excluded, "conflicting_rounds": sorted(conflicts),
+                   "missing_rounds": sorted(set(range(1, rnd.round_index)) - legal.keys())}
+
+
+def experiment_hypothesis(rnd, action, strategy=None, recipe=None, options=None):
+    goal = {"A": "提高 Macro F1，同时检查 Accuracy 和类别召回",
+            "B": "降低 RMSE，同时检查 MAE、寿命区间和高估风险",
+            "C": "降低 RMSE，同时检查 MAE、NASA 分数和寿命区间风险"}[rnd.dataset_key]
+    if action == "WAIT":
+        return (f"等待依据 {training_reason(strategy)}。假设继续保留父模型更稳健；"
+                f"有新的授权验证证据时配对比较父模型和候选，检验能否{goal}。")
+    evidence = training_reason(strategy) if strategy else "按固定续训配方检验当前获准 FIT 的更新机会"
+    scope = getattr(rnd, "r20_projection", None)
+    if scope:
+        evidence += (f"，本轮放行 {scope['new_fit_rows']} 条，"
+                     f"累计可用 FIT {scope['cumulative_fit_rows']} 条")
+    return (f"{evidence}。从父 checkpoint 与 Adam 状态执行 {recipe}，"
+            f"配置 {json.dumps(options, ensure_ascii=False, sort_keys=True)}。"
+            f"在同轮授权验证上配对比较，预期{goal}。")
+
+
 def finish_round(rnd, *, selected, hypothesis, change_summary, reason, configuration, seed,
                  history_ids, model_call_ids, expected_next_parent, training_action, extra=None):
     """Call ``finish`` and keep ACK success and ACK failure as separate facts.
@@ -622,9 +667,13 @@ def finish_round(rnd, *, selected, hypothesis, change_summary, reason, configura
     payload = {"selected_artifact_id": selected["selected_artifact_id"],
                "expected_next_parent": expected_next_parent,
                "model_call_ids": list(model_call_ids),
-               "training_action": training_action}
+               "training_action": training_action, "hypothesis": hypothesis,
+               "change_summary": change_summary, "history_ids": list(history_ids)}
+    configuration = {**configuration, "experiment_round": {"round": rnd.round_index,
+                                                              "dataset": rnd.dataset_key}}
     if isinstance(extra, dict):
         payload.update(extra)
+    log_event("round_complete_prepared", rnd, **payload)
     try:
         ack = rnd.finish(selected_artifact_id=selected["selected_artifact_id"],
                          hypothesis=hypothesis, change_summary=change_summary, reason=reason,
@@ -634,7 +683,13 @@ def finish_round(rnd, *, selected, hypothesis, change_summary, reason, configura
         log_event("decision_ack_failed", rnd, error=exc.code, detail=short_text(exc.detail),
                   **payload)
         raise
-    log_event("decision_acknowledged", rnd, ack=ack_summary(ack), **payload)
+    echoed = ack.get("record") if isinstance(ack, dict) else None
+    echoed = echoed if isinstance(echoed, dict) else ack if isinstance(ack, dict) else {}
+    declaration_echo = {
+        key: ("MATCH" if echoed[key] == payload[key] else "MISMATCH") if key in echoed else "NOT_ECHOED"
+        for key in ("hypothesis", "change_summary", "history_ids")
+    }
+    log_event("decision_acknowledged", rnd, ack=ack_summary(ack), declaration_echo=declaration_echo, **payload)
     return ack
 
 
@@ -659,7 +714,7 @@ def _check_guarded_state(rnd, state, evidence):
 
 
 def finish_wait(rnd, state, strategy, snapshot, seed, history_ids, *, policy, parent_block, inheritance,
-                plan=None, history_evidence=None):
+                plan=None, history_evidence=None, attempt=None, timing=None):
     parent_id = rnd.parent.artifact_id
     reason = training_reason(strategy)
     config = {"epochs": 0, "training_decision": strategy,
@@ -676,8 +731,24 @@ def finish_wait(rnd, state, strategy, snapshot, seed, history_ids, *, policy, pa
     projection = {"validation_sha256": snapshot.get("projection_sha256"),
                   "validation_rows": snapshot.get("validation_rows"),
                   "train_sha256": None, "trained": False}
+    hypothesis = experiment_hypothesis(rnd, "WAIT", strategy)
+    changed = (f"执行 WAIT，更新步数 0，未拟合新数据，未生成候选。"
+               f"保留父产物 {parent_id}。等待依据 {reason}。公开验证行数 {projection['validation_rows']}。")
+    if attempt is not None:
+        hypothesis = attempt["hypothesis"]
+        changed = (f"尝试执行 {attempt['recipe']}，续训中止，候选未提交。"
+                   f"保留父产物 {parent_id}。中止原因 {reason}。")
+    resources = {"model_output_tokens": (strategy.get("receipt") or {}).get("output_tokens")}
+    if timing is not None:
+        resources.update(wall_seconds=time.monotonic() - timing[0],
+                         process_cpu_seconds=time.process_time() - timing[1])
     decision = {
         **config, "round": rnd.round_index, "local_public_parent": snapshot["parent_metrics"],
+        "experiment": {"hypothesis": hypothesis, "change_summary": changed,
+                       "training_action": "TRAIN_ABORTED" if attempt is not None else "WAIT",
+                       "selection_action": "KEEP", "training_attempt": attempt,
+                       "resources": resources},
+        "used_history_ids": list(history_ids),
         "drift_snapshot": snapshot, "candidate_artifact_id": None, "parent_artifact_id": parent_id,
         "selected_artifact_id": parent_id, "deterministic_guard_passed": False, "reason": reason,
         "recommendation": "WAIT", "wait_no_candidate": True, "projection": projection,
@@ -700,27 +771,28 @@ def finish_wait(rnd, state, strategy, snapshot, seed, history_ids, *, policy, pa
     else:
         log_event("trial2_parent_retained_without_state_upload", rnd, decision=decision)
     finish_round(rnd, selected=selected,
-                 hypothesis="复核当前公开证据是否支持续训。",
-                 change_summary="等待新证据，沿用宿主父产物。", reason=reason,
+                 hypothesis=hypothesis, change_summary=changed, reason=reason,
                  configuration=finish_config, seed=seed, history_ids=history_ids,
                  model_call_ids=[str(strategy["receipt"]["model_call_id"])],
                  expected_next_parent=expected_next, training_action="WAIT",
                  extra={"parent_artifact_id": parent_id, "candidate_artifact_id": None})
 
 
-def trial2_wait(rnd, reason, recent_ids, policy, parent_block, *, strategy=None, snapshot=None,
-                seed=42, state=None, plan=None, history_evidence=None, inheritance=None):
+def trial2_wait(rnd, reason, history_ids, policy, parent_block, *, strategy=None, snapshot=None,
+                seed=42, state=None, plan=None, history_evidence=None, inheritance=None, attempt=None, timing=None):
     if strategy is None:
         # A valid receipt remains mandatory. SDK 1.0.4 owns ambiguous RPC
         # outcomes. Such sessions must stop without replaying the request.
         receipt = rnd.model([{"role": "user", "content": "训练前沿尚不可核验。保留父模型，请回复 WAIT。"}],
                             max_tokens=min(32, rnd.max_output_tokens), temperature=0, enable_thinking=False)
-        strategy = {"receipt": {"model_call_id": receipt.call_id}}
+        usage = receipt.response.get("usage") or {}
+        strategy = {"receipt": {"model_call_id": receipt.call_id,
+                                "output_tokens": usage.get("completion_tokens")}}
     decision = {**strategy, "action": "WAIT", "reason": reason, "drift_type": "INSUFFICIENT_EVIDENCE",
                 "origin": "deterministic_safety_fallback"}
-    finish_wait(rnd, state, decision, snapshot or {"parent_metrics": {}}, seed, recent_ids,
+    finish_wait(rnd, state, decision, snapshot or {"parent_metrics": {}}, seed, history_ids,
                 policy=policy, parent_block=parent_block, inheritance=inheritance or {},
-                plan=plan, history_evidence=history_evidence)
+                plan=plan, history_evidence=history_evidence, attempt=attempt, timing=timing)
 
 
 def check_rollback(rnd, prior_records, root, before):
@@ -772,6 +844,8 @@ def check_rollback(rnd, prior_records, root, before):
 def train(rnd):
     trial2 = os.environ.get("CONTEST_TRIAL2") == "1"
     started = time.monotonic()
+    cpu_started = time.process_time()
+    timing = started, cpu_started
     if trial2:
         import trial2_policy
     dataset = rnd.dataset_key
@@ -794,7 +868,9 @@ def train(rnd):
     parent_sha = rnd.parent.checkpoint_sha256.removeprefix("sha256:")
     parent_block = identity_block(parent_model, rnd.parent.artifact_id, parent_sha)
     history = rnd.history()
-    recent_ids = [item["id"] for item in history[-3:]]
+    history_by_round, history_status = official_history(rnd, history)
+    history_ids = list(history_by_round.values())
+    log_event("official_history_resolved", rnd, references=history_by_round, **history_status)
     root = Path(tempfile.mkdtemp(prefix=f"sdk-{dataset}-r{rnd.round_index}-",
                                  dir=os.environ.get("CONTEST_WORK", "/workspace")))
     plan, history_evidence, history_training = None, None, None
@@ -814,8 +890,8 @@ def train(rnd):
         if plan is None:
             if trial2:
                 log_event("history_guard", rnd, evidence=history_evidence)
-                trial2_wait(rnd, history_evidence["reason"], recent_ids, policy, parent_block,
-                            seed=parent_model.meta["seed"])
+                trial2_wait(rnd, history_evidence["reason"], history_ids, policy, parent_block,
+                            seed=parent_model.meta["seed"], timing=timing)
                 return
             _degraded_history(rnd, history_evidence)
         state = root / "state"
@@ -827,7 +903,7 @@ def train(rnd):
         except HarnessError as exc:
             if not trial2 or exc.code != "HISTORY_DEGRADED":
                 raise
-            trial2_wait(rnd, exc.detail, recent_ids, policy, parent_block, seed=parent_model.meta["seed"])
+            trial2_wait(rnd, exc.detail, history_ids, policy, parent_block, seed=parent_model.meta["seed"], timing=timing)
             return
         statuses = {item["source"]: item["status"] for item in history_evidence["attempts"]}
         recovery = {"source": history_evidence["source"],
@@ -839,6 +915,16 @@ def train(rnd):
                 "registry_sha256": plan["registry_sha256"], "public_train": history_evidence["projection"]}}
         log_event("history_guard", rnd, evidence=history_evidence)
         prior_records = history_guard.committed_decisions(plan["commits"])
+        verified_records = {entry["round"]: entry for entry in prior_records}
+        for entry in lineage.prior_decisions(incoming_state, dataset, rnd.round_index):
+            verified = verified_records.get(entry["round"])
+            if (verified is not None
+                    and (entry.get("lineage") or {}).get("expected_next_parent") ==
+                    verified["lineage"]["expected_next_parent"]):
+                name = f"{dataset}-r{entry['round']:02d}"
+                shutil.copytree(incoming_state / name, state / name)
+                verified_records[entry["round"]] = entry
+        prior_records = list(verified_records.values())
     else:
         state = rnd.state_workspace(root / "state")
         prior_records = lineage.prior_decisions(state, dataset, rnd.round_index)
@@ -854,18 +940,22 @@ def train(rnd):
         "public_parent": summary_metrics(entry.get("local_public_parent")),
         "public_candidate": summary_metrics(entry.get("local_public_candidate")),
         "guard_passed": entry["deterministic_guard_passed"],
-        "promoted": entry["selected_artifact_id"] == entry["candidate_artifact_id"],
+        "promoted": bool(entry["candidate_artifact_id"]
+                         and entry["selected_artifact_id"] == entry["candidate_artifact_id"]),
+        "reason": short_text(entry.get("reason") or entry.get("candidate_guard_reason") or ""),
+        **({"experiment": entry["experiment"]} if "experiment" in entry
+           and entry["round"] >= rnd.round_index - 3 else {}),
         # R17: close the adaptive output-budget loop.  The analysis receipt of the
         # previous round is the only token feedback the strategy call can see.
         "analysis_output_tokens": (((entry.get("training_decision") or {}).get("receipt")) or {}).get("output_tokens"),
         "analysis_max_tokens": (((entry.get("training_decision") or {}).get("receipt")) or {}).get("max_output_tokens_requested"),
         "analysis_finish_reason": (((entry.get("training_decision") or {}).get("receipt")) or {}).get("finish_reason"),
-    } for entry in prior_records[-3:]]
+    } for entry in prior_records]
     strategy = None
     snapshot = None
     if arm == "static":
-        trial2_wait(rnd, "frozen_development_static_policy", recent_ids, policy, parent_block,
-                    seed=parent_model.meta["seed"], state=state, inheritance=inheritance)
+        trial2_wait(rnd, "frozen_development_static_policy", history_ids, policy, parent_block,
+                    seed=parent_model.meta["seed"], state=state, inheritance=inheritance, timing=timing)
         return
     if arm == "opportunity":
         previous_attempt = next((entry for entry in reversed(prior_records)
@@ -874,9 +964,9 @@ def train(rnd):
             projection_before = previous_attempt["projection"]
             if (projection_before.get("train_sha256") == "sha256:" + digest(rnd.data.train_path)
                     and projection_before.get("validation_sha256") == "sha256:" + digest(rnd.data.validation_path)):
-                trial2_wait(rnd, "unchanged_training_and_validation_projection", recent_ids, policy,
+                trial2_wait(rnd, "unchanged_training_and_validation_projection", history_ids, policy,
                             parent_block, seed=parent_model.meta["seed"], state=state,
-                            inheritance=inheritance)
+                            inheritance=inheritance, timing=timing)
                 return
     if policy["training_policy"] == "qwen":
         if plan is not None:
@@ -891,9 +981,9 @@ def train(rnd):
                if trial2 and plan is not None else {}),
         )
         if strategy["action"] == "WAIT":
-            finish_wait(rnd, state, strategy, snapshot, seed, recent_ids,
+            finish_wait(rnd, state, strategy, snapshot, seed, history_ids,
                         policy=policy, parent_block=parent_block, inheritance=inheritance,
-                        plan=plan, history_evidence=history_evidence)
+                        plan=plan, history_evidence=history_evidence, timing=timing)
             return
     recipe = training_recipe_for(dataset, policy)
     if arm is not None:
@@ -916,6 +1006,11 @@ def train(rnd):
         fit_options = {"epochs": steps["epochs"], "learning_rate": steps["learning_rate"]}
     else:
         fit_options = {"epochs": 1, "learning_rate": LEARNING_RATES[dataset]}
+    recipe_name = recipe.get("recipe_id") or arm or "checkpoint_continuation"
+    hypothesis = experiment_hypothesis(rnd, "TRAIN", strategy, recipe_name, fit_options)
+    attempt = {"hypothesis": hypothesis, "fit_options": fit_options, "recipe": recipe_name}
+    write_json(root / "training_intent.json", {**attempt, "strategy": strategy})
+    log_event("training_intent", rnd, hypothesis=hypothesis, recipe=recipe_name, fit_options=fit_options)
     try:
         window = trial2_policy.training_window(rnd, started) if trial2 else nullcontext()
         with window:
@@ -926,9 +1021,9 @@ def train(rnd):
         if not trial2:
             raise
         log_event("trial2_local_training_abandoned", rnd, error=type(exc).__name__, detail=short_text(exc))
-        trial2_wait(rnd, short_text(exc), recent_ids, policy, parent_block, strategy=strategy,
+        trial2_wait(rnd, short_text(exc), history_ids, policy, parent_block, strategy=strategy,
                     snapshot=snapshot, seed=parent_model.meta["seed"], state=state, plan=plan,
-                    history_evidence=history_evidence, inheritance=inheritance)
+                    history_evidence=history_evidence, inheritance=inheritance, attempt=attempt, timing=timing)
         return
     b_calibration = None
     if dataset == "B" and arm is None:
@@ -998,7 +1093,7 @@ def train(rnd):
               "batch_size": report["batch_size"], "primary_metric": PRIMARY[dataset],
               "parent_checkpoint_sha256": parent_sha, "checkpoint_sha256": candidate_sha,
               "initial_steps": report["initial_steps"], "final_steps": report["final_steps"],
-              "training_steps": steps}
+              "training_steps": report["final_steps"] - report["initial_steps"]}
     if recipe_summary is not None:
         config["recipe"] = recipe_summary
     if b_calibration is not None:
@@ -1011,18 +1106,21 @@ def train(rnd):
         hypothesis = ("按 R17 冻结步长预设继续训练，在当前获准公开验证集改善主指标并保持风险项。")
         changed = ("从本轮平台父 checkpoint.npz 及 Adam 状态继续训练；只改变冻结预设登记的 "
                    "epochs/learning_rate，MLP结构/缩放/类别顺序/优化器状态不变。")
-    hypothesis = "小步续训可在当前获准公开验证集改善主指标并保持辅助指标。"
-    if strategy is not None:
-        hypothesis = training_reason(strategy)
-    changed = "从本轮平台父 checkpoint.npz 及 Adam 状态续训一轮，保持结构和初始缩放。"
-    if recipe["applied"]:
-        hypothesis = ("从平台父模型继续训练并按冻结气体配方（边界难例重采样/类权重/平滑/可选校准）"
-                      "在当前获准公开验证集改善主指标并保持类别风险。")
-        changed = ("从本轮平台父 checkpoint.npz 及 Adam 状态继续训练；仅按冻结配置改变采样、"
-                   "损失权重、平滑与训练预算（及可选预测校准），MLP结构/缩放/类别顺序/优化器状态不变。")
-    if arm is not None and not recipe["applied"]:
-        changed = ("从宿主父 checkpoint 和 Adam 状态续训，保持特征缩放和目标单位。"
-                   f"配方 {arm}，训练 {config['epochs']} 轮。")
+    sampling = report.get("sampling") or (recipe_summary or {}).get("resample")
+    sampling_mode = sampling.get("mode", sampling.get("kind", "configured")) if isinstance(sampling, dict) else "unchanged"
+    calibration = candidate_model.meta.get("predict_calibration")
+    calibration_name = calibration.get("format", "present") if isinstance(calibration, dict) else "absent"
+    if getattr(rnd, "r20_projection", None) is not None:
+        projection["r20"] = rnd.r20_projection
+    changed = (
+        f"从父 checkpoint 续训，使用 {report['train_rows']} 条训练投影记录（{report['train_sha256']}），"
+        f"公开验证 {report['validation_rows']} 条。配方 {recipe_name}，实际 {config['epochs']} epoch，"
+        f"{config['training_steps']} 个更新步，学习率 {config['learning_rate']}，采样 {sampling_mode}，"
+        f"候选校准 {calibration_name}。"
+        + ("使用类权重加权交叉熵与标签平滑。" if recipe_summary is not None else
+           "使用标准化目标上的回归损失。" if task == "regression" else "使用分类交叉熵。")
+        + "保留模型结构与标准化，已生成待评估候选。"
+    )
     candidate = root / "candidate"
     candidate.mkdir()
     checkpoint.replace(candidate / "checkpoint.npz")
@@ -1047,12 +1145,19 @@ def train(rnd):
                              "candidate_byte_cap_source": byte_cap_source,
                              "pool_files": list(code_paths),
                              "host_limits": host_limit_block}
-    submission = rnd.submit_candidate(
-        candidate, hypothesis=hypothesis, change_summary=changed, configuration=config,
-        seed=report["seed"], checkpoint_paths=["checkpoint.npz"],
-        code_paths=list(code_paths), predict_argv=PREDICT_ARGV,
-    )
+    log_event("candidate_request_prepared", rnd, hypothesis=hypothesis, change_summary=changed,
+              checkpoint_sha256=candidate_sha)
+    try:
+        submission = rnd.submit_candidate(
+            candidate, hypothesis=hypothesis, change_summary=changed, configuration=config,
+            seed=report["seed"], checkpoint_paths=["checkpoint.npz"],
+            code_paths=list(code_paths), predict_argv=PREDICT_ARGV,
+        )
+    except HarnessError as exc:
+        log_event("candidate_request_failed", rnd, error=exc.code, hypothesis=hypothesis, change_summary=changed)
+        raise
     candidate_id = submission["artifact_id"]
+    log_event("candidate_received", rnd, artifact_id=candidate_id, response=ack_summary(submission))
     parent_id = rnd.parent.artifact_id
     if any(item.get("artifact_id") == candidate_id for item in rnd.artifacts) or candidate_id == parent_id:
         raise HarnessError("CANDIDATE_ID_REUSED")
@@ -1274,7 +1379,7 @@ def train(rnd):
         strategy_record = {"training_decision": strategy, "drift_snapshot": snapshot}
     decision_policy = {**policy, "decision_request": request}
     decision_record = {**evidence, **config, **selection, **strategy_record,
-                       "recommendation": action or "INVALID", "used_history_ids": recent_ids,
+                       "recommendation": action or "INVALID", "used_history_ids": history_ids,
                        "reason": reason, "policy": decision_policy, "lineage": lineage_block}
     if "history" in evidence:
         # The candidate/finish configuration carries only the bounded summary;
@@ -1284,7 +1389,6 @@ def train(rnd):
         # Full frozen-recipe evidence stays in the per-round record; the bounded
         # summary above is what travels in the finish configuration.
         decision_record["recipe_evidence"] = recipe_evidence
-    write_json(record / "decision.json", decision_record)
     log_event("decision_prepared", rnd, **selection)
     finish_config = {**config, "policy": decision_policy,
                      "lineage": compact_lineage(lineage_block),
@@ -1307,13 +1411,30 @@ def train(rnd):
         _check_guarded_state(rnd, state, history_evidence)
     aux_declaration = write_aux_declaration(state, dataset, report)
     finish_config["aux"] = aux_declaration
+    changed_before_selection = changed
     changed = changed + "；" + aux_change_note(aux_declaration)
     if b_calibration is not None and b_calibration.get("applied"):
         changed = changed + "；B checkpoint 原生校准 scale=0.995（无额外训练步，父链主模型不变）"
+    selection_action = ("PROMOTE" if selected_id == candidate_id else
+                        "KEEP" if selected_id == parent_id else "ROLLBACK")
+    changed += f" 最终动作 {selection_action}，拟选产物 {selected_id}。{reason}"
+    if gate_reason:
+        changed += f" 候选门控 {gate_reason}。"
+    decision_record["experiment"] = {
+        "hypothesis": hypothesis, "candidate_change_summary": changed_before_selection,
+        "change_summary": changed, "training_action": "TRAIN", "selection_action": selection_action,
+        "resources": {"wall_seconds": time.monotonic() - started,
+                      "process_cpu_seconds": time.process_time() - cpu_started,
+                      "selection_output_tokens": diagnostic.get("output_tokens"),
+                      "analysis_output_tokens": (((strategy or {}).get("receipt") or {}).get("output_tokens"))},
+    }
+    write_json(record / "decision.json", decision_record)
+    if plan is not None:
+        _check_guarded_state(rnd, state, history_evidence)
     rnd.save_state(state)
     finish_round(rnd, selected=selected, hypothesis=hypothesis, change_summary=changed,
                  reason=reason, configuration=finish_config, seed=report["seed"],
-                 history_ids=recent_ids, model_call_ids=call_ids,
+                 history_ids=history_ids, model_call_ids=call_ids,
                  expected_next_parent=expected_next, training_action=action or "INVALID",
                  extra=identity)
 
