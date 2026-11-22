@@ -48,6 +48,47 @@ REPLAY_POLICIES = ("class46_heavy",)
 BOUNDARY_SEED = (42, 20261114)
 QUOTA_SEED = (42, 20261112)
 QUOTA_POLICY_SHARE = 0.34
+# R25 single-factor ablations.  ``inverse_sqrt`` is the frozen R6 formula and
+# must stay bit-identical; the added formulas only reweight how strongly rare
+# classes are upweighted (power=0 is plain distribution) so one factor changes.
+CLASS_WEIGHT_POWERS = {"inverse_sqrt": 0.5, "inverse_sqrt_gentle": 0.25, "uniform": 0.0}
+QUOTA_POLICIES = REPLAY_POLICIES + ("class46_mild",)
+QUOTA_MILD_SHARE = 0.20
+BALANCE_MODES = ("batch_equal", "batch_decay")
+R25_SAMPLING_MODES = ("matched_r2", "matched_r4", "stratified_rul", "device_balanced",
+                      "stage_equal", "fd_equal")
+# Profile length used by the frozen R6 arm; kept for the raw-pool ablation.
+R25_ARMS = {
+    "A": {
+        "r25_a_anchor": {"recipe_id": "r6_boundary_hard_nocalib"},
+        "r25_a_hist_equal": {"recipe_id": "r25_a_hist_equal"},
+        "r25_a_hist_decay": {"recipe_id": "r25_a_hist_decay"},
+        "r25_a_hist_limited": {"recipe_id": "r25_a_hist_limited"},
+        "r25_a_gentle_weights": {"recipe_id": "r25_a_gentle_weights"},
+        "r25_a_uniform_weights": {"recipe_id": "r25_a_uniform_weights"},
+        "r25_a_boundary_soft": {"recipe_id": "r25_a_boundary_soft"},
+        "r25_a_quota_mild": {"recipe_id": "r25_a_quota_mild"},
+        "r25_a_raw_pool": {"recipe_id": "r25_a_raw_pool"},
+        "r25_a_hist_limited_quota_mild": {"recipe_id": "r25_a_hist_limited_quota_mild"},
+    },
+    "B": {
+        "r25_b_plain": {"epochs": 2, "learning_rate": .0002},
+        "r25_b_matched_r2": {"epochs": 2, "learning_rate": .0002, "sampling": "matched_r2"},
+        "r25_b_matched_r4": {"epochs": 2, "learning_rate": .0002, "sampling": "matched_r4"},
+        "r25_b_rul_stratified": {"epochs": 2, "learning_rate": .0002, "sampling": "stratified_rul"},
+        "r25_b_device_balanced": {"epochs": 2, "learning_rate": .0002, "sampling": "device_balanced"},
+    },
+    "C": {
+        "r25_c_ep2": {"epochs": 2, "learning_rate": .0002},
+        "r25_c_ep3": {"epochs": 3, "learning_rate": .0002},
+        "r25_c_ep5": {"epochs": 5, "learning_rate": .0002},
+        "r25_c_lr1e4": {"epochs": 1, "learning_rate": .0001},
+        "r25_c_stage_equal": {"epochs": 1, "learning_rate": .0002, "sampling": "stage_equal"},
+        "r25_c_fd_equal": {"epochs": 1, "learning_rate": .0002, "sampling": "fd_equal"},
+        "r25_c_drop_censored": {"epochs": 1, "learning_rate": .0002, "fit_filter": "drop_censored"},
+        "r25_c_overest15": {"epochs": 1, "learning_rate": .0002, "overestimate_weight": 1.5},
+    },
+}
 
 
 def _canonical_sha256(value):
@@ -103,21 +144,48 @@ def select_recipe(config, recipe_id):
     mechanisms = recipe.get("mechanisms")
     if not isinstance(mechanisms, dict):
         raise ValueError("recipe mechanisms missing")
+    raw_pool = mechanisms.get("raw_pool")
+    if raw_pool is not None and raw_pool is not True:
+        raise ValueError("raw_pool must be true when registered")
     boundary = mechanisms.get("boundary_hard")
-    if not isinstance(boundary, dict) or not boundary.get("enabled"):
-        raise ValueError("migrated recipe must keep boundary-hard sampling enabled")
-    _require_finite(isinstance(boundary.get("temperature"), (int, float))
-                    and not isinstance(boundary.get("temperature"), bool)
-                    and np.isfinite(boundary["temperature"])
-                    and 0 < boundary["temperature"] <= 10,
-                    "recipe boundary temperature is invalid")
-    if boundary.get("quota_policy") not in REPLAY_POLICIES:
-        raise ValueError("unsupported recipe quota policy")
-    if boundary.get("sample_count_unchanged") is not True:
-        raise ValueError("recipe must preserve the frozen sample count")
+    if not isinstance(boundary, dict):
+        raise ValueError("recipe boundary_hard block missing")
+    if not boundary.get("enabled"):
+        # Only the registered raw-distribution ablation may turn the mechanism
+        # off; every other recipe keeps the frozen sampling contract.
+        if raw_pool is not True:
+            raise ValueError("migrated recipe must keep boundary-hard sampling enabled")
+    else:
+        _require_finite(isinstance(boundary.get("temperature"), (int, float))
+                        and not isinstance(boundary.get("temperature"), bool)
+                        and np.isfinite(boundary["temperature"])
+                        and 0 < boundary["temperature"] <= 10,
+                        "recipe boundary temperature is invalid")
+        if boundary.get("quota_policy") not in QUOTA_POLICIES:
+            raise ValueError("unsupported recipe quota policy")
+        if boundary.get("sample_count_unchanged") is not True:
+            raise ValueError("recipe must preserve the frozen sample count")
     weights = mechanisms.get("class_weights")
-    if not isinstance(weights, dict) or not weights.get("enabled") or weights.get("formula") != "inverse_sqrt":
-        raise ValueError("migrated recipe must keep inverse-sqrt class weights")
+    if (not isinstance(weights, dict) or not weights.get("enabled")
+            or weights.get("formula") not in CLASS_WEIGHT_POWERS):
+        raise ValueError("registered recipe must keep a supported class-weight formula")
+    balance = mechanisms.get("history_balance")
+    if balance is not None:
+        if not isinstance(balance, dict) or balance.get("enabled") is not True:
+            raise ValueError("history_balance block must be an enabled object")
+        if balance.get("mode") not in BALANCE_MODES:
+            raise ValueError("unsupported history-balance mode")
+        if balance.get("mode") == "batch_decay":
+            _require_finite(isinstance(balance.get("decay"), (int, float))
+                            and not isinstance(balance.get("decay"), bool)
+                            and 0 < balance["decay"] <= 1,
+                            "history-balance decay must be in (0,1]")
+        share = balance.get("history_share")
+        if share is not None:
+            _require_finite(isinstance(share, (int, float)) and not isinstance(share, bool)
+                            and 0 < share < 1, "history share must be in (0,1)")
+        if not isinstance(balance.get("causal_note"), str) or not balance["causal_note"].strip():
+            raise ValueError("history_balance needs a causal note")
     smoothing = mechanisms.get("label_smoothing")
     if not isinstance(smoothing, dict) or not smoothing.get("enabled"):
         raise ValueError("migrated recipe must keep label smoothing enabled")
@@ -160,7 +228,9 @@ def recipe_identity(recipe):
     budget = recipe["budget"]
     mechanisms = recipe["mechanisms"]
     calibration = mechanisms.get("calibration")
-    return {
+    boundary = mechanisms["boundary_hard"]
+    balance = mechanisms.get("history_balance")
+    identity = {
         "recipe_id": recipe["recipe_id"],
         "format": recipe["format"],
         "recipe_sha256": _canonical_sha256(recipe),
@@ -169,10 +239,11 @@ def recipe_identity(recipe):
                    "batch_size": budget["batch_size"],
                    "seed": budget["seed"]},
         "mechanisms": {
-            "boundary_hard": {"enabled": True,
-                              "temperature": float(mechanisms["boundary_hard"]["temperature"]),
-                              "quota_policy": mechanisms["boundary_hard"]["quota_policy"],
-                              "sample_count_unchanged": True},
+            "boundary_hard": ({"enabled": False, "kind": "raw_pool"} if mechanisms.get("raw_pool") is True else
+                              {"enabled": True,
+                               "temperature": float(boundary["temperature"]),
+                               "quota_policy": boundary["quota_policy"],
+                               "sample_count_unchanged": True}),
             "class_weights": {"enabled": True,
                               "formula": mechanisms["class_weights"]["formula"]},
             "label_smoothing": {"enabled": True,
@@ -191,6 +262,14 @@ def recipe_identity(recipe):
             "research_evidence_sha256": recipe["provenance"]["research_evidence_sha256"],
         },
     }
+    if balance is not None:
+        identity["mechanisms"]["history_balance"] = {
+            "enabled": True, "mode": balance["mode"],
+            "decay": (None if balance.get("decay") is None else float(balance["decay"])),
+            "history_share": (None if balance.get("history_share") is None
+                              else float(balance["history_share"])),
+        }
+    return identity
 
 
 def replay_fit_indices(by_class, policy):
@@ -200,7 +279,7 @@ def replay_fit_indices(by_class, policy):
     class (in file order).  Returns a same-total-length index list; the frozen
     quota is computed from this candidate's own FIT-pool labels only.
     """
-    if policy not in REPLAY_POLICIES:
+    if policy not in QUOTA_POLICIES:
         raise ValueError("unknown quota policy: %s" % policy)
     by_class = {label: list(by_class.get(label) or []) for label in range(GAS_CLASS_COUNT)}
     total = sum(len(rows) for rows in by_class.values())
@@ -209,13 +288,14 @@ def replay_fit_indices(by_class, policy):
         raise ValueError("empty fit pool cannot be resampled")
     rng = np.random.default_rng(np.random.SeedSequence(list(QUOTA_SEED)))
     target = dict(counts)
-    if policy == "class46_heavy":
+    if policy in ("class46_heavy", "class46_mild"):
         if counts[5] == 0:
             order = []
             for label in range(GAS_CLASS_COUNT):
                 order.extend(by_class[label])
             return order[:total]
-        want46 = int(round(QUOTA_POLICY_SHARE * total))
+        share = QUOTA_POLICY_SHARE if policy == "class46_heavy" else QUOTA_MILD_SHARE
+        want46 = int(round(share * total))
         half = want46 // 2
         target[3] = max(counts[3], half)          # research class4 = acetaldehyde
         target[5] = max(counts[5], want46 - target[3])  # research class6 = toluene
@@ -243,7 +323,68 @@ def replay_fit_indices(by_class, policy):
     return out[:total]
 
 
-def boundary_hard_fit_indices(model, x, y, boundary):
+def _history_balance_weights(weights, labels, groups, balance):
+    """Scale boundary-hard weights so old FIT batches cannot be starved.
+
+    The FIT pool of the R20 high-utilization stream is cumulative, but the R6
+    margin resample is dominated by whichever batch is hardest/largest.  The
+    frozen R25 ablations therefore adjust *only* how much effective sampling
+    mass each already-authorized historical batch gets; no extra row, label or
+    external file enters the FIT pool.
+    """
+    if groups is None or len(groups) != len(weights):
+        raise ValueError("history balance requires per-row source batches")
+    numbers = []
+    for group in groups:
+        text = str(group or "").strip()
+        if text.startswith("batch"):
+            text = text[5:]
+        if not text.isdigit():
+            raise ValueError("history balance requires batch-number source groups")
+        numbers.append(int(text))
+    numbers = np.asarray(numbers, dtype=np.int64)
+    batches = sorted(set(int(value) for value in numbers))
+    counts = {batch: int(np.sum(numbers == batch)) for batch in batches}
+    newest = max(batches)
+    mode = balance["mode"]
+    factors = np.ones(len(weights), dtype=np.float64)
+    for batch in batches:
+        mask = numbers == batch
+        if mode == "batch_equal":
+            factors[mask] = (len(weights) / len(batches)) / counts[batch]
+        else:
+            factors[mask] = float(balance["decay"]) ** (newest - batch)
+    adjusted = weights * factors
+    share = balance.get("history_share")
+    share_before = share_after = None
+    if share is not None:
+        def share_of(values, mask):
+            total = values.sum()
+            return None if total <= 0 else float(values[mask].sum() / total)
+        old = numbers < newest
+        share_before = share_of(adjusted, old)
+        for label in range(GAS_CLASS_COUNT):
+            mask = labels == label
+            if not mask.any() or not old[mask].any() or not (~old[mask]).any():
+                continue
+            old_mass = adjusted[mask & old].sum()
+            new_mass = adjusted[mask & ~old].sum()
+            if old_mass <= 0 or new_mass <= 0:
+                continue
+            factor = (share * new_mass) / ((1.0 - share) * old_mass)
+            adjusted[mask & old] *= factor
+        share_after = share_of(adjusted, old)
+    record = {"kind": "history_balance_v1", "mode": mode,
+              "decay": (None if balance.get("decay") is None else float(balance["decay"])),
+              "history_share_requested": (None if share is None else float(share)),
+              "history_share_before": share_before, "history_share_after": share_after,
+              "newest_batch": newest,
+              "batches": {str(batch): counts[batch] for batch in batches},
+              "causal_note": balance["causal_note"]}
+    return adjusted, record
+
+
+def boundary_hard_fit_indices(model, x, y, boundary, *, groups=None, balance=None):
     """Boundary-hard resample of the FIT pool (same total sample count).
 
     Margin definition (frozen research recipe): ``p_true - max_other`` where the
@@ -251,6 +392,9 @@ def boundary_hard_fit_indices(model, x, y, boundary):
     of this round.  Lower margin (harder example) gets a larger weight
     ``exp(-clip(margin,-8,8)/temperature)`` inside its class quota.  Only FIT
     features and FIT labels are read; no validation/test labels are touched.
+
+    R25 adds an optional, frozen history-balance factor over the FIT pool's own
+    source batches (``groups``); the default call is byte-identical to R6.
     """
     if len(x) != len(y) or not len(x):
         raise ValueError("fit pool shapes are invalid")
@@ -266,6 +410,9 @@ def boundary_hard_fit_indices(model, x, y, boundary):
     margin = p_true - p_other
     temperature = float(boundary["temperature"])
     weights = np.exp(-np.clip(margin, -8.0, 8.0) / temperature)
+    balance_record = None
+    if balance is not None:
+        weights, balance_record = _history_balance_weights(weights, labels, groups, balance)
     by_class = {label: [] for label in range(GAS_CLASS_COUNT)}
     for index, label in enumerate(labels.tolist()):
         by_class[int(label)].append(index)
@@ -279,6 +426,9 @@ def boundary_hard_fit_indices(model, x, y, boundary):
         if not indices or need <= 0:
             continue
         probability = weights[indices]
+        total = probability.sum()
+        if not np.isfinite(total) or total <= 0:
+            probability = np.ones(len(indices), dtype=np.float64)
         probability = probability / probability.sum()
         picks = rng.choice(indices, size=need, replace=need > len(indices), p=probability)
         selected.extend(int(index) for index in picks)
@@ -301,6 +451,10 @@ def boundary_hard_fit_indices(model, x, y, boundary):
         "causal_note": ("margin uses only the current official parent and this round's authorized "
                         "FIT pool; no future/test labels"),
     }
+    if balance_record is not None:
+        selected_batches = Counter(str(groups[index]) for index in selected)
+        balance_record["selected_batch_counts"] = dict(sorted(selected_batches.items()))
+        record["history_balance"] = balance_record
     return selected, record
 
 
@@ -309,24 +463,35 @@ def class_weight_vector(labels, weights_spec):
 
     Matches the research definition ``w_c=(N/(6*n_c))**0.5`` normalised by the
     mean over present classes; the training record keeps the rounded vector,
-    which is also the vector the research trainer used.
+    which is also the vector the research trainer used.  R25 adds two frozen
+    alternatives (gentle power 0.25, uniform power 0) so the class-weight
+    strength can be ablated as a single factor; the default path is unchanged.
     """
-    if weights_spec.get("formula") != "inverse_sqrt":
+    formula = weights_spec.get("formula")
+    if formula not in CLASS_WEIGHT_POWERS:
         raise ValueError("unsupported class-weight formula")
+    power = CLASS_WEIGHT_POWERS[formula]
     counts = [0] * GAS_CLASS_COUNT
     for label in labels:
         counts[int(label)] += 1
     total = int(sum(counts))
     if total <= 0:
         raise ValueError("empty fit pool cannot compute class weights")
-    raw = [math.sqrt(total / (GAS_CLASS_COUNT * count)) if count > 0 else None
-           for count in counts]
+    if power == 0.0:
+        raw = [1.0 if count > 0 else None for count in counts]
+    elif power == 0.5:
+        raw = [math.sqrt(total / (GAS_CLASS_COUNT * count)) if count > 0 else None
+               for count in counts]
+    else:
+        raw = [float(total / (GAS_CLASS_COUNT * count)) ** power if count > 0 else None
+               for count in counts]
     present = [value for value in raw if value is not None]
     mean_raw = float(sum(present) / len(present))
     vector = [round(float(value) / mean_raw, 12) if value is not None else 1.0
               for value in raw]
     return vector, {
-        "formula": "inverse_sqrt",
+        "formula": formula,
+        "power": power,
         "class_counts": {str(index + 1): int(counts[index]) for index in range(GAS_CLASS_COUNT)},
         "normalized_vector": list(vector),
         "mean_normalized": 1.0,
@@ -500,6 +665,10 @@ def metrics(model, data):
 
 def continuation_options(profile, arm):
     """Frozen A-package comparison recipes, with native parent continuation."""
+    if profile in R25_ARMS and arm in R25_ARMS[profile]:
+        # R25 single-factor arms are frozen numbers only; the legal parent,
+        # optimizer state, feature scaling and prediction interface are kept.
+        return dict(R25_ARMS[profile][arm])
     if profile == "A":
         arm = {"historical_f1": "historical", "teammate_f1": "teammate",
                "teammate_matched_f1": "teammate_matched"}.get(arm, arm)
@@ -531,8 +700,111 @@ def continuation_options(profile, arm):
     raise ValueError("unknown continuation arm")
 
 
-def continuation_sample(profile, model, targets, sampling):
+def _equal_stratified(indices, total, rng):
+    """Draw ``total`` rows with equal mass per stratum (same total N as input).
+
+    This is a *sampling-composition* control only: the number of FIT rows, the
+    number of optimisation steps and the parent checkpoint stay fixed, so a
+    comparison isolates which authorised rows are drawn.
+    """
+    keys = sorted(indices)
+    if not keys:
+        raise ValueError("empty stratification")
+    quota = {key: total // len(keys) for key in keys}
+    remainder = total - sum(quota.values())
+    for key in keys[:remainder]:
+        quota[key] += 1
+    selected = []
+    strata = {}
+    for key in keys:
+        rows = np.asarray(indices[key], dtype=np.int64)
+        need = quota[key]
+        if need <= 0 or not len(rows):
+            strata[key] = {"available": int(len(rows)), "selected": 0}
+            continue
+        picks = rng.choice(rows, size=need, replace=need > len(rows))
+        selected.extend(int(index) for index in picks)
+        strata[key] = {"available": int(len(rows)), "selected": int(need)}
+    return selected, strata
+
+
+def _r25_sample(profile, model, targets, sampling, groups):
+    """R25 sampling-composition controls that keep N and the update budget fixed."""
+    targets = np.asarray(targets, dtype=np.float64)
+    original = np.arange(len(targets))
+    seed = np.random.SeedSequence([model.meta["seed"], model.meta["epochs"], 25])
+    rng = np.random.default_rng(seed)
+    strata = None
+    matched_rows = None
+    if sampling in ("matched_r2", "matched_r4"):
+        if profile != "B":
+            raise ValueError("matched strength ablations are registered for profile B")
+        repeats = 2 if sampling == "matched_r2" else 4
+        chosen = targets > 300.0
+        expanded = np.concatenate((original, np.tile(original[chosen], repeats)))
+        selected = expanded[rng.choice(len(expanded), len(original), replace=False)]
+        matched_rows = int(chosen.sum())
+        detail = {"kind": "matched_strength_v1", "long_life_repeats": repeats,
+                  "long_life_rows": matched_rows, "expanded_rows": int(len(expanded))}
+    elif sampling == "stratified_rul":
+        if profile != "B":
+            raise ValueError("RUL stratification is registered for profile B")
+        edges = np.asarray([0.0, 100.0, 200.0, 300.0, 500.0, 1000.0, np.inf])
+        bucket = np.searchsorted(edges, targets, side="right") - 1
+        indices = {}
+        for value in sorted(set(int(item) for item in bucket)):
+            indices[str(value)] = original[bucket == value]
+        selected, strata = _equal_stratified(indices, len(original), rng)
+        strata = {f"rul_bin_{edges[int(key)]:g}": value for key, value in strata.items()}
+        detail = {"kind": "rul_stratified_v1", "edges": [float(edge) for edge in edges[:-1]],
+                  "allocation": "equal_row_mass_per_bin"}
+    elif sampling == "device_balanced":
+        if not groups or len(groups) != len(original):
+            raise ValueError("device-balanced sampling requires per-row devices")
+        indices = {}
+        for index, group in enumerate(groups):
+            if group is None:
+                raise ValueError("device-balanced sampling requires complete device metadata")
+            indices.setdefault(str(group), []).append(index)
+        selected, strata = _equal_stratified(indices, len(original), rng)
+        detail = {"kind": "device_balanced_v1", "allocation": "equal_row_mass_per_device"}
+    elif sampling in ("stage_equal", "fd_equal"):
+        if profile != "C":
+            raise ValueError("life-stage/FD sampling is registered for profile C")
+        if sampling == "stage_equal":
+            lower, upper = np.quantile(targets, [1 / 3, 2 / 3])
+            bucket = np.where(targets <= lower, 0, np.where(targets <= upper, 1, 2))
+            labels = {"short": 0, "mid": 1, "long": 2}
+            indices = {name: original[bucket == value] for name, value in labels.items()}
+            detail = {"kind": "stage_equal_v1", "stage_edges": [float(lower), float(upper)],
+                      "allocation": "equal_row_mass_per_life_stage"}
+        else:
+            if not groups or len(groups) != len(original):
+                raise ValueError("FD-balanced sampling requires per-row FD metadata")
+            indices = {}
+            for index, group in enumerate(groups):
+                if group is None:
+                    raise ValueError("FD-balanced sampling requires complete FD metadata")
+                indices.setdefault(str(group), []).append(index)
+            detail = {"kind": "fd_equal_v1", "allocation": "equal_row_mass_per_FD"}
+        selected, strata = _equal_stratified(indices, len(original), rng)
+    else:
+        raise ValueError("unknown R25 sampling mode")
+    record = {"mode": sampling, "base_rows": int(len(original)),
+              "effective_rows": int(len(selected)), "matched_rows": matched_rows,
+              "seed": [model.meta["seed"], model.meta["epochs"], 25],
+              "causal_note": ("only this round's authorized FIT rows are resampled; the row count, "
+                              "feature schema, parent checkpoint and update budget are unchanged"),
+              **detail}
+    if strata is not None:
+        record["strata"] = strata
+    return np.asarray(selected, dtype=np.int64), record
+
+
+def continuation_sample(profile, model, targets, sampling, *, groups=None):
     """Port the teammate's duplication with an optional fixed-update ablation."""
+    if sampling in R25_SAMPLING_MODES:
+        return _r25_sample(profile, model, targets, sampling, groups)
     if sampling not in ("duplicate", "matched", "uniform"):
         raise ValueError("unknown continuation sampling")
     if profile == "A":
@@ -563,7 +835,7 @@ def train_run(profile, train_path, validation_path, output, *, resume=None, epoc
               learning_rate=None, batch_size=None, seed=None, stage_id="baseline",
               label_provenance=None, recipe_id=None, history_pool=None, canonical_history=None,
               prepared=None, sampling=None, final_validation_only=False,
-              overestimate_weight=1.0, regression_calibration=None):
+              overestimate_weight=1.0, regression_calibration=None, fit_filter=None):
     output = Path(output)
     if output.exists() or output.is_symlink():
         raise ValueError("output must be a new directory; previous rounds are never overwritten")
@@ -682,6 +954,30 @@ def train_run(profile, train_path, validation_path, output, *, resume=None, epoc
     recipe_record = None
     fit_x, fit_y = train["x"], train["y"]
     fit_ids = list(train["ids"])
+    fit_groups = list(train.get("groups") or [None] * len(fit_y))
+    fit_splits = list(train.get("splits") or [None] * len(fit_y))
+    if len(fit_groups) != len(fit_y):
+        fit_groups = [None] * len(fit_y)
+    if len(fit_splits) != len(fit_y):
+        fit_splits = [None] * len(fit_y)
+    filter_record = None
+    if fit_filter is not None:
+        if history_pool is not None or canonical_history is not None:
+            raise ValueError("fit filters are incompatible with history replay")
+        if fit_filter != "drop_censored":
+            raise ValueError("unknown fit filter")
+        if not any(fit_splits):
+            raise ValueError("drop_censored requires source_split metadata")
+        keep = np.asarray([split != "test" for split in fit_splits])
+        filter_record = {"kind": fit_filter, "n_before": int(len(fit_y)),
+                         "n_after": int(keep.sum()), "dropped_rows": int((~keep).sum()),
+                         "causal_note": ("only already-authorized FIT rows are removed; no row or "
+                                         "label is added and no validation/test row is read")}
+        positions = np.flatnonzero(keep)
+        fit_x, fit_y = fit_x[keep], fit_y[keep]
+        fit_ids = [fit_ids[index] for index in positions]
+        fit_groups = [fit_groups[index] for index in positions]
+        fit_splits = [fit_splits[index] for index in positions]
     history_fit = None
     if history_pool is not None:
         if canonical_history is None:
@@ -732,11 +1028,22 @@ def train_run(profile, train_path, validation_path, output, *, resume=None, epoc
     if recipe is not None:
         parent_calibrated = model.meta.get("predict_calibration") is not None
         base_x, base_y = fit_x, fit_y
-        selected, resample_record = boundary_hard_fit_indices(
-            model, base_x, base_y, recipe["mechanisms"]["boundary_hard"])
-        fit_x = base_x[selected]
-        fit_y = base_y[selected]
-        fit_ids = [fit_ids[index] for index in selected]
+        if recipe["mechanisms"].get("raw_pool") is True:
+            # Raw-distribution ablation: keep every already-authorized FIT row in
+            # its recorded order; the weighted loss/label smoothing still apply.
+            resample_record = {"kind": "raw_pool_v1", "n_before": int(len(base_y)),
+                               "n_after": int(len(base_y)), "sample_count_unchanged": True,
+                               "causal_note": ("the full authorized FIT pool is used without "
+                                               "boundary/class-quota resampling")}
+        else:
+            balance = recipe["mechanisms"].get("history_balance")
+            selected, resample_record = boundary_hard_fit_indices(
+                model, base_x, base_y, recipe["mechanisms"]["boundary_hard"],
+                groups=(fit_groups if balance is not None else None), balance=balance)
+            fit_x = base_x[selected]
+            fit_y = base_y[selected]
+            fit_ids = [fit_ids[index] for index in selected]
+            fit_groups = [fit_groups[index] for index in selected]
         weight_vector, weights_record = class_weight_vector(
             fit_y, recipe["mechanisms"]["class_weights"])
         calibration = build_calibration(fit_y, recipe["mechanisms"].get("calibration"))
@@ -763,6 +1070,8 @@ def train_run(profile, train_path, validation_path, output, *, resume=None, epoc
             "causal_note": ("recipe uses only this round's authorized FIT pool and the current "
                             "official parent; validation/test labels are never read for fitting"),
         }
+        if filter_record is not None:
+            recipe_record["fit"]["pre_filter"] = filter_record
         validation_detail_before = classification_detail(model, validation)
     else:
         validation_detail_before = None
@@ -770,7 +1079,8 @@ def train_run(profile, train_path, validation_path, output, *, resume=None, epoc
     if sampling is not None:
         if recipe is not None or not resume:
             raise ValueError("sampling requires plain continuation from a parent")
-        selected, sampling_record = continuation_sample(config["profile"], model, fit_y, sampling)
+        selected, sampling_record = continuation_sample(config["profile"], model, fit_y, sampling,
+                                                        groups=fit_groups)
         fit_x, fit_y = fit_x[selected], fit_y[selected]
     started = time.monotonic()
     records = []
@@ -861,6 +1171,9 @@ def train_run(profile, train_path, validation_path, output, *, resume=None, epoc
             report["calibration"] = calibration_record
         if sampling_record is not None:
             report["sampling"] = sampling_record
+        if filter_record is not None:
+            report["fit_filter"] = filter_record
+            report["training_rows_after_filter"] = int(len(fit_y))
         if overestimate_weight != 1.0:
             report["overestimate_weight"] = overestimate_weight
         if final_validation_only:

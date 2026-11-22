@@ -424,3 +424,78 @@ def bearing_promotion_gate(risk):
             "emergency_group_veto": severe_groups,
             "relative_rmse_gain": gain, "paired_delta_rmse_upper": paired_upper,
             "severe_overestimate_rate_delta": excess}
+
+
+# ---------------------------------------------------------------------------
+# R25: per-device degradation guard (additive veto, pre-registered thresholds)
+# ---------------------------------------------------------------------------
+R25_RISK_PATH = Path(__file__).with_name("r25-risk.json")
+
+
+def load_r25_rule():
+    return json.loads(R25_RISK_PATH.read_bytes())
+
+
+def _rmse(expected, predicted):
+    error = np.asarray(predicted, dtype=np.float64) - np.asarray(expected, dtype=np.float64)
+    return float(np.sqrt(np.mean(error ** 2))) if len(error) else None
+
+
+def bearing_device_guard(rnd, parent, candidate, *, rule=None, prepared=None):
+    """Veto a promotion that degrades any measured validation device too much.
+
+    R24 showed the pooled RMSE gain of the ``matched`` sampling arm hid a
+    +47% RMSE regression on Bearing1_4.  This guard scores the parent and the
+    candidate on exactly the current round's public validation rows, per
+    already-declared device metadata, and rejects the candidate when one device
+    with enough support worsens by more than the frozen relative threshold.  It
+    can only veto; it never promotes and it never reads FIT or terminal rows.
+    """
+    config = dict(rule if rule is not None else load_r25_rule().get("device_guard") or {})
+    dataset = getattr(rnd, "dataset_key", "")
+    applicable = bool(config.get("enabled")) and dataset == config.get("dataset")
+    if not applicable:
+        return {"passed": True, "applicable": False, "dataset": dataset,
+                "reason": "not_registered_for_this_dataset"}
+    data = prepared if prepared is not None else read_dataset(
+        rnd.data.validation_path, parent.meta["task"], None, parent.meta["paths"])
+    groups = list(data.get("groups") or [])
+    if len(groups) != len(data["y"]):
+        return {"passed": False, "applicable": True, "dataset": dataset,
+                "reason": "device_metadata_misaligned",
+                "measured": False}
+    expected = np.asarray(data["y"], dtype=np.float64)
+    parent_predicted = parent.predict(data["x"])
+    candidate_predicted = candidate.predict(data["x"])
+    minimum = int(config.get("min_rows", 30))
+    threshold = float(config.get("max_relative_rmse_increase", .10))
+    devices, violations, unmeasurable = {}, [], []
+    for name in sorted({str(group) for group in groups if group is not None}):
+        mask = np.asarray([str(group) == name for group in groups])
+        rows = int(mask.sum())
+        if rows < minimum:
+            unmeasurable.append({"device": name, "rows": rows, "min_rows": minimum})
+            continue
+        before = _rmse(expected[mask], parent_predicted[mask])
+        after = _rmse(expected[mask], candidate_predicted[mask])
+        if before is None or after is None or before <= 0:
+            unmeasurable.append({"device": name, "rows": rows, "reason": "parent_rmse_unavailable"})
+            continue
+        relative = (after - before) / before
+        row = {"device": name, "rows": rows, "parent_rmse": before,
+               "candidate_rmse": after, "relative_change": relative,
+               "threshold": threshold}
+        devices[name] = row
+        if relative > threshold + 1e-12:
+            violations.append(row)
+    passed = not violations and bool(devices)
+    return {"passed": passed, "applicable": True, "dataset": dataset,
+            "threshold": threshold, "min_rows": minimum,
+            "devices": devices, "violations": violations,
+            "unmeasurable_devices": unmeasurable,
+            "measured": bool(devices),
+            "reason": (None if passed else
+                       ("no_measured_device_with_enough_support" if not devices
+                        else "device_rmse_degradation")),
+            "source": config.get("source"),
+            "causal_note": config.get("causal_note")}

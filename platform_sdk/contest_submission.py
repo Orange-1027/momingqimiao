@@ -38,6 +38,7 @@ from round_decision import (
     candidate_guard, metric_diagnostic, parse_action, public_gate, receipt_diagnostic, summary_metrics,
 )
 from training_strategy import recommend_training, strategy_thinking
+import r25_strategy
 
 TASKS = ("classification", "regression")
 TASK_BY_DATASET = {"A": "classification", "B": "regression", "C": "regression"}
@@ -552,6 +553,7 @@ def round_policy():
             "decision_thinking_requested": False,
             "decision_token_limit": DECISION_TOKEN_LIMIT,
             "token_budget_policy": r17_budget.POLICY_VERSION,
+            **r25_strategy.mode(),
             **recipe, **history, **steps}
 
 
@@ -842,7 +844,12 @@ def check_rollback(rnd, prior_records, root, before):
 
 
 def train(rnd):
-    trial2 = os.environ.get("CONTEST_TRIAL2") == "1"
+    r25_mode = r25_strategy.mode()["r25_mode"]
+    # The R25 policy is a self-contained release switch: selecting it also
+    # enables the guarded (trial-2) release semantics, because the frozen R25
+    # recipes/gates are only defined there.  R24 arms still require the explicit
+    # CONTEST_TRIAL2=1 flag, so their frozen behaviour is unchanged.
+    trial2 = os.environ.get("CONTEST_TRIAL2") == "1" or r25_mode != "off"
     started = time.monotonic()
     cpu_started = time.process_time()
     timing = started, cpu_started
@@ -854,7 +861,10 @@ def train(rnd):
     if declared != task:
         raise ValueError("dataset and task contract disagree")
     policy = round_policy()
-    arm = os.environ.get(f"CONTEST_R19_ARM_{dataset}")
+    injected_arm = os.environ.get(f"CONTEST_R19_ARM_{dataset}")
+    r25 = r25_strategy.resolve_arm(dataset, injected_arm)
+    arm = r25["arm"]
+    policy["r25_resolution"] = r25
     if arm is not None:
         if not trial2:
             raise ValueError("R19 recipe selection requires the guarded release")
@@ -942,6 +952,11 @@ def train(rnd):
         "guard_passed": entry["deterministic_guard_passed"],
         "promoted": bool(entry["candidate_artifact_id"]
                          and entry["selected_artifact_id"] == entry["candidate_artifact_id"]),
+        # R25: the rule may only choose among frozen recipes, so the recipe that
+        # produced each completed round must travel with that round's outcome.
+        "recipe": ((entry.get("training_recipe") or {}).get("recipe_id")
+                   or (entry.get("r19_continuation") or {}).get("arm")
+                   or ((entry.get("configuration") or {}).get("r19_continuation") or {}).get("arm")),
         "reason": short_text(entry.get("reason") or entry.get("candidate_guard_reason") or ""),
         **({"experiment": entry["experiment"]} if "experiment" in entry
            and entry["round"] >= rnd.round_index - 3 else {}),
@@ -985,6 +1000,39 @@ def train(rnd):
                         policy=policy, parent_block=parent_block, inheritance=inheritance,
                         plan=plan, history_evidence=history_evidence, timing=timing)
             return
+    if policy.get("r25_mode") == "rule" and arm not in ("static", None):
+        # The rule replaces only the WAIT/TRAIN boundary.  Its five-field answer
+        # is validated by the unchanged production validator, and the selected
+        # recipe must come from the frozen menu; the gates below are untouched.
+        previous = prior_records[-1].get("drift_snapshot") if prior_records else None
+        projection_hint = getattr(rnd, "r20_projection", None)
+        coverage = None
+        if isinstance(projection_hint, dict):
+            coverage = {"new_rows": projection_hint.get("new_fit_rows"),
+                        "cumulative_rows": projection_hint.get("cumulative_fit_rows"),
+                        "validation_rows": projection_hint.get("validation_rows")}
+        elif history_training is not None:
+            coverage = {"new_rows": history_training["record"].get("n_current_added"),
+                        "cumulative_rows": history_training["record"].get("n_after")}
+        strategy, snapshot, seed = r25_strategy.rule_recommendation(
+            rnd, parent, previous, LEARNING_RATES[dataset], recent_outcomes=used_past,
+            fit_summary=coverage,
+            allowed_recipes=r25_strategy.RULE_RECIPE_MENUS[dataset])
+        log_event("r25_rule_decision", rnd, action=strategy["action"],
+                  drift_type=strategy["drift_type"], reason_code=strategy["rule"]["code"],
+                  recipe=strategy["r25_recipe"], evidence_ids=strategy["evidence_ids"])
+        if strategy["action"] == "WAIT":
+            finish_wait(rnd, state, strategy, snapshot, seed, history_ids,
+                        policy=policy, parent_block=parent_block, inheritance=inheritance,
+                        plan=plan, history_evidence=history_evidence, timing=timing)
+            return
+        chosen_arm = strategy.get("r25_recipe")
+        if chosen_arm and chosen_arm != arm:
+            continuation_options(dataset, chosen_arm)
+            arm = chosen_arm
+            policy["r19_arm"] = arm
+            log_event("r25_recipe_selected", rnd, arm=arm,
+                      reason=strategy["r25_recipe_reason"].get("reason"))
     recipe = training_recipe_for(dataset, policy)
     if arm is not None:
         selected_options = continuation_options(dataset, arm)
@@ -1177,6 +1225,7 @@ def train(rnd):
     # performance/risk layer.  ``passed``/``checks`` of the frozen v1 rule stay
     # visible through ``v1_compat`` for the historical records.
     layered_risk = None
+    device_guard = None
     if trial2:
         if dataset == "A":
             fit_ids = (plan["pool"].ids_list() if arm in trial2_policy.GAS_F1_ARMS and plan else None)
@@ -1202,6 +1251,19 @@ def train(rnd):
                 elif tradeoff["emergency_group_veto"]:
                     layered_risk.update(passed=False, decision="PERFORMANCE_REJECT",
                                         decision_reason="bearing_group_rmse_emergency_veto")
+            if dataset == "B" and policy.get("r25_mode") in ("fixed", "rule"):
+                # R25 additive veto: a pooled gain may not hide a large per-device
+                # regression (R24 Bearing1_4 +47.02%).  Frozen 10% relative
+                # threshold, current public validation rows only.
+                device_guard = trial2_policy.bearing_device_guard(rnd, parent_model, candidate_model)
+                if layered_risk is not None:
+                    layered_risk["device_guard"] = device_guard
+                if not device_guard["passed"]:
+                    passed = False
+                    candidate_guard_reason = "per_device_degradation"
+                    if layered_risk is not None:
+                        layered_risk.update(passed=False, decision="PERFORMANCE_REJECT",
+                                            decision_reason="per_device_degradation")
         if passed and not layered_risk["passed"]:
             passed = False
             candidate_guard_reason = _layered_rejection_reason(dataset, layered_risk)
@@ -1233,6 +1295,17 @@ def train(rnd):
                 "projection": projection, "rollback": rollback}
     if layered_risk is not None:
         evidence["gas_key_class_risk" if dataset == "A" else "regression_layer_risk"] = layered_risk
+    if device_guard is not None:
+        evidence["device_guard"] = device_guard
+    if policy.get("r25_mode", "off") != "off":
+        evidence["r25"] = {
+            "mode": policy.get("r25_mode"), "default_arm": r25_strategy.DEFAULT_ARMS[dataset],
+            "effective_arm": arm, "arm_source": r25.get("source"),
+            "rule": (strategy or {}).get("rule") if isinstance(strategy, dict) else None,
+            "recipe_decision": ((strategy or {}).get("r25_recipe_reason")
+                                if isinstance(strategy, dict) else None),
+            "risk_config": "r25-risk.json:device_guard" if device_guard is not None else None,
+        }
     if history_training is not None:
         # Full merge record and pool evidence live in decision.json (<8KB); the
         # bounded summary in ``config["history"]`` is what travels to finish and

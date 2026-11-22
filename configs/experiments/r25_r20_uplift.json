@@ -1,0 +1,33 @@
+{
+  "schema": "zhixun.r25-r20-uplift/1",
+  "scope": "A_SIMULATED",
+  "profile": "high_utilization",
+  "rounds": 10,
+  "locked_terminal": "NEVER_OPEN",
+  "baseline": "outputs/experiments/r24-phase2-20261123 frozen E0/E1/E2 (tag r24-phase2-baseline-20261123, commit 2d8ccea)",
+  "arms": {
+    "static": "official checkpoint, no fitting, production WAIT path",
+    "fixed": "one frozen R25 recipe every round from the legal host parent; production continuation, gates, rollback and persistence unchanged",
+    "default": "policy=fixed with no injected arm: exercises the submitted Harness R25 default recipe path",
+    "rule": "production R25 deterministic WAIT/TRAIN rule + frozen recipe menu; no model call; production gates unchanged"
+  },
+  "E0": "policy=static",
+  "E1": "policy=fixed with the selected frozen recipe",
+  "E2": "policy=rule",
+  "recipes": {"A": "R25 A single-factor winner (see r25_ablation_matrix.json)", "B": "R25 B sampling single-factor winner + pre-registered device guard", "C": "R25 C continuation-strength winner"},
+  "public": "same frozen current-round validation IDs for every arm at the same round",
+  "audit": {
+    "timing": "after selection only; never returned to the policy, never used for tuning",
+    "union": "A/C validation union to date; B frozen R1 full-length validation",
+    "clean": "audit union minus every row that entered FIT at or before this round (never fitted, never used for selection)",
+    "A_extra": "per-class precision/recall/F1, confusion matrix, per-batch F1, worst-batch F1, minimum class recall",
+    "B_extra": "per-bearing RMSE/MAE, device-equal mean RMSE, RUL-bin errors, severe overestimate rate",
+    "C_extra": "per-FD RMSE/MAE/NASA, engine-equal mean RMSE, RUL-bin errors, severe overestimate rate"
+  },
+  "history": "own task and arm/experiment only; completed earlier rounds only",
+  "inheritance": "host-selected checkpoint with Adam and step identity verification",
+  "risk": {"device_guard": "r25-risk.json pre-registered B per-device veto (10% relative RMSE, >=30 rows), frozen before any R25 run"},
+  "resources": {"numeric_library_threads": 1, "execution": "serial native Windows; measured, no container limit claim"},
+  "qwen_live_calls": "produced separately by scripts/r25_qwen_records.py; never used for WAIT/TRAIN or promotion",
+  "analysis": "single frozen seed per arm; paired descriptive comparison, no significance claim"
+}

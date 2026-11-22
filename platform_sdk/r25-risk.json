@@ -1,0 +1,17 @@
+{
+  "schema": "zhixun.r25-risk/1",
+  "scope": "A_SIMULATED",
+  "pre_registered": "2026-11-23",
+  "frozen_before_runs": true,
+  "note": "R25 risk additions. Thresholds are frozen before any R25 experiment and are never tuned on the locked terminal test or on post-hoc results.",
+  "device_guard": {
+    "dataset": "B",
+    "enabled": true,
+    "min_rows": 30,
+    "max_relative_rmse_increase": 0.10,
+    "baseline": "current official parent on the identical current-round public validation rows",
+    "source": "R24 phase-2 recommendation: keep the existing study constraint that each validation device's RMSE shall not increase by more than 10% relative to the parent; the threshold is frozen here before the R25 runs.",
+    "causal_note": "computed only from the current round's public validation rows (never FIT, never terminal rows); parent and candidate are scored on exactly the same rows and the guard is a veto only, it never promotes by itself"
+  },
+  "selection_note": "Existing legality, adequacy, pooled-RMSE and lifetime-stage checks remain unchanged; the device guard can only remove a promotion that the existing gates would otherwise allow."
+}

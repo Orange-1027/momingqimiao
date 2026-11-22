@@ -9,6 +9,12 @@ import numpy as np
 
 MAX_BYTES = 128 * 1024 * 1024
 FORBIDDEN_INPUTS = {"truerul", "normalizedrul", "remainingusefullife", "rul", "totalsnapshots"}
+# R25: the platform projection carries a bounded ``meta`` block.  It is never a
+# model input; it is only used to build legal FIT sampling strata (source batch /
+# bearing / FD subset / split).  Unknown or absent metadata stays ``None`` and
+# must not be invented.
+GROUP_FIELDS = {"classification": ("source_batch",), "regression": ("bearing", "source_subset")}
+SPLIT_FIELDS = ("source_split",)
 
 
 def sha256(raw):
@@ -60,6 +66,7 @@ def read_dataset(path, task, classes=None, expected_paths=None):
         raise ValueError("dataset must be a regular JSONL file no larger than 128 MiB")
     raw = path.read_bytes()
     ids, features, targets = [], [], []
+    metas = []
     seen = set()
     paths = expected_paths
     for number, line in enumerate(raw.decode("utf-8").splitlines(), 1):
@@ -71,6 +78,11 @@ def read_dataset(path, task, classes=None, expected_paths=None):
         identity = row["id"]
         if not isinstance(identity, str) or not identity or identity in seen:
             raise ValueError(f"line {number}: sample IDs must be nonempty and unique")
+        meta = row.get("meta")
+        if meta is None:
+            meta = {}
+        if not isinstance(meta, dict):
+            raise ValueError(f"line {number}: meta must be an object when present")
         current_paths, values = flatten(row["inputs"])
         if paths is None:
             paths = current_paths
@@ -88,8 +100,21 @@ def read_dataset(path, task, classes=None, expected_paths=None):
         else:
             raise ValueError("unsupported task")
         ids.append(identity); seen.add(identity); features.append(values); targets.append(target)
+        metas.append({key: meta.get(key) for key in (*GROUP_FIELDS[task], *SPLIT_FIELDS) if meta.get(key) is not None})
     if not ids:
         raise ValueError("dataset is empty")
+    fields = GROUP_FIELDS[task]
+    groups = [None] * len(ids)
+    for field in fields:
+        if any(field in meta for meta in metas):
+            groups = [str(meta[field]) if meta.get(field) is not None else None for meta in metas]
+            break
+    splits = [None] * len(ids)
+    for field in SPLIT_FIELDS:
+        if any(field in meta for meta in metas):
+            splits = [str(meta[field]) if meta.get(field) is not None else None for meta in metas]
+            break
     return {"ids": ids, "x": np.asarray(features, dtype=np.float64),
             "y": np.asarray(targets, dtype=np.int64 if task == "classification" else np.float64),
-            "paths": paths, "sha256": sha256(raw)}
+            "paths": paths, "sha256": sha256(raw), "meta": metas,
+            "groups": groups, "splits": splits}
