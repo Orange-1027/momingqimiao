@@ -1,0 +1,56 @@
+{
+  "schema": "zhixun.r26-ablation-matrix/1",
+  "scope": "A_SIMULATED",
+  "pre_registered": "2026-11-24",
+  "protocol": "frozen R20 high_utilization ten rounds, official parent checkpoint, production continuation/gates/rollback, locked terminal NEVER_OPEN",
+  "r25_baselines": {
+    "A": {"arm": "r25_a_hist_limited", "clean_macro_f1": 0.9638660172037695, "worst_batch_f1": 0.8031144, "min_class_recall": 0.907, "promotion_rounds": [5, 7, 8, 10]},
+    "B": {"arm": "r25_b_rul_stratified", "clean_rmse_1679": 655.315579, "device_equal_rmse": 432.34, "Bearing1_4": 253.69, "severe": 0.2615, "promotion_rounds": [1, 2]},
+    "C": {"arm": "r25_c_ep5", "clean_rmse_28752": 50.969998, "mae": 38.0645, "nasa": 3786000000.0, "engine_equal_rmse": 44.12, "severe": 0.3345, "promotion_rounds": [1, 2]}
+  },
+  "single_factor_policy": "each arm changes exactly one frozen factor relative to its R25 baseline; the chain R25 baseline runs are reused and never re-tuned",
+  "tasks": {
+    "A": {
+      "baseline": "r25_a_hist_limited",
+      "goal": "raise worst-batch and per-class stability without trading away the public gain",
+      "variants": [
+        {"arm": "r26_a_hist_share50", "factor": "history_share 0.35->0.50", "expected": "stronger old-batch protection"},
+        {"arm": "r26_a_hist_share65", "factor": "history_share 0.35->0.65", "expected": "very strong old-batch protection (upper bound)"},
+        {"arm": "r26_a_hist_share25", "factor": "history_share 0.35->0.25", "expected": "leaner history budget"},
+        {"arm": "r26_a_hist_decay09", "factor": "history decay 1.0->0.9", "expected": "slightly favour newer batches inside the cap"},
+        {"arm": "r26_a_quota27", "factor": "class4/6 quota 0.34->0.27", "expected": "intermediate class46 quota between R6 and R25-mild"}
+      ],
+      "evaluation": ["clean audit Macro-F1", "per-source-batch F1 and worst batch", "minimum class recall", "per-class F1/recall", "latest-release batch F1", "promotion chain and cost"]
+    },
+    "B": {
+      "baseline": "r25_b_rul_stratified (655.32 pooled / 432.34 device-equal / Bearing1_4 253.69)",
+      "goal": "recover pooled full-length RMSE while keeping the cross-device gain and the frozen 10% device guard",
+      "variants": [
+        {"arm": "r26_b_strat_long12", "factor": "long-life RUL-bin weight 1.2x", "expected": "mild pooled recovery"},
+        {"arm": "r26_b_strat_long15", "factor": "long-life RUL-bin weight 1.5x", "expected": "pooled recovery, device risk bounded by guard"},
+        {"arm": "r26_b_strat_long18", "factor": "long-life RUL-bin weight 1.8x", "expected": "stronger pooled recovery, check device guard"},
+        {"arm": "r26_b_strat_long20", "factor": "long-life RUL-bin weight 2.0x", "expected": "upper bound of long-life weighting"},
+        {"arm": "r26_b_device_cap400", "factor": "per-FIT-bearing row cap 400", "expected": "remove device row-count dominance"},
+        {"arm": "r26_b_strat_long15 (guard off, diagnostic)", "factor": "selection guard off", "expected": "attribute guard vs sampling effect only; never deployed"}
+      ],
+      "evaluation": ["clean full-length 1679-row RMSE/MAE", "device-equal mean", "per-bearing RMSE/MAE", "RUL-bin errors", "severe overestimate rate", "worst device relative to parent/static", "promotions and guard rejections"]
+    },
+    "C": {
+      "baseline": "r25_c_ep5 (clean 28752-row RMSE 50.9700, NASA 3.786e9, promotions [1,2])",
+      "goal": "improve persistent candidate quality after round 2 without relaxing gates; allow rule-driven dynamic budget/WAIT",
+      "variants": [
+        {"arm": "r26_c_ep5_overest12", "factor": "overestimate loss weight 1.0->1.2 on top of ep5", "expected": "tail-risk improvement without NASA harm"},
+        {"arm": "r26_c_ep5_censored_halve", "factor": "censored test-split FIT rows weight 0.5 on top of ep5", "expected": "reduce long-life bias from the 527 censored trajectories"},
+        {"arm": "r26_c_ep5_fd_equal", "factor": "FD-balanced resampling on top of ep5", "expected": "cross-regime balance at stronger budget"},
+        {"arm": "E2 phase budget", "factor": "rule menu [ep5, ep2]: ep5 until two gainless rounds, then ep2 (frozen fallback)", "expected": "dynamic budget/WAIT without gate relaxation"}
+      ],
+      "evaluation": ["clean 28752-row RMSE/MAE/NASA", "per-FD RMSE", "engine-equal mean RMSE", "RUL-bin errors", "severe overestimate rate", "per-round candidate vs parent", "gate rejection reasons", "promotions", "cost"]
+    }
+  },
+  "selection_rules": {
+    "A": "keep R25 baseline unless an arm improves worst-batch F1 without lowering final clean macro-F1 below 0.963866 and without lowering minimum class recall below 0.907",
+    "B": "keep R25 baseline unless pooled clean RMSE improves by >=2% (<=642.2) with device-equal not worse, worst device <= +10% vs parent, and severe overestimate not worse",
+    "C": "keep R25 baseline unless clean RMSE < 50.9700, NASA <= 3.786e9, severe overestimate <= 0.3345, and at least as many promotion rounds",
+    "negative_result_policy": "a negative or noisy result keeps the R25 baseline; no promotion or default change is forced"
+  }
+}

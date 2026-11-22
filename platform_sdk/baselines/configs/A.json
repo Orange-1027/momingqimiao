@@ -832,6 +832,401 @@
         "registered_at": "2026-11-23",
         "scope": "A_SIMULATED"
       }
+    },
+    "r26_a_hist_share50": {
+      "format": "contest.gas-recipe.v1",
+      "recipe_id": "r26_a_hist_share50",
+      "description": "R26 A single-factor arm: R25 hist_limited with the historical sampling-share cap raised 0.35 -> 0.50 (more old-batch protection).",
+      "budget": {
+        "epochs": 5,
+        "learning_rate": 0.003,
+        "batch_size": 128,
+        "seed": 42
+      },
+      "parent_contract": {
+        "profile": "A",
+        "hidden": 32,
+        "feature_count": 128,
+        "class_count": 6,
+        "batch_size": 128,
+        "seed": 42,
+        "classes": [
+          "Ethanol",
+          "Ethylene",
+          "Ammonia",
+          "Acetaldehyde",
+          "Acetone",
+          "Toluene"
+        ],
+        "note": "must continue the platform parent checkpoint: same MLP weights/scaling/classes/Adam moments/step counter"
+      },
+      "mechanisms": {
+        "boundary_hard": {
+          "enabled": true,
+          "temperature": 0.5,
+          "quota_policy": "class46_heavy",
+          "sample_count_unchanged": true,
+          "seed": [
+            42,
+            20261114
+          ],
+          "quota_seed": [
+            42,
+            20261112
+          ],
+          "margin": "p_true - max_other (incumbent parent probabilities)",
+          "weight": "exp(-clip(margin, -8, 8) / temperature)",
+          "causal_note": "only the current official parent and this round's authorized FIT pool; no future/test labels, no external history file"
+        },
+        "class_weights": {
+          "enabled": true,
+          "formula": "inverse_sqrt",
+          "definition": "w_c=(N/(6*n_c))**0.5 normalised by the mean over present classes; counts from the resampled FIT labels"
+        },
+        "label_smoothing": {
+          "enabled": true,
+          "value": 0.05
+        },
+        "history_balance": {
+          "enabled": true,
+          "mode": "batch_decay",
+          "decay": 1.0,
+          "history_share": 0.5,
+          "causal_note": "only this round's authorized cumulative FIT pool and the current official parent are used; no validation/test labels, no future release, no external file history_share caps the non-newest batch mass at 0.35."
+        }
+      },
+      "provenance": {
+        "research_config": "configs/run_modes/round13_gas_R6-boundary-hard-replay.json",
+        "research_config_sha256": "sha256:b7dfe7772f0ba77f283c627e2bd1faabb39f223a8b9a0e74fc73254552c3ec5e",
+        "research_preset_id": "c46-boundary-hard-calibrated",
+        "research_sampling_impl": "scripts/round12_gas_perf.py:R12GasDriver._boundary_resample",
+        "research_sampling_sha256": "sha256:3d96515a3b5431b79672e8bd63ac279ef8697613b49988a506d1f3659d07a965",
+        "research_loss_impl": "src/zhixun_engine/tasks/gas/mlp_head_strategy.py:fit_full_layer_weighted",
+        "research_loss_sha256": "sha256:93033dafbc2e9b5c7fbcf229c225a923735036565c625421b65b4ad63c7ac4e7",
+        "research_evidence": "outputs/experiments/d5r13/gas-perf/runs/r13-gas-R6-boundary-hard/result.json",
+        "research_evidence_sha256": "sha256:0718ee9d522cd0a11f9e2e115cc25692bb3dbc447d5cbfcfc8264a0c75e6b868",
+        "note": "S1 ablation of the same historical mechanism set; calibration intentionally absent",
+        "r25_basis": "R25 single-factor derivative of r6_boundary_hard_nocalib; only the change named in the description differs. Historical evidence numbers are not claimed as R25 results.",
+        "registered_at": "2026-11-23",
+        "scope": "A_SIMULATED",
+        "r26_basis": "R26 single-factor derivative of r25_a_hist_limited; only the change named in the description differs. No R26 result is claimed from historical evidence."
+      }
+    },
+    "r26_a_hist_share65": {
+      "format": "contest.gas-recipe.v1",
+      "recipe_id": "r26_a_hist_share65",
+      "description": "R26 A single-factor arm: R25 hist_limited with the historical sampling-share cap raised 0.35 -> 0.65 (strong old-batch protection).",
+      "budget": {
+        "epochs": 5,
+        "learning_rate": 0.003,
+        "batch_size": 128,
+        "seed": 42
+      },
+      "parent_contract": {
+        "profile": "A",
+        "hidden": 32,
+        "feature_count": 128,
+        "class_count": 6,
+        "batch_size": 128,
+        "seed": 42,
+        "classes": [
+          "Ethanol",
+          "Ethylene",
+          "Ammonia",
+          "Acetaldehyde",
+          "Acetone",
+          "Toluene"
+        ],
+        "note": "must continue the platform parent checkpoint: same MLP weights/scaling/classes/Adam moments/step counter"
+      },
+      "mechanisms": {
+        "boundary_hard": {
+          "enabled": true,
+          "temperature": 0.5,
+          "quota_policy": "class46_heavy",
+          "sample_count_unchanged": true,
+          "seed": [
+            42,
+            20261114
+          ],
+          "quota_seed": [
+            42,
+            20261112
+          ],
+          "margin": "p_true - max_other (incumbent parent probabilities)",
+          "weight": "exp(-clip(margin, -8, 8) / temperature)",
+          "causal_note": "only the current official parent and this round's authorized FIT pool; no future/test labels, no external history file"
+        },
+        "class_weights": {
+          "enabled": true,
+          "formula": "inverse_sqrt",
+          "definition": "w_c=(N/(6*n_c))**0.5 normalised by the mean over present classes; counts from the resampled FIT labels"
+        },
+        "label_smoothing": {
+          "enabled": true,
+          "value": 0.05
+        },
+        "history_balance": {
+          "enabled": true,
+          "mode": "batch_decay",
+          "decay": 1.0,
+          "history_share": 0.65,
+          "causal_note": "only this round's authorized cumulative FIT pool and the current official parent are used; no validation/test labels, no future release, no external file history_share caps the non-newest batch mass at 0.35."
+        }
+      },
+      "provenance": {
+        "research_config": "configs/run_modes/round13_gas_R6-boundary-hard-replay.json",
+        "research_config_sha256": "sha256:b7dfe7772f0ba77f283c627e2bd1faabb39f223a8b9a0e74fc73254552c3ec5e",
+        "research_preset_id": "c46-boundary-hard-calibrated",
+        "research_sampling_impl": "scripts/round12_gas_perf.py:R12GasDriver._boundary_resample",
+        "research_sampling_sha256": "sha256:3d96515a3b5431b79672e8bd63ac279ef8697613b49988a506d1f3659d07a965",
+        "research_loss_impl": "src/zhixun_engine/tasks/gas/mlp_head_strategy.py:fit_full_layer_weighted",
+        "research_loss_sha256": "sha256:93033dafbc2e9b5c7fbcf229c225a923735036565c625421b65b4ad63c7ac4e7",
+        "research_evidence": "outputs/experiments/d5r13/gas-perf/runs/r13-gas-R6-boundary-hard/result.json",
+        "research_evidence_sha256": "sha256:0718ee9d522cd0a11f9e2e115cc25692bb3dbc447d5cbfcfc8264a0c75e6b868",
+        "note": "S1 ablation of the same historical mechanism set; calibration intentionally absent",
+        "r25_basis": "R25 single-factor derivative of r6_boundary_hard_nocalib; only the change named in the description differs. Historical evidence numbers are not claimed as R25 results.",
+        "registered_at": "2026-11-23",
+        "scope": "A_SIMULATED",
+        "r26_basis": "R26 single-factor derivative of r25_a_hist_limited; only the change named in the description differs. No R26 result is claimed from historical evidence."
+      }
+    },
+    "r26_a_hist_share25": {
+      "format": "contest.gas-recipe.v1",
+      "recipe_id": "r26_a_hist_share25",
+      "description": "R26 A single-factor arm: R25 hist_limited with the historical sampling-share cap lowered 0.35 -> 0.25 (leaner history budget).",
+      "budget": {
+        "epochs": 5,
+        "learning_rate": 0.003,
+        "batch_size": 128,
+        "seed": 42
+      },
+      "parent_contract": {
+        "profile": "A",
+        "hidden": 32,
+        "feature_count": 128,
+        "class_count": 6,
+        "batch_size": 128,
+        "seed": 42,
+        "classes": [
+          "Ethanol",
+          "Ethylene",
+          "Ammonia",
+          "Acetaldehyde",
+          "Acetone",
+          "Toluene"
+        ],
+        "note": "must continue the platform parent checkpoint: same MLP weights/scaling/classes/Adam moments/step counter"
+      },
+      "mechanisms": {
+        "boundary_hard": {
+          "enabled": true,
+          "temperature": 0.5,
+          "quota_policy": "class46_heavy",
+          "sample_count_unchanged": true,
+          "seed": [
+            42,
+            20261114
+          ],
+          "quota_seed": [
+            42,
+            20261112
+          ],
+          "margin": "p_true - max_other (incumbent parent probabilities)",
+          "weight": "exp(-clip(margin, -8, 8) / temperature)",
+          "causal_note": "only the current official parent and this round's authorized FIT pool; no future/test labels, no external history file"
+        },
+        "class_weights": {
+          "enabled": true,
+          "formula": "inverse_sqrt",
+          "definition": "w_c=(N/(6*n_c))**0.5 normalised by the mean over present classes; counts from the resampled FIT labels"
+        },
+        "label_smoothing": {
+          "enabled": true,
+          "value": 0.05
+        },
+        "history_balance": {
+          "enabled": true,
+          "mode": "batch_decay",
+          "decay": 1.0,
+          "history_share": 0.25,
+          "causal_note": "only this round's authorized cumulative FIT pool and the current official parent are used; no validation/test labels, no future release, no external file history_share caps the non-newest batch mass at 0.35."
+        }
+      },
+      "provenance": {
+        "research_config": "configs/run_modes/round13_gas_R6-boundary-hard-replay.json",
+        "research_config_sha256": "sha256:b7dfe7772f0ba77f283c627e2bd1faabb39f223a8b9a0e74fc73254552c3ec5e",
+        "research_preset_id": "c46-boundary-hard-calibrated",
+        "research_sampling_impl": "scripts/round12_gas_perf.py:R12GasDriver._boundary_resample",
+        "research_sampling_sha256": "sha256:3d96515a3b5431b79672e8bd63ac279ef8697613b49988a506d1f3659d07a965",
+        "research_loss_impl": "src/zhixun_engine/tasks/gas/mlp_head_strategy.py:fit_full_layer_weighted",
+        "research_loss_sha256": "sha256:93033dafbc2e9b5c7fbcf229c225a923735036565c625421b65b4ad63c7ac4e7",
+        "research_evidence": "outputs/experiments/d5r13/gas-perf/runs/r13-gas-R6-boundary-hard/result.json",
+        "research_evidence_sha256": "sha256:0718ee9d522cd0a11f9e2e115cc25692bb3dbc447d5cbfcfc8264a0c75e6b868",
+        "note": "S1 ablation of the same historical mechanism set; calibration intentionally absent",
+        "r25_basis": "R25 single-factor derivative of r6_boundary_hard_nocalib; only the change named in the description differs. Historical evidence numbers are not claimed as R25 results.",
+        "registered_at": "2026-11-23",
+        "scope": "A_SIMULATED",
+        "r26_basis": "R26 single-factor derivative of r25_a_hist_limited; only the change named in the description differs. No R26 result is claimed from historical evidence."
+      }
+    },
+    "r26_a_hist_decay09": {
+      "format": "contest.gas-recipe.v1",
+      "recipe_id": "r26_a_hist_decay09",
+      "description": "R26 A single-factor arm: R25 hist_limited with the history decay set to 0.9 (cap 0.35 kept; slightly favours newer batches inside the cap).",
+      "budget": {
+        "epochs": 5,
+        "learning_rate": 0.003,
+        "batch_size": 128,
+        "seed": 42
+      },
+      "parent_contract": {
+        "profile": "A",
+        "hidden": 32,
+        "feature_count": 128,
+        "class_count": 6,
+        "batch_size": 128,
+        "seed": 42,
+        "classes": [
+          "Ethanol",
+          "Ethylene",
+          "Ammonia",
+          "Acetaldehyde",
+          "Acetone",
+          "Toluene"
+        ],
+        "note": "must continue the platform parent checkpoint: same MLP weights/scaling/classes/Adam moments/step counter"
+      },
+      "mechanisms": {
+        "boundary_hard": {
+          "enabled": true,
+          "temperature": 0.5,
+          "quota_policy": "class46_heavy",
+          "sample_count_unchanged": true,
+          "seed": [
+            42,
+            20261114
+          ],
+          "quota_seed": [
+            42,
+            20261112
+          ],
+          "margin": "p_true - max_other (incumbent parent probabilities)",
+          "weight": "exp(-clip(margin, -8, 8) / temperature)",
+          "causal_note": "only the current official parent and this round's authorized FIT pool; no future/test labels, no external history file"
+        },
+        "class_weights": {
+          "enabled": true,
+          "formula": "inverse_sqrt",
+          "definition": "w_c=(N/(6*n_c))**0.5 normalised by the mean over present classes; counts from the resampled FIT labels"
+        },
+        "label_smoothing": {
+          "enabled": true,
+          "value": 0.05
+        },
+        "history_balance": {
+          "enabled": true,
+          "mode": "batch_decay",
+          "decay": 0.9,
+          "history_share": 0.35,
+          "causal_note": "only this round's authorized cumulative FIT pool and the current official parent are used; no validation/test labels, no future release, no external file history_share caps the non-newest batch mass at 0.35."
+        }
+      },
+      "provenance": {
+        "research_config": "configs/run_modes/round13_gas_R6-boundary-hard-replay.json",
+        "research_config_sha256": "sha256:b7dfe7772f0ba77f283c627e2bd1faabb39f223a8b9a0e74fc73254552c3ec5e",
+        "research_preset_id": "c46-boundary-hard-calibrated",
+        "research_sampling_impl": "scripts/round12_gas_perf.py:R12GasDriver._boundary_resample",
+        "research_sampling_sha256": "sha256:3d96515a3b5431b79672e8bd63ac279ef8697613b49988a506d1f3659d07a965",
+        "research_loss_impl": "src/zhixun_engine/tasks/gas/mlp_head_strategy.py:fit_full_layer_weighted",
+        "research_loss_sha256": "sha256:93033dafbc2e9b5c7fbcf229c225a923735036565c625421b65b4ad63c7ac4e7",
+        "research_evidence": "outputs/experiments/d5r13/gas-perf/runs/r13-gas-R6-boundary-hard/result.json",
+        "research_evidence_sha256": "sha256:0718ee9d522cd0a11f9e2e115cc25692bb3dbc447d5cbfcfc8264a0c75e6b868",
+        "note": "S1 ablation of the same historical mechanism set; calibration intentionally absent",
+        "r25_basis": "R25 single-factor derivative of r6_boundary_hard_nocalib; only the change named in the description differs. Historical evidence numbers are not claimed as R25 results.",
+        "registered_at": "2026-11-23",
+        "scope": "A_SIMULATED",
+        "r26_basis": "R26 single-factor derivative of r25_a_hist_limited; only the change named in the description differs. No R26 result is claimed from historical evidence."
+      }
+    },
+    "r26_a_quota27": {
+      "format": "contest.gas-recipe.v1",
+      "recipe_id": "r26_a_quota27",
+      "description": "R26 A single-factor arm: R25 hist_limited with the class4/6 quota share moved 0.34 -> 0.27 (intermediate between the frozen R6 0.34 and R25 mild 0.20).",
+      "budget": {
+        "epochs": 5,
+        "learning_rate": 0.003,
+        "batch_size": 128,
+        "seed": 42
+      },
+      "parent_contract": {
+        "profile": "A",
+        "hidden": 32,
+        "feature_count": 128,
+        "class_count": 6,
+        "batch_size": 128,
+        "seed": 42,
+        "classes": [
+          "Ethanol",
+          "Ethylene",
+          "Ammonia",
+          "Acetaldehyde",
+          "Acetone",
+          "Toluene"
+        ],
+        "note": "must continue the platform parent checkpoint: same MLP weights/scaling/classes/Adam moments/step counter"
+      },
+      "mechanisms": {
+        "boundary_hard": {
+          "enabled": true,
+          "temperature": 0.5,
+          "quota_policy": "class46_mid",
+          "sample_count_unchanged": true,
+          "seed": [
+            42,
+            20261114
+          ],
+          "quota_seed": [
+            42,
+            20261112
+          ],
+          "margin": "p_true - max_other (incumbent parent probabilities)",
+          "weight": "exp(-clip(margin, -8, 8) / temperature)",
+          "causal_note": "only the current official parent and this round's authorized FIT pool; no future/test labels, no external history file"
+        },
+        "class_weights": {
+          "enabled": true,
+          "formula": "inverse_sqrt",
+          "definition": "w_c=(N/(6*n_c))**0.5 normalised by the mean over present classes; counts from the resampled FIT labels"
+        },
+        "label_smoothing": {
+          "enabled": true,
+          "value": 0.05
+        },
+        "history_balance": {
+          "enabled": true,
+          "mode": "batch_decay",
+          "decay": 1.0,
+          "history_share": 0.35,
+          "causal_note": "only this round's authorized cumulative FIT pool and the current official parent are used; no validation/test labels, no future release, no external file history_share caps the non-newest batch mass at 0.35."
+        }
+      },
+      "provenance": {
+        "research_config": "configs/run_modes/round13_gas_R6-boundary-hard-replay.json",
+        "research_config_sha256": "sha256:b7dfe7772f0ba77f283c627e2bd1faabb39f223a8b9a0e74fc73254552c3ec5e",
+        "research_preset_id": "c46-boundary-hard-calibrated",
+        "research_sampling_impl": "scripts/round12_gas_perf.py:R12GasDriver._boundary_resample",
+        "research_sampling_sha256": "sha256:3d96515a3b5431b79672e8bd63ac279ef8697613b49988a506d1f3659d07a965",
+        "research_loss_impl": "src/zhixun_engine/tasks/gas/mlp_head_strategy.py:fit_full_layer_weighted",
+        "research_loss_sha256": "sha256:93033dafbc2e9b5c7fbcf229c225a923735036565c625421b65b4ad63c7ac4e7",
+        "research_evidence": "outputs/experiments/d5r13/gas-perf/runs/r13-gas-R6-boundary-hard/result.json",
+        "research_evidence_sha256": "sha256:0718ee9d522cd0a11f9e2e115cc25692bb3dbc447d5cbfcfc8264a0c75e6b868",
+        "note": "S1 ablation of the same historical mechanism set; calibration intentionally absent",
+        "r25_basis": "R25 single-factor derivative of r6_boundary_hard_nocalib; only the change named in the description differs. Historical evidence numbers are not claimed as R25 results.",
+        "registered_at": "2026-11-23",
+        "scope": "A_SIMULATED",
+        "r26_basis": "R26 single-factor derivative of r25_a_hist_limited; only the change named in the description differs. No R26 result is claimed from historical evidence."
+      }
     }
   },
   "history_replay": {

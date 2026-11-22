@@ -1,0 +1,33 @@
+{
+  "schema": "zhixun.r26-r20-uplift/1",
+  "scope": "A_SIMULATED",
+  "profile": "high_utilization",
+  "rounds": 10,
+  "locked_terminal": "NEVER_OPEN",
+  "baseline": "R25 frozen matrix outputs/experiments/r25-final-20261123 + R24 frozen E0/E1/E2 (tag r24-phase2-baseline-20261123)",
+  "r25_baselines": {
+    "A": {"E1": "r25_a_hist_limited", "public_macro_f1": 0.9638660172037695, "worst_batch_f1": 0.8031144, "min_class_recall": 0.907},
+    "B": {"E1": "r25_b_rul_stratified", "clean_rmse_1679": 655.315579, "device_equal_rmse": 432.34, "Bearing1_4": 253.69},
+    "C": {"E1": "r25_c_ep5", "clean_rmse_28752": 50.969998, "nasa": 3786e6, "promotion_rounds": [1, 2]}
+  },
+  "policies": {
+    "static": "official checkpoint, no fitting, production WAIT path (E0)",
+    "fixed": "one frozen R26 recipe every round from the legal host parent (E1); no injected arm uses the submitted default path",
+    "rule": "production R26/R25 deterministic WAIT/TRAIN rule + frozen recipe menu (E2); identical gates and rollback"
+  },
+  "single_factor_policy": "each R26 arm changes exactly one factor relative to its R25 baseline; chain R25 baseline runs stay reuse-able",
+  "independent_audit": {
+    "A": "current-round public validation + clean audit (union minus fitted rows) + per-source-batch F1, worst batch, minimum class recall, latest-release batch",
+    "B": "frozen R1 full-length 1679 rows + device-equal mean + per-bearing + RUL-bin + severe overestimate rate",
+    "C": "validation union 28752 rows + per-FD + engine-equal mean + RUL-bin + NASA + severe overestimate rate",
+    "isolation": "audit is computed after selection and is never fed back to training or selection"
+  },
+  "risk": {"device_guard": "platform_sdk/r25-risk.json pre-registered B per-device veto (10% relative RMSE, >=30 rows), unchanged from R25"},
+  "qwen": {
+    "role": "explanation only (hypothesis / change_summary / selection_rationale)",
+    "final_simulation": "PyTRiO real calls, 3 tasks x 10 rounds; model selected by the R26 4B-vs-27B validation",
+    "decision_isolation": "Qwen never changes WAIT/TRAIN, recipes, KEEP/PROMOTE or rollback"
+  },
+  "resources": {"numeric_library_threads": 1, "execution": "serial native Windows; measured, no container limit claim"},
+  "analysis": "single frozen seed per arm; paired descriptive comparison, no significance claim"
+}

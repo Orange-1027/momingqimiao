@@ -16,8 +16,19 @@ Isolation contract (R25 section 7):
 
 Run with the interpreter that has pytrio (the bridge interpreter):
     <pytrio-python> scripts/r25_qwen_records.py --runs A=<dir> --runs B=<dir> --runs C=<dir> ...
+
+R26 additions (defaults keep the R25 behaviour):
+* ``--model-id`` selects the sampled model (default Qwen/Qwen3.8-27B);
+* ``--replay-records <records.jsonl>`` reuses the saved ``request.messages`` and
+  ``real_decision`` of an existing run (same facts, same field spec) and only
+  resamples; the manifest/fields-verification record the source file sha256 and
+  each call's source id;
+* ``--compact-history N`` (replay only) truncates ``context.own_history`` to the
+  last N rounds and rebuilds the prompt: a separate input variant that is never
+  mixed into the identical-input comparison.
 """
 import argparse
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -268,7 +279,67 @@ def _sha256_text(text):
     return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _fields_verification(records):
+def _deep_copy(value):
+    return json.loads(json.dumps(value, ensure_ascii=False))
+
+
+def _sha256_json(value):
+    encoded = json.dumps(value, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    return "sha256:" + hashlib.sha256(encoded).hexdigest()
+
+
+def replay_contexts(records_path, compact_history=None):
+    """Reuse the saved request messages / real decision; optional history compaction.
+
+    The identical-input comparison must use the stored ``request.messages``
+    byte-for-byte (same facts and field spec as the 27B run).  ``compact_history``
+    instead truncates ``context.own_history`` to the last N rounds and re-renders
+    only the user message via ``_prompt``: that is a separate input variant.
+    """
+    path = Path(records_path)
+    lines = [line for line in path.read_bytes().splitlines() if line.strip()]
+    pairs = [(json.loads(line), line) for line in lines]
+    if len(pairs) != 30:
+        raise ValueError("replay records must contain 30 task-round rows, got %d" % len(pairs))
+    pairs.sort(key=lambda pair: (pair[0]["task"], pair[0]["round"]))
+    contexts = []
+    for row, raw_line in pairs:
+        context = _deep_copy(row["context"])
+        messages = _deep_copy(row["request"]["messages"])
+        input_variant = "full"
+        if compact_history is not None:
+            limit = max(0, int(compact_history))
+            history = context.get("own_history") or []
+            context["own_history"] = history[-limit:] if limit else []
+            messages = [{"role": "system", "content": SYSTEM},
+                        {"role": "user", "content": _prompt(context)}]
+            input_variant = "compact-history-%d" % limit
+        contexts.append({"task": row["task"], "round": row["round"], "context": context,
+                         "messages": messages, "real_decision": row["real_decision"],
+                         "input_variant": input_variant,
+                         "source_call_id": row["call_id"],
+                         "source_record_sha256":
+                             "sha256:" + hashlib.sha256(raw_line).hexdigest()})
+    source_manifest = None
+    manifest_path = path.parent / "manifest.json"
+    if manifest_path.exists():
+        source_manifest = json.loads(manifest_path.read_bytes())
+    input_block = {"mode": "replay_records",
+                   "input_variant": contexts[0]["input_variant"],
+                   "records_jsonl": str(path), "records_sha256": _sha256(path),
+                   "compact_history": compact_history,
+                   "run_dirs": (source_manifest or {}).get("run_dirs") or {},
+                   "plans_sha256": (source_manifest or {}).get("plans_sha256"),
+                   "source_manifest": {
+                       "path": str(manifest_path),
+                       "model_id": (source_manifest or {}).get("model_id"),
+                       "records": (source_manifest or {}).get("records"),
+                       "complete": (source_manifest or {}).get("complete")}
+                   if source_manifest else None}
+    return contexts, input_block
+
+
+def _fields_verification(records, model_id=MODEL_ID, input_variant="full", replay=False):
     """Per-call matrix: explanation fields present, action consistency, usage."""
     explanation = ("hypothesis", "change_summary", "selection_rationale")
     rows = []
@@ -294,7 +365,8 @@ def _fields_verification(records):
             "attempts": len(record.get("attempts") or []),
         })
     return {"schema": "zhixun.r25-qwen-fields-verification/1",
-            "scope": "A_SIMULATED", "model_id": MODEL_ID, "records": len(rows),
+            "scope": "A_SIMULATED", "model_id": model_id,
+            "input_variant": input_variant, "replay": bool(replay), "records": len(rows),
             "fields_present_count": {key: sum(1 for row in rows if row["fields_present"][key])
                                      for key in explanation},
             "confidence_present_count": sum(1 for row in rows if row["confidence_present"]),
@@ -304,23 +376,48 @@ def _fields_verification(records):
 
 
 def main(args):
-    plans = json.loads(args.plans.read_bytes())
-    contexts = []
-    for task, folder in args.runs.items():
-        contexts.extend(build_contexts(task, folder, plans))
-    contexts.sort(key=lambda item: (item["task"], item["round"]))
+    replay_path = getattr(args, "replay_records", None)
+    model_id = getattr(args, "model_id", MODEL_ID) or MODEL_ID
+    compact_history = getattr(args, "compact_history", None)
+    if replay_path:
+        if getattr(args, "plans", None) is not None:
+            raise ValueError("--plans is not used together with --replay-records")
+        contexts, input_block = replay_contexts(replay_path, compact_history)
+    else:
+        if compact_history is not None:
+            raise ValueError("--compact-history requires --replay-records")
+        plans = json.loads(args.plans.read_bytes())
+        contexts = []
+        for task, folder in args.runs.items():
+            contexts.extend(build_contexts(task, folder, plans))
+        contexts.sort(key=lambda item: (item["task"], item["round"]))
+        input_block = {"mode": "run_dirs", "input_variant": "full", "compact_history": None,
+                       "run_dirs": {task: str(Path(folder))
+                                    for task, folder in args.runs.items()},
+                       "plans_sha256": _sha256(args.plans)}
     if len(contexts) != 30:
         raise ValueError("expected 30 task-round contexts, got %d" % len(contexts))
     output = args.output
     output.mkdir(parents=True, exist_ok=False)
     retry_failed = int(getattr(args, "retry_failed", 0) or 0)
-    sampler = None if args.dry_run else PyTrioSampler(timeout_s=args.timeout)
+    sampler = None if args.dry_run else PyTrioSampler(model_id=model_id,
+                                                      timeout_s=args.timeout)
     records = []
     with (output / "records.jsonl").open("x", encoding="utf-8") as stream:
         for index, context in enumerate(contexts, 1):
             call_id = "r25-qwen-%s-r%02d" % (context["task"], context["round"])
+            input_source = {"mode": input_block["mode"],
+                            "input_variant": context.get("input_variant",
+                                                         input_block["input_variant"]),
+                            "messages_sha256": _sha256_json(context["messages"])}
+            if replay_path:
+                input_source.update({"records_jsonl": input_block["records_jsonl"],
+                                     "records_sha256": input_block["records_sha256"],
+                                     "source_call_id": context.get("source_call_id"),
+                                     "source_record_sha256": context.get("source_record_sha256")})
             record = {"schema": SCHEMA, "call_id": call_id, "task": context["task"],
                       "round": context["round"], "context": context["context"],
+                      "input_source": input_source,
                       "request": {"messages": context["messages"],
                                   "sampling_params": {"max_tokens": MAX_TOKENS, "temperature": TEMPERATURE,
                                                       "top_p": TOP_P, "top_k": TOP_K, "seed": SEED,
@@ -363,7 +460,8 @@ def main(args):
                 record["attempts"] = attempts
                 (output / f"{call_id}.json").write_text(
                     json.dumps({key: record[key] for key in
-                                ("schema", "call_id", "task", "round", "request", "qwen",
+                                ("schema", "call_id", "task", "round", "input_source",
+                                 "request", "qwen",
                                  "parsed", "parse_error", "real_decision", "verification",
                                  "attempts")},
                                ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -390,16 +488,26 @@ def main(args):
                                   for record in records),
              "completion_tokens": sum((record["qwen"] or {}).get("usage", {}).get("output_tokens", 0)
                                       for record in records)}
-    verification = _fields_verification(records)
+    verification = _fields_verification(records, model_id=model_id,
+                                        input_variant=input_block["input_variant"],
+                                        replay=bool(replay_path))
     (output / "fields-verification.json").write_text(
         json.dumps(verification, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     manifest = {"schema": "zhixun.r25-qwen-manifest/1", "scope": "A_SIMULATED",
-                "model_id": MODEL_ID, "records": len(records), "expected_records": 30,
+                "model_id": model_id, "records": len(records), "expected_records": 30,
                 "complete": complete == 30, "usage": usage,
+                "input": {"mode": input_block["mode"],
+                          "input_variant": input_block["input_variant"],
+                          "records_jsonl": input_block.get("records_jsonl"),
+                          "records_sha256": input_block.get("records_sha256"),
+                          "compact_history": input_block.get("compact_history"),
+                          "run_dirs": input_block.get("run_dirs") or {},
+                          "plans_sha256": input_block.get("plans_sha256"),
+                          "source_manifest": input_block.get("source_manifest")},
                 "tasks": {task: len([record for record in records if record["task"] == task])
                           for task in "ABC"},
-                "run_dirs": {task: str(Path(folder)) for task, folder in args.runs.items()},
-                "plans_sha256": _sha256(args.plans),
+                "run_dirs": input_block.get("run_dirs") or {},
+                "plans_sha256": input_block.get("plans_sha256"),
                 "retry_policy": {"retry_failed": retry_failed,
                                  "max_attempts_per_call": retry_failed + 1},
                 "attempts": {
@@ -442,24 +550,40 @@ def _sha256(path):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runs", nargs="+", action="append", required=True,
+    parser.add_argument("--model-id", default=MODEL_ID, dest="model_id",
+                        help="PyTRiO model id（默认 %s）" % MODEL_ID)
+    parser.add_argument("--runs", nargs="+", action="append", default=None,
                         metavar="TASK=FOLDER",
                         help="TASK=FOLDER；可重复给出三个 --runs，或一次给出多个 TASK=FOLDER")
-    parser.add_argument("--plans", type=Path, required=True)
+    parser.add_argument("--plans", type=Path, default=None)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--timeout", type=float, default=120)
     parser.add_argument("--retry-failed", type=int, default=2, dest="retry_failed",
                         help="某组解析/核验失败后，对同一组追加的真实采样重试次数（默认 2）")
+    parser.add_argument("--replay-records", type=Path, default=None, dest="replay_records",
+                        help="复用已保存 records.jsonl 的 request.messages/real_decision 重新采样")
+    parser.add_argument("--compact-history", type=int, default=None, dest="compact_history",
+                        help="仅 replay 模式：own_history 截断为最近 N 轮并重建 messages")
     parsed = parser.parse_args()
-    runs = {}
-    for group in parsed.runs:
-        for item in group:
-            task, _, folder = item.partition("=")
-            if task not in ("A", "B", "C") or not folder:
-                parser.error("--runs expects TASK=FOLDER with TASK in A,B,C")
-            runs[task] = Path(folder)
-    if sorted(runs) != ["A", "B", "C"]:
-        parser.error("--runs must provide exactly one folder for each of A, B and C")
-    parsed.runs = runs
+    if parsed.replay_records is not None:
+        if parsed.runs or parsed.plans is not None:
+            parser.error("--replay-records does not take --runs/--plans")
+        if not parsed.replay_records.exists():
+            parser.error("--replay-records not found: %s" % parsed.replay_records)
+    else:
+        if parsed.compact_history is not None:
+            parser.error("--compact-history requires --replay-records")
+        if not parsed.runs or parsed.plans is None:
+            parser.error("either --replay-records or --runs/--plans is required")
+        runs = {}
+        for group in parsed.runs:
+            for item in group:
+                task, _, folder = item.partition("=")
+                if task not in ("A", "B", "C") or not folder:
+                    parser.error("--runs expects TASK=FOLDER with TASK in A,B,C")
+                runs[task] = Path(folder)
+        if sorted(runs) != ["A", "B", "C"]:
+            parser.error("--runs must provide exactly one folder for each of A, B and C")
+        parsed.runs = runs
     main(parsed)

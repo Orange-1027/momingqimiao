@@ -333,12 +333,15 @@ class ConfigImplementationSyncTests(unittest.TestCase):
         self.assertEqual("contest.gas-recipe.v1", sdk_train.RECIPE_FORMAT)
         config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
         recipes = config["training_recipes"]
-        # R25 legitimately registers nine frozen r25_a_* single-factor ablations
-        # next to the two R6 variants; every one of them is a derivative of
-        # r6_boundary_hard_nocalib and must document the same frozen seeds.
+        self.assertEqual(0.27, sdk_train.QUOTA_MID_SHARE)
+        # R25/R26 legitimately register frozen single-factor ablations next to the
+        # two R6 variants; every one of them is a derivative of the frozen R6
+        # recipe (or of r25_a_hist_limited) and must document the same seeds.
         r25_ids = {recipe_id for recipe_id in recipes
                    if recipe_id.startswith("r25_a_")}
-        self.assertEqual({RECIPE_CALIB, RECIPE_NOCALIB} | r25_ids, set(recipes))
+        r26_ids = {recipe_id for recipe_id in recipes
+                   if recipe_id.startswith("r26_a_")}
+        self.assertEqual({RECIPE_CALIB, RECIPE_NOCALIB} | r25_ids | r26_ids, set(recipes))
         for recipe_id in sorted(recipes):
             boundary = recipes[recipe_id]["mechanisms"]["boundary_hard"]
             with self.subTest(recipe_id=recipe_id):

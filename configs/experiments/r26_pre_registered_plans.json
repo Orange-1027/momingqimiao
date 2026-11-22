@@ -1,0 +1,77 @@
+{
+  "schema": "zhixun.r26-pre-registered-plans/1",
+  "scope": "A_SIMULATED",
+  "written_at": "2026-11-24T00:00+08:00",
+  "stage": "R26 final ten-round simulation (E0/E1/E2); written after the R26 single-factor ablations and before the final run results were read",
+  "context": {
+    "r25_baselines_retained": true,
+    "r26_ablation_outcome": "A/B/C 的 R26 单因素消融均未达到预注册胜出标准；按“如果新方案未能胜出就保留 R25 基线”的规则，最终默认配方保持 R25 默认。",
+    "negative_results": {
+      "A": "history_share 0.25/0.50/0.65、decay 0.9、class46 quota 0.27 全部低于 hist_limited 的 0.963866/0.8031/0.907，且最差批次与最低类召回明显退化；未采用。",
+      "B": "long-life 权重 1.2/1.5 只把全长 RMSE 从 655.32 改善到 651.98/650.10（<2% 门槛）且严重高估率变差；1.8/2.0 被设备守卫 10/10 拒绝；device_cap400 全长 656.78 更差；未采用。",
+      "C": "overest12 的 RMSE 50.89 更好但 NASA 4.247e9 超出 R25 3.786e9；censored_halve RMSE 51.04 更差；fd_equal5 51.30 更差；未采用。",
+      "qwen_4b": "Qwen3.5-4B 在相同 30 组输入下 28/30 通过核验（两处稳定合规差异，3 次真实重采样仍复现），未达 30/30 门槛；最终记录模型保留 Qwen3.8-27B，4B 仅作快速预览备用。"
+    },
+    "r26_changes_adopted": [
+      "无工业模型配方变化：DEFAULT_ARMS 保持 R25 选择（A r25_a_hist_limited、B r25_b_rul_stratified、C r25_c_ep5）。",
+      "唯一策略变化：C 的规则 fallback 菜单由 guarded_current 改为 R25 已十轮验证的 ep2（阶段预算），用于在连续无收益时自动降低训练强度，不改变门控。",
+      "最终记录模型保持 Qwen3.8-27B（4B 未通过 30/30 门槛）。"
+    ]
+  },
+  "tasks": {
+    "A": {
+      "task_role": "气体分类；R26 目标是验证 R25 hist_limited 的可复现性与无损 WAIT，并继续以最差批次/逐类召回为风险口径。",
+      "final_arm": "r25_a_hist_limited",
+      "frozen_constraints": ["R20 冻结协议与释放时序", "官方父 checkpoint 与 Adam/标准化继承", "锁定终测永不打开", "门控与回滚不放宽"],
+      "selection_criteria": ["clean audit Macro-F1 与 R25 E1 一致（复现）", "最差批次 F1 与最低类召回不低于 R25 记录", "E2 与 E1 的最终模型一致且训练轮次不增加"],
+      "round_hypotheses": [
+        {"round": 1, "planned_action": "TRAIN", "expected": "R26 未改变 A 的配方；按 R25 hist_limited 从官方父模型续训，预期复现 R25 链（R1-R2 无晋升）。"},
+        {"round": 2, "planned_action": "TRAIN or rule-WAIT", "expected": "同一父/投影下重复训练无收益时，R26 规则应无损 WAIT；固定版仍需训练并与门控交互。"},
+        {"round": 3, "planned_action": "TRAIN", "expected": "新增 1495 条 FIT；历史份额上限 35% 生效，观察旧批次退化是否被控制。"},
+        {"round": 4, "planned_action": "TRAIN", "expected": "无新增 FIT；预期候选改善有限，门控可能拒绝。"},
+        {"round": 5, "planned_action": "TRAIN", "expected": "新增 130 条 FIT；R25 链在此附近出现首次晋升，验证可复现。"},
+        {"round": 6, "planned_action": "TRAIN", "expected": "新增 164 条 FIT；最差批次风险窗口。"},
+        {"round": 7, "planned_action": "TRAIN", "expected": "新增 2189 条 FIT；预期复现 R25 晋升。"},
+        {"round": 8, "planned_action": "TRAIN", "expected": "新增 3464 条 FIT；最新批次泛化与最差批次风险同时检查。"},
+        {"round": 9, "planned_action": "TRAIN", "expected": "新增 667 条 FIT；逐类召回稳定性。"},
+        {"round": 10, "planned_action": "TRAIN", "expected": "新增 2760 条 FIT；最终 clean audit 1996 行与 R25 同口径配对比较。"}
+      ]
+    },
+    "B": {
+      "task_role": "轴承 RUL 回归；R26 目标是验证 R25 设备友好方案的复现性，并确认长寿命加权无法在设备守卫内恢复全长 RMSE（负结果）。",
+      "final_arm": "r25_b_rul_stratified",
+      "frozen_constraints": ["只改采样构成，父模型/数据/预算可比", "逐设备守卫阈值不变（10%/30 行）", "34 维官方标量接口不变", "锁定终测永不打开"],
+      "selection_criteria": ["clean 全长 RMSE、设备等权、最差设备、严重高估率与 R25 记录一致（复现）", "E2 与 E1 最终模型一致且训练轮次不增加"],
+      "round_hypotheses": [
+        {"round": 1, "planned_action": "TRAIN", "expected": "按 rul_stratified 采样；预期 R1 候选晋升并与 R25 一致。"},
+        {"round": 2, "planned_action": "TRAIN", "expected": "无新增 FIT；预期 R2 再次晋升。"},
+        {"round": 3, "planned_action": "TRAIN or rule-WAIT", "expected": "无新增 FIT 且无收益后，规则应无损 WAIT 以降成本。"},
+        {"round": 4, "planned_action": "TRAIN or rule-WAIT", "expected": "设备守卫继续检查 Bearing1_4 等 _4 设备。"},
+        {"round": 5, "planned_action": "TRAIN", "expected": "新增 52 条 Bearing1_5 FIT；观察候选与守卫。"},
+        {"round": 6, "planned_action": "TRAIN or rule-WAIT", "expected": "无新增 FIT，重复训练无收益则 WAIT。"},
+        {"round": 7, "planned_action": "TRAIN or rule-WAIT", "expected": "保持池化收益与设备安全。"},
+        {"round": 8, "planned_action": "TRAIN", "expected": "新增 339 条 Bearing2_5 FIT；守卫检查。"},
+        {"round": 9, "planned_action": "TRAIN or rule-WAIT", "expected": "最终候选前的稳定性检查。"},
+        {"round": 10, "planned_action": "TRAIN or rule-WAIT", "expected": "最终 1679 行全长审计与 R25 同口径配对，重点报告 Bearing1_4。"}
+      ]
+    },
+    "C": {
+      "task_role": "发动机 RUL 回归；R26 目标是验证 ep5 的复现性，并测试规则在 ep5 连续无收益后切换到 ep2 的阶段预算是否无损/降本。",
+      "final_arm": "r25_c_ep5",
+      "frozen_constraints": ["官方父 checkpoint 继承", "R20 截尾轨迹与验证时序不变", "NASA/MAE/寿命区间/高估门控不放宽", "10 epoch 强预算仍只作离线对照"],
+      "selection_criteria": ["clean RMSE 与 R25 E1 一致（复现）", "NASA/MAE/严重高估率不恶化", "E2 的 ep2 fallback 不改变最终模型或只降低训练成本"],
+      "round_hypotheses": [
+        {"round": 1, "planned_action": "TRAIN", "expected": "按 ep5 从官方父模型续训，预期 R1 候选晋升（R25 已证）。"},
+        {"round": 2, "planned_action": "TRAIN", "expected": "无新增 FIT；预期 R2 第二次晋升。"},
+        {"round": 3, "planned_action": "TRAIN or rule-WAIT", "expected": "相同投影；固定版继续训练但预期候选变差，规则版可 WAIT。"},
+        {"round": 4, "planned_action": "TRAIN", "expected": "新增 17065 条 FIT（多数截尾轨迹）；高估风险检查关键。"},
+        {"round": 5, "planned_action": "TRAIN or rule-WAIT", "expected": "若持续无收益，规则可切 ep2 阶段预算或 WAIT。"},
+        {"round": 6, "planned_action": "TRAIN", "expected": "新增 14021 条 FIT；观察 ep2 fallback 是否改善候选质量。"},
+        {"round": 7, "planned_action": "TRAIN", "expected": "新增 15418 条 FIT 与验证集扩容；同轮配对评价。"},
+        {"round": 8, "planned_action": "TRAIN or rule-WAIT", "expected": "风险指标关注 NASA 与严重高估。"},
+        {"round": 9, "planned_action": "TRAIN", "expected": "新增 13624 条 FIT；终测前倒数第二轮。"},
+        {"round": 10, "planned_action": "TRAIN or rule-WAIT", "expected": "新增 12921 条 FIT；最终 clean audit 28752 行与 R25 同口径配对。"}
+      ]
+    }
+  }
+}

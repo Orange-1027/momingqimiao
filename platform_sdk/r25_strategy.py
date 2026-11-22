@@ -33,11 +33,13 @@ DEFAULT_ARMS = {"A": "r25_a_hist_limited", "B": "r25_b_rul_stratified", "C": "r2
 # Frozen recipe menu for the rule-gated arm.  The first entry is the default;
 # a later entry may only be selected through ``select_recipe``'s explainable
 # fallback rule, never by an external model.  Every entry is a frozen arm with
-# its own measured R25 ablation result.
+# its own measured R25/R26 ablation result.
 RULE_RECIPE_MENUS = {
     "A": ["r25_a_hist_limited", "r25_a_quota_mild"],
+    # R26: after two gainless ep5 rounds the rule may try the R25-measured ep2
+    # budget (phase budget) instead of a weaker recipe; both were ten-round tested.
     "B": ["r25_b_rul_stratified", "r25_b_matched_r2"],
-    "C": ["r25_c_ep5", "guarded_current"],
+    "C": ["r25_c_ep5", "r25_c_ep2"],
 }
 RULE_VERSION = "r25-rule-v1"
 IMPROVEMENT_EPSILON = 1e-9

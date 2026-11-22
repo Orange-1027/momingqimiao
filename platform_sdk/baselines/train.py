@@ -52,11 +52,20 @@ QUOTA_POLICY_SHARE = 0.34
 # must stay bit-identical; the added formulas only reweight how strongly rare
 # classes are upweighted (power=0 is plain distribution) so one factor changes.
 CLASS_WEIGHT_POWERS = {"inverse_sqrt": 0.5, "inverse_sqrt_gentle": 0.25, "uniform": 0.0}
-QUOTA_POLICIES = REPLAY_POLICIES + ("class46_mild",)
+QUOTA_POLICIES = REPLAY_POLICIES + ("class46_mild", "class46_mid")
 QUOTA_MILD_SHARE = 0.20
+QUOTA_MID_SHARE = 0.27
 BALANCE_MODES = ("batch_equal", "batch_decay")
 R25_SAMPLING_MODES = ("matched_r2", "matched_r4", "stratified_rul", "device_balanced",
                       "stage_equal", "fd_equal")
+# R26 sampling-composition ablations.  Each one changes exactly one factor
+# relative to its R25 baseline (RUL-bin weighting, per-device row cap, or the
+# long-life share of the R20 censored FIT rows) while keeping N and the update
+# budget identical.
+R26_SAMPLING_MODES = ("stratified_rul_long12", "stratified_rul_long15", "stratified_rul_long18", "stratified_rul_long20",
+                      "device_cap400", "censored_halve")
+ALL_SAMPLING_MODES = R25_SAMPLING_MODES + R26_SAMPLING_MODES
+DEVICE_CAP_ROWS = 400
 # Profile length used by the frozen R6 arm; kept for the raw-pool ablation.
 R25_ARMS = {
     "A": {
@@ -87,6 +96,35 @@ R25_ARMS = {
         "r25_c_fd_equal": {"epochs": 1, "learning_rate": .0002, "sampling": "fd_equal"},
         "r25_c_drop_censored": {"epochs": 1, "learning_rate": .0002, "fit_filter": "drop_censored"},
         "r25_c_overest15": {"epochs": 1, "learning_rate": .0002, "overestimate_weight": 1.5},
+    },
+}
+# R26 arms are kept in their own registry so every R25 arm stays reproducible
+# under `R25_ARMS` and the single-factor ancestry of each R26 arm is explicit.
+R26_ARMS = {
+    "A": {
+        "r26_a_hist_share50": {"recipe_id": "r26_a_hist_share50"},
+        "r26_a_hist_share65": {"recipe_id": "r26_a_hist_share65"},
+        "r26_a_hist_share25": {"recipe_id": "r26_a_hist_share25"},
+        "r26_a_hist_decay09": {"recipe_id": "r26_a_hist_decay09"},
+        "r26_a_quota27": {"recipe_id": "r26_a_quota27"},
+    },
+    "B": {
+        "r26_b_strat_long15": {"epochs": 2, "learning_rate": .0002,
+                               "sampling": "stratified_rul_long15"},
+        "r26_b_strat_long12": {"epochs": 2, "learning_rate": .0002,
+                               "sampling": "stratified_rul_long12"},
+        "r26_b_strat_long18": {"epochs": 2, "learning_rate": .0002,
+                               "sampling": "stratified_rul_long18"},
+        "r26_b_strat_long20": {"epochs": 2, "learning_rate": .0002,
+                               "sampling": "stratified_rul_long20"},
+        "r26_b_device_cap400": {"epochs": 2, "learning_rate": .0002,
+                                "sampling": "device_cap400"},
+    },
+    "C": {
+        "r26_c_ep5_overest12": {"epochs": 5, "learning_rate": .0002, "overestimate_weight": 1.2},
+        "r26_c_ep5_censored_halve": {"epochs": 5, "learning_rate": .0002,
+                                     "sampling": "censored_halve"},
+        "r26_c_ep5_fd_equal": {"epochs": 5, "learning_rate": .0002, "sampling": "fd_equal"},
     },
 }
 
@@ -288,13 +326,14 @@ def replay_fit_indices(by_class, policy):
         raise ValueError("empty fit pool cannot be resampled")
     rng = np.random.default_rng(np.random.SeedSequence(list(QUOTA_SEED)))
     target = dict(counts)
-    if policy in ("class46_heavy", "class46_mild"):
+    if policy in ("class46_heavy", "class46_mild", "class46_mid"):
         if counts[5] == 0:
             order = []
             for label in range(GAS_CLASS_COUNT):
                 order.extend(by_class[label])
             return order[:total]
-        share = QUOTA_POLICY_SHARE if policy == "class46_heavy" else QUOTA_MILD_SHARE
+        share = {"class46_heavy": QUOTA_POLICY_SHARE, "class46_mild": QUOTA_MILD_SHARE,
+                 "class46_mid": QUOTA_MID_SHARE}[policy]
         want46 = int(round(share * total))
         half = want46 // 2
         target[3] = max(counts[3], half)          # research class4 = acetaldehyde
@@ -665,10 +704,12 @@ def metrics(model, data):
 
 def continuation_options(profile, arm):
     """Frozen A-package comparison recipes, with native parent continuation."""
-    if profile in R25_ARMS and arm in R25_ARMS[profile]:
+    if (profile in R25_ARMS and arm in R25_ARMS[profile]):
         # R25 single-factor arms are frozen numbers only; the legal parent,
         # optimizer state, feature scaling and prediction interface are kept.
         return dict(R25_ARMS[profile][arm])
+    if profile in R26_ARMS and arm in R26_ARMS[profile]:
+        return dict(R26_ARMS[profile][arm])
     if profile == "A":
         arm = {"historical_f1": "historical", "teammate_f1": "teammate",
                "teammate_matched_f1": "teammate_matched"}.get(arm, arm)
@@ -728,8 +769,35 @@ def _equal_stratified(indices, total, rng):
     return selected, strata
 
 
-def _r25_sample(profile, model, targets, sampling, groups):
-    """R25 sampling-composition controls that keep N and the update budget fixed."""
+def _weighted_stratified(indices, total, rng, weights):
+    """Draw ``total`` rows with per-stratum weight while keeping N fixed."""
+    keys = sorted(indices)
+    if not keys:
+        raise ValueError("empty stratification")
+    raw = np.asarray([float(weights[key]) for key in keys], dtype=np.float64)
+    raw = raw / raw.sum()
+    exact = raw * total
+    quota = {key: int(np.floor(value)) for key, value in zip(keys, exact)}
+    remainder = total - sum(quota.values())
+    fractional = sorted(keys, key=lambda key: exact[keys.index(key)] - quota[key], reverse=True)
+    for key in fractional[:remainder]:
+        quota[key] += 1
+    selected, strata = [], {}
+    for key in keys:
+        rows = np.asarray(indices[key], dtype=np.int64)
+        need = quota[key]
+        if need <= 0 or not len(rows):
+            strata[key] = {"available": int(len(rows)), "selected": 0}
+            continue
+        picks = rng.choice(rows, size=need, replace=need > len(rows))
+        selected.extend(int(index) for index in picks)
+        strata[key] = {"available": int(len(rows)), "selected": int(need),
+                       "weight": float(weights[key])}
+    return selected, strata
+
+
+def _r25_sample(profile, model, targets, sampling, groups, splits=None):
+    """R25/R26 sampling-composition controls that keep N and the update budget fixed."""
     targets = np.asarray(targets, dtype=np.float64)
     original = np.arange(len(targets))
     seed = np.random.SeedSequence([model.meta["seed"], model.meta["epochs"], 25])
@@ -758,6 +826,64 @@ def _r25_sample(profile, model, targets, sampling, groups):
         strata = {f"rul_bin_{edges[int(key)]:g}": value for key, value in strata.items()}
         detail = {"kind": "rul_stratified_v1", "edges": [float(edge) for edge in edges[:-1]],
                   "allocation": "equal_row_mass_per_bin"}
+    elif sampling in ("stratified_rul_long12", "stratified_rul_long15",
+                      "stratified_rul_long18", "stratified_rul_long20"):
+        if profile != "B":
+            raise ValueError("RUL long-life weighting is registered for profile B")
+        edges = np.asarray([0.0, 100.0, 200.0, 300.0, 500.0, 1000.0, np.inf])
+        bucket = np.searchsorted(edges, targets, side="right") - 1
+        indices = {}
+        for value in sorted(set(int(item) for item in bucket)):
+            indices[str(value)] = original[bucket == value]
+        boost = {"stratified_rul_long12": 1.2, "stratified_rul_long15": 1.5,
+                 "stratified_rul_long18": 1.8, "stratified_rul_long20": 2.0}[sampling]
+        weights = {}
+        for key in indices:
+            low = edges[int(key)]
+            weights[key] = boost if low >= 300.0 else 1.0
+        selected, strata = _weighted_stratified(indices, len(original), rng, weights)
+        strata = {f"rul_bin_{edges[int(key)]:g}": value for key, value in strata.items()}
+        detail = {"kind": "rul_stratified_long_v1",
+                  "edges": [float(edge) for edge in edges[:-1]],
+                  "long_life_boost": boost,
+                  "allocation": "weighted_row_mass_per_bin"}
+    elif sampling == "device_cap400":
+        if profile != "B":
+            raise ValueError("per-device cap is registered for profile B")
+        if not groups or len(groups) != len(original):
+            raise ValueError("per-device cap requires per-row devices")
+        indices = {}
+        for index, group in enumerate(groups):
+            if group is None:
+                raise ValueError("per-device cap requires complete device metadata")
+            indices.setdefault(str(group), []).append(index)
+        cap = min(DEVICE_CAP_ROWS, len(original))
+        pool, strata = [], {}
+        for key in sorted(indices):
+            rows = np.asarray(indices[key], dtype=np.int64)
+            take = min(int(cap), len(rows))
+            picks = rng.permutation(rows)[:take]
+            pool.extend(int(index) for index in picks)
+            strata[key] = {"available": int(len(rows)), "capped": take,
+                           "share": float(take / len(pool)) if pool else 0.0}
+        pool = np.asarray(sorted(pool), dtype=np.int64)
+        selected = rng.choice(pool, size=len(original), replace=True)
+        detail = {"kind": "device_cap_v1", "device_cap_rows": int(cap),
+                  "allocation": "uniform_over_capped_device_pool"}
+    elif sampling == "censored_halve":
+        if profile != "C":
+            raise ValueError("censored weighting is registered for profile C")
+        if not splits or len(splits) != len(original):
+            raise ValueError("censored weighting requires per-row source split")
+        test_mask = np.asarray([str(split) == "test" for split in splits])
+        weights = np.where(test_mask, 0.5, 1.0)
+        probability = weights / weights.sum()
+        selected = rng.choice(len(original), size=len(original), replace=True, p=probability)
+        detail = {"kind": "censored_halve_v1",
+                  "test_split_share_before": float(test_mask.mean()),
+                  "test_split_weight": 0.5,
+                  "test_split_share_after": float(test_mask[selected].mean()),
+                  "allocation": "weighted_draw_with_replacement"}
     elif sampling == "device_balanced":
         if not groups or len(groups) != len(original):
             raise ValueError("device-balanced sampling requires per-row devices")
@@ -789,7 +915,7 @@ def _r25_sample(profile, model, targets, sampling, groups):
             detail = {"kind": "fd_equal_v1", "allocation": "equal_row_mass_per_FD"}
         selected, strata = _equal_stratified(indices, len(original), rng)
     else:
-        raise ValueError("unknown R25 sampling mode")
+        raise ValueError("unknown R25/R26 sampling mode")
     record = {"mode": sampling, "base_rows": int(len(original)),
               "effective_rows": int(len(selected)), "matched_rows": matched_rows,
               "seed": [model.meta["seed"], model.meta["epochs"], 25],
@@ -801,10 +927,10 @@ def _r25_sample(profile, model, targets, sampling, groups):
     return np.asarray(selected, dtype=np.int64), record
 
 
-def continuation_sample(profile, model, targets, sampling, *, groups=None):
+def continuation_sample(profile, model, targets, sampling, *, groups=None, splits=None):
     """Port the teammate's duplication with an optional fixed-update ablation."""
-    if sampling in R25_SAMPLING_MODES:
-        return _r25_sample(profile, model, targets, sampling, groups)
+    if sampling in ALL_SAMPLING_MODES:
+        return _r25_sample(profile, model, targets, sampling, groups, splits)
     if sampling not in ("duplicate", "matched", "uniform"):
         raise ValueError("unknown continuation sampling")
     if profile == "A":
@@ -1087,7 +1213,7 @@ def train_run(profile, train_path, validation_path, output, *, resume=None, epoc
         if recipe is not None or not resume:
             raise ValueError("sampling requires plain continuation from a parent")
         selected, sampling_record = continuation_sample(config["profile"], model, fit_y, sampling,
-                                                        groups=fit_groups)
+                                                        groups=fit_groups, splits=fit_splits)
         fit_x, fit_y = fit_x[selected], fit_y[selected]
     started = time.monotonic()
     records = []

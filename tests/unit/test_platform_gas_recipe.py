@@ -173,9 +173,10 @@ def tamper_checkpoint(source, destination, mutate):
 
 class RecipeConfigTests(unittest.TestCase):
     R25_RECIPE_PREFIX = "r25_a_"
+    R26_RECIPE_PREFIX = "r26_a_"
     # The frozen R25 A ablation matrix may only change the named single factors.
     R25_ALLOWED_WEIGHT_FORMULAS = {"inverse_sqrt", "inverse_sqrt_gentle", "uniform"}
-    R25_ALLOWED_QUOTA_POLICIES = {"class46_heavy", "class46_mild"}
+    R25_ALLOWED_QUOTA_POLICIES = {"class46_heavy", "class46_mild", "class46_mid"}
     R25_ALLOWED_MECHANISM_PATHS = (
         "boundary_hard.enabled", "boundary_hard.temperature",
         "boundary_hard.quota_policy", "class_weights.formula",
@@ -264,10 +265,15 @@ class RecipeConfigTests(unittest.TestCase):
         # registration set must equal the arms actually wired into train.R25_ARMS.
         r25_ids = {recipe_id for recipe_id in recipes
                    if recipe_id.startswith(self.R25_RECIPE_PREFIX)}
-        self.assertEqual({RECIPE_CALIB, RECIPE_NOCALIB} | r25_ids, set(recipes))
+        r26_ids = {recipe_id for recipe_id in recipes
+                   if recipe_id.startswith(self.R26_RECIPE_PREFIX)}
+        self.assertEqual({RECIPE_CALIB, RECIPE_NOCALIB} | r25_ids | r26_ids, set(recipes))
         self.assertEqual({spec["recipe_id"] for spec in sdk_train.R25_ARMS["A"].values()
                           if spec["recipe_id"].startswith(self.R25_RECIPE_PREFIX)},
                          r25_ids)
+        self.assertEqual({spec["recipe_id"] for spec in sdk_train.R26_ARMS["A"].values()
+                          if spec["recipe_id"].startswith(self.R26_RECIPE_PREFIX)},
+                         r26_ids)
         for recipe_id in (RECIPE_CALIB, RECIPE_NOCALIB):
             with self.subTest(recipe_id=recipe_id):
                 recipe = recipes[recipe_id]
@@ -306,6 +312,10 @@ class RecipeConfigTests(unittest.TestCase):
             with self.subTest(recipe_id=recipe_id):
                 self.assert_r25_ablation_is_a_single_factor_derivative(
                     recipe_id, recipes[recipe_id], recipes[RECIPE_NOCALIB])
+        for recipe_id in sorted(r26_ids):
+            with self.subTest(recipe_id=recipe_id):
+                self.assert_r25_ablation_is_a_single_factor_derivative(
+                    recipe_id, recipes[recipe_id], recipes["r25_a_hist_limited"])
 
     def test_legacy_a_json_fields_are_unchanged(self):
         expected = {

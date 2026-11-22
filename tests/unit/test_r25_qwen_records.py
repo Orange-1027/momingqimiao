@@ -202,3 +202,125 @@ def test_retry_failed_records_attempts_and_fields_verification(tmp_path, monkeyp
         "hypothesis": 30, "change_summary": 30, "selection_rationale": 30}
     assert verification["action_consistent_count"] == 30
     assert all(row["usage"]["total_tokens"] == 15 for row in verification["rows"])
+
+
+VALID_REPLY = json.dumps(
+    {"hypothesis": "基于事前计划与当前可见证据，本轮按冻结配方执行 TRAIN 续训并接受门控。" * 2,
+     "change_summary": "执行 TRAIN 续训；候选未通过门控，最终 KEEP 保留父模型。",
+     "selection_rationale": "候选 macro_f1 与 RMSE 门控未通过，因此 KEEP。",
+     "confidence": 0.5}, ensure_ascii=False)
+
+
+class ValidFakeSampler:
+    def __init__(self, *args, **kwargs):
+        self.calls = 0
+
+    def sample(self, messages, max_tokens=records.MAX_TOKENS):
+        self.calls += 1
+        return {"text": VALID_REPLY, "model_id": "fake/4b", "finish_reason": "stop",
+                "usage": {"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
+                "rendered_input_tokens": 10, "latency_ms": 1.0}
+
+
+def make_replay_records(folder, tmp_path):
+    """Write a 30-row records.jsonl shaped like the R25 final artifact."""
+    folder = Path(folder)
+    folder.mkdir(parents=True)
+    plans_obj = plans()
+    rows = []
+    for task in "ABC":
+        run_dir = make_run(tmp_path / ("src-" + task), task)
+        for item in records.build_contexts(task, run_dir, plans_obj):
+            rows.append({"schema": records.SCHEMA,
+                         "call_id": "r25-qwen-%s-r%02d" % (item["task"], item["round"]),
+                         "task": item["task"], "round": item["round"],
+                         "context": item["context"],
+                         "request": {"messages": item["messages"]},
+                         "real_decision": item["real_decision"]})
+    (folder / "records.jsonl").write_text(
+        "\n".join(json.dumps(row, ensure_ascii=False) for row in rows) + "\n",
+        encoding="utf-8")
+    (folder / "manifest.json").write_text(json.dumps({
+        "model_id": "Qwen/Qwen3.8-27B", "records": 30, "complete": True,
+        "plans_sha256": "sha256:source-plans", "run_dirs": {"A": "src-A"}}), encoding="utf-8")
+    return folder
+
+
+def test_replay_mode_reuses_messages_and_records_model(tmp_path, monkeypatch):
+    monkeypatch.setattr(records, "PyTrioSampler", ValidFakeSampler)
+    source = make_replay_records(tmp_path / "r25-final", tmp_path)
+    source_rows = [json.loads(line) for line in
+                   (source / "records.jsonl").read_text(encoding="utf-8").splitlines()]
+
+    class Args:
+        dry_run = False
+        timeout = 1
+        retry_failed = 0
+        model_id = "Qwen/Qwen3.5-4B"
+        replay_records = source / "records.jsonl"
+        compact_history = None
+        plans = None
+        output = tmp_path / "out"
+        runs = {}
+
+    records.main(Args())
+    out_rows = [json.loads(line) for line in
+                (tmp_path / "out" / "records.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert len(out_rows) == 30
+    assert all(row["parsed"] is not None for row in out_rows)
+    for source_row, out_row in zip(source_rows, out_rows):
+        assert out_row["request"]["messages"] == source_row["request"]["messages"]
+        assert out_row["real_decision"] == source_row["real_decision"]
+        assert out_row["input_source"]["mode"] == "replay_records"
+        assert out_row["input_source"]["source_call_id"] == source_row["call_id"]
+    manifest = json.loads((tmp_path / "out" / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["model_id"] == "Qwen/Qwen3.5-4B"
+    assert manifest["input"]["mode"] == "replay_records"
+    assert manifest["input"]["input_variant"] == "full"
+    assert manifest["input"]["records_sha256"].startswith("sha256:")
+    assert manifest["input"]["source_manifest"]["model_id"] == "Qwen/Qwen3.8-27B"
+    assert manifest["plans_sha256"] == "sha256:source-plans"
+    verification = json.loads(
+        (tmp_path / "out" / "fields-verification.json").read_text(encoding="utf-8"))
+    assert verification["model_id"] == "Qwen/Qwen3.5-4B"
+    assert verification["replay"] is True
+    assert verification["all_passed"] is True
+
+
+def test_compact_history_rebuilds_messages(tmp_path, monkeypatch):
+    monkeypatch.setattr(records, "PyTrioSampler", ValidFakeSampler)
+    source = make_replay_records(tmp_path / "r25-final", tmp_path)
+    source_rows = [json.loads(line) for line in
+                   (source / "records.jsonl").read_text(encoding="utf-8").splitlines()]
+
+    class Args:
+        dry_run = False
+        timeout = 1
+        retry_failed = 0
+        model_id = "Qwen/Qwen3.5-4B"
+        replay_records = source / "records.jsonl"
+        compact_history = 2
+        plans = None
+        output = tmp_path / "out"
+        runs = {}
+
+    records.main(Args())
+    out_rows = [json.loads(line) for line in
+                (tmp_path / "out" / "records.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert all(len(row["context"]["own_history"]) <= 2 for row in out_rows)
+    compacted = 0
+    for source_row, out_row in zip(source_rows, out_rows):
+        history = source_row["context"]["own_history"]
+        assert out_row["context"]["own_history"] == history[-2:]
+        assert out_row["input_source"]["input_variant"] == "compact-history-2"
+        if len(history) > 2:
+            compacted += 1
+            assert len(out_row["request"]["messages"][1]["content"]) < len(
+                source_row["request"]["messages"][1]["content"])
+            assert out_row["request"]["messages"][0]["content"] == records.SYSTEM
+            assert out_row["request"]["messages"][1]["content"] == records._prompt(
+                out_row["context"])
+    assert compacted == 21  # rounds 3-10 have more than two history entries
+    manifest = json.loads((tmp_path / "out" / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["input"]["input_variant"] == "compact-history-2"
+    assert manifest["input"]["compact_history"] == 2
