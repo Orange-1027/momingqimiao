@@ -15,6 +15,8 @@ machine-readable records are `deploy/r28-candidate-build.json` and
 | sha256 | **`92eb6c1514bde32df684ca0e2f803196af87e2cefb66eb4253fba1fd35cfc92a`** |
 | format | Docker/containerd OCI image archive (`docker save`; `index.json` + `blobs/sha256/...`) |
 | image tag / ID | `zhixun-r28-sdk:trial-candidate` / `sha256:9eb3a032fb2eec1b62fa62ec06fa15b04f53e961030c2780787f916484fa6c28` |
+| git (algorithm baseline) | `535f750` / tag `r28-accepted` (R28 A_SIMULATED PASS) |
+| git (delivery) | delivery commit `0be40a3`, acceptance-record commit `e953bf4`, tag **`r28-trial-delivery`**; worktree expected: only `platform_sdk/delivery-identity.json` uncommitted (post-`--write` self-referential manifest) |
 
 This is a Docker image archive, **not** a source archive.  The platform
 "Harness image / 镜像" field of the second official trial used exactly this kind
