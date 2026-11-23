@@ -1738,9 +1738,10 @@ class DeliveryPolicyTests(unittest.TestCase):
     def test_dockerfile_copy_coverage_includes_history_runtime_file(self):
         files = di.resolve_copy_files(di.read_dockerfile()["copy"])
         self.assertIn("platform_sdk/baselines/history.py", files)
-        # R25 legitimately adds the frozen strategy module and its risk table to
-        # the runtime image, so the frozen COPY inventory grows 33 -> 35.
-        self.assertEqual(37, len(files))
+        # R25 adds the frozen strategy module and its risk table (33 -> 35);
+        # R27 adds r27_aux.py + numpy_family.py (-> 37); R28 adds aux_family.py
+        # + r28_bearing_family.py (-> 39).
+        self.assertEqual(39, len(files))
         self.assertIn("platform_sdk/r3_history_guard.py", files)
         self.assertIn("platform_sdk/contest_submission.py", files)
 
@@ -1753,8 +1754,10 @@ class DeliveryPolicyTests(unittest.TestCase):
         manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
         source_files = manifest.get("source_files") or {}
         # R25 grows the frozen runtime inventory 33 -> 35 (r25_strategy.py +
-        # r25-risk.json); the manifest is re-rendered by the release owner.
-        self.assertEqual(37, len(source_files))
+        # r25-risk.json); R27 -> 37 (r27_aux + numpy_family); R28 -> 39
+        # (aux_family + r28_bearing_family).  The manifest is re-rendered by the
+        # release owner.
+        self.assertEqual(39, len(source_files))
         self.assertIn("platform_sdk/r3_history_guard.py", source_files)
         self.assertIn("platform_sdk/baselines/history.py", source_files)
         current_a_json = hashlib.sha256(CONFIG_PATH.read_bytes()).hexdigest()

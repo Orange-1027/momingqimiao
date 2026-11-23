@@ -1,0 +1,50 @@
+{
+  "schema": "zhixun.r28-r20-multimodel/1",
+  "scope": "A_SIMULATED",
+  "profile": "high_utilization",
+  "rounds": 10,
+  "locked_terminal": "NEVER_OPEN",
+  "baseline": "R27 accepted state 2799e70 / tag r27-accepted-2799e70; final matrix outputs/experiments/r27-final-20261123 (selected sha A 0ef89ec6 B 44c90413 C 77d9f162); R27 accepted full-length audit A macro_f1 0.963866, B RMSE 636.599 (device-equal 416.809, severe 0.253722), C RMSE 50.970 (NASA 3.7857e9, severe 0.334516); rollback tag r28-baseline",
+  "model_space": {
+    "main_model": "official MLP continuation every round (unchanged; parent/Adam/normalization contract preserved; real weight inheritance checked by lineage every round)",
+    "nested_family": {
+      "implementation": "platform_sdk/r27_aux.py dispatch through platform_sdk/aux_family.py backends; numpy families unchanged (extra_trees/random_forest/ridge) and sklearn HistGradientBoostingRegressor (hgb) added",
+      "contract": "nested auxiliary inside the candidate artifact, declared in code_paths; a family may only add a bounded blended prediction selected on the same current-round public validation rows the candidate gates already use; the main checkpoint identity/lineage/rollback is never replaced; artifact <=64 files/64MiB; official training and predict environments support scikit-learn",
+      "safety": "frozen risk constraints kept verbatim (device RMSE/MAE <= parent+10%, life-stage <= parent+15%, severe overestimate / NASA not worse, minimum gain); non-feasible weight => fall back to plain MLP; missing sklearn/model at predict time => fall back to plain MLP",
+      "switching": {
+        "modes": {"off": "R27/R26 behaviour", "fixed": "same family from the pre-registered start round", "auto": "deterministic auto switch with a pre-registered start round; enable on first legal round, switch off after two enabled non-promoted rounds, retry after two disabled non-promoted rounds"},
+        "start_round": "per-task pre-registered; HGB is not forced from round 1; the start round is justified by offline screening evidence and recorded in the decision record",
+        "decision_isolation": "Qwen never selects family/params/blend/start round/TRAIN/WAIT/PROMOTE/ROLLBACK"
+      }
+    },
+    "target_transforms": "families may train on a target transform (identity/sqrt/log) that is recorded in the declaration; the blend space raw|sqrt is pre-registered per task",
+    "bearing_targeting": "R28 B campaign targets the long-life error bottleneck with pre-registered families/mechanisms (tuned trees, HGB, deeper MLP aux, residual/stage-aware designs); Bearing1_4/Bearing2_4 and short-life stages are protected by the frozen device/stage constraints"
+  },
+  "arms": {
+    "E1": "main MLP only (R27/R26 baseline control, must reproduce the R27 selected sha)",
+    "E1f/E1h": "main MLP + one fixed nested family from the pre-registered start round",
+    "E2": "deterministic rule WAIT/TRAIN + auto family switch",
+    "CB*": "B R28 candidate arms",
+    "CH*": "C R28 candidate arms"
+  },
+  "selection": {
+    "A": "keep R27 pure MLP baseline; adopt a family only if final clean audit macro_f1 >= baseline + 0.002 with worst-batch/min-class-recall not worse (negative result expected; do not force)",
+    "B": "adopt only if final full-length 1679-row audit RMSE improves >= 1% vs R27 E2-B 636.599 with Bearing1_4 and Bearing2_4 not worse than +5% relative, short-life bins not worse, device-equal not worse and severe overestimate not worse; otherwise keep R27 E2-B and report the negative result",
+    "C": "adopt only if final 28752-row audit RMSE improves >= 1% vs R27 E1-C 50.970 with NASA/MAE/severe not worse, every FD subset not worse than +5% and RUL-bin risk not worse; otherwise keep R27 pure MLP and report the negative result",
+    "negative_result_policy": "keep the R27 baseline and report the negative result; never force a family or promotion; no gate is relaxed"
+  },
+  "independent_audit": {
+    "A": "final clean audit union + per-source-batch F1, worst batch, minimum class recall, latest release batch",
+    "B": "frozen R1 full-length 1679 rows + device-equal mean + per-bearing + RUL bins + severe overestimate rate",
+    "C": "validation union 28752 rows + per-FD + engine-equal mean + RUL bins + NASA + severe overestimate rate"
+  },
+  "risk": {"device_guard": "platform_sdk/r25-risk.json unchanged (10% relative RMSE, >=30 rows)", "gates": "contest_submission deterministic gates unchanged; no threshold is relaxed for R28"},
+  "qwen": {
+    "role": "explanation only (hypothesis / change_summary / selection_rationale / confidence)",
+    "final_simulation": "PyTRiO real calls with Qwen/Qwen3.8-27B, 3 tasks x 10 rounds = 30 records",
+    "decision_isolation": "Qwen records copy machine-written TRAIN/WAIT, family/params/blend/start-round, KEEP/PROMOTE/ROLLBACK decisions; Qwen never participates in training or promotion"
+  },
+  "resources": {"numeric_library_threads": 1, "execution": "serial native Windows, 4 core CPU / 8 GB RAM / no GPU / no network; measured, no container limit claim",
+                "container_contract": "4C/8GB/CPU-only/no-network; nested family inference must run in the official predict environment (scikit-learn available; fail-safe fallback to the main MLP)"},
+  "analysis": "single frozen seed per arm; paired descriptive comparison on identical frozen rows; no significance claim; locked terminal never opened; no official trial run or submission"
+}

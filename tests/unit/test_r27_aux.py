@@ -18,8 +18,11 @@ def test_mode_and_family_are_strict(monkeypatch):
     monkeypatch.delenv(r27_aux.MODE_ENV, raising=False)
     monkeypatch.delenv(r27_aux.FAMILY_ENV, raising=False)
     assert r27_aux.mode()["r27_mode"] == "default"
+    # R28 delivered defaults: A off, B/C fixed (family + start round + blend
+    # space are registered per dataset; see test_r28_aux_family.py).
     assert r27_aux.dataset_mode("A")["r27_mode"] == "off"
-    assert r27_aux.dataset_mode("B")["r27_mode"] == "auto"
+    assert r27_aux.dataset_mode("B")["r27_mode"] == "fixed"
+    assert r27_aux.dataset_mode("C")["r27_mode"] == "fixed"
     assert r27_aux.family("A") == {"r27_family": "random_forest", "r27_family_source": "default"}
     monkeypatch.setenv(r27_aux.MODE_ENV, "bogus")
     with pytest.raises(ValueError):
@@ -33,6 +36,10 @@ def test_mode_and_family_are_strict(monkeypatch):
 
 def test_round_plan_fixed_always_enables(monkeypatch):
     monkeypatch.setenv(r27_aux.MODE_ENV, "fixed")
+    monkeypatch.setenv(r27_aux.FAMILY_ENV, "extra_trees")
+    # B's delivered start round is 5 (R28 CB3); the R27 arm sets round 10 so the
+    # fixed-mode contract is asserted above the registered start round.
+    monkeypatch.setenv(r27_aux.ROUND_ENV, "10")
     plan = r27_aux.round_plan("B", [])
     assert plan["enabled"] is True and plan["family"] == "extra_trees"
     assert plan["reason"] == "mode_fixed"
@@ -40,16 +47,20 @@ def test_round_plan_fixed_always_enables(monkeypatch):
 
 def test_round_plan_auto_switch_is_deterministic(monkeypatch):
     monkeypatch.setenv(r27_aux.MODE_ENV, "auto")
+    monkeypatch.setenv(r27_aux.FAMILY_ENV, "extra_trees")
+    monkeypatch.setenv(r27_aux.ROUND_ENV, "10")  # above B's registered start round 5
     # first round: capability test
     assert r27_aux.round_plan("B", [])["reason"] == "first_round_capability_test"
-    enabled_fail = {"round": 1, "r27": {"enabled": True, "attached": True, "promoted": False}}
-    disabled_fail = {"round": 2, "r27": {"enabled": False, "attached": False, "promoted": False}}
+    # History rounds must not precede B's registered start round (5): rounds
+    # before it are excluded from the auto switch evidence.
+    enabled_fail = {"round": 6, "r27": {"enabled": True, "attached": True, "promoted": False}}
+    disabled_fail = {"round": 6, "r27": {"enabled": False, "attached": False, "promoted": False}}
     keep = r27_aux.round_plan("B", [enabled_fail])
     assert keep["reason"] == "keep_previous_family_state" and keep["enabled"] is True
-    switch_off = r27_aux.round_plan("B", [{"round": 1, "r27": {"enabled": True, "promoted": False}},
-                                           {"round": 2, "r27": {"enabled": True, "promoted": False}}])
+    switch_off = r27_aux.round_plan("B", [{"round": 6, "r27": {"enabled": True, "promoted": False}},
+                                           {"round": 7, "r27": {"enabled": True, "promoted": False}}])
     assert switch_off["reason"] == "family_failed_twice_switch_back" and switch_off["enabled"] is False
-    switch_on = r27_aux.round_plan("B", [disabled_fail, {"round": 3, "r27": {"enabled": False, "promoted": False}}])
+    switch_on = r27_aux.round_plan("B", [disabled_fail, {"round": 7, "r27": {"enabled": False, "promoted": False}}])
     assert switch_on["reason"] == "plain_failed_twice_retry_family" and switch_on["enabled"] is True
 
 

@@ -80,7 +80,7 @@ docker build --network none --provenance=false --sbom=false --platform linux/amd
 & $py platform_sdk/offline_smoke.py --image zhixun-r11-sdk:delivery-local --baseline $baseline --output (Join-Path $experiment 'image-smoke.json')
 ```
 
-构建前保证 `platform_sdk` 的 COPY 目录无手工残留的 `__pycache__`/字节码；现役清单覆盖 33 个 runtime 源文件及 18 个 pristine SDK 文件。`platform_sdk/.dockerignore` 已排除解释器缓存与主机侧工具（`delivery_identity.py`、`offline_smoke.py` 等），它们不属于 runtime 交付身份。
+构建前保证 `platform_sdk` 的 COPY 目录无手工残留的 `__pycache__`/字节码；现役清单覆盖 39 个 runtime 源文件及 18 个 pristine SDK 文件（R28 新增嵌套家族后端 `aux_family.py`、`r28_bearing_family.py`）。`platform_sdk/.dockerignore` 已排除解释器缓存与主机侧工具（`delivery_identity.py`、`offline_smoke.py` 等），它们不属于 runtime 交付身份。
 
 ## 历史第二轮 R6 配方与回放勘误
 

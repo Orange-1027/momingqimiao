@@ -1,0 +1,81 @@
+{
+  "schema": "zhixun.r28-pre-registered-plans/1",
+  "scope": "A_SIMULATED",
+  "written_at": "2026-11-23T09:25+08:00",
+  "stage": "R28 final ten-round simulation (delivered defaults): A = pure MLP (unchanged, negative family result); B = fixed nested mlp_sqrt_ens3 from round 5 (CB3, -3.25%, all protections pass); C = fixed nested sklearn HGB sqrt-target from round 1 with sqrt blend space (E1h, -7.48%, all gates pass). Written after the R28 per-task pre-registrations (outputs/experiments/r28-b/PREREGISTRATION.md, outputs/experiments/r28-c/PREREGISTRATION.md) and after arm selection from the paired ten-round experiments, BEFORE the final A/B/C run results are read or the Qwen records are generated.",
+  "context": {
+    "baseline": "R27 accepted state 2799e70 / tag r27-accepted-2799e70; final matrix outputs/experiments/r27-final-20261123 (A 0ef89ec6 macro-F1 0.963866, B 44c90413 RMSE 636.599, C 77d9f162 RMSE 50.970). R28 takeover re-ran E1-A/E1-B/E2-B/E1-C on the R28 frozen tree: selected sha and all ten round decisions identical, summary deep-diff 0 (outputs/experiments/r28-repro/).",
+    "model_space_evidence": {
+      "r27_screening": "outputs/experiments/r27-screening/REPORT.md: 9 task-round x 66 model fits on the per-round clean audit; C sklearn HGB sqrt-target 48.65/47.22/47.21 vs MLP 52.02/51.05/50.97 (R1 only the NASA tail failed); B sklearn ET passed R1/R5/R10 but Bearing1_4 +34-38%.",
+      "r27_erratum": "R27's nested family for C applied the sqrt inverse at selection time but not at predict time; the R27 E1f-C/E2-C candidate RMSEs (79.9-103.4) are reproduced bit-for-bit by that bug and 49.9-51.2 by the fixed path (verifier replay: outputs/experiments/r28-repro/erratum-c-sqrt.json). Therefore R27's 'C nested family negative transfer' is invalidated by a measurement bug; A/E1-A, B/E2-B and C/E1-C baselines are unaffected.",
+      "B": "outputs/experiments/r28-b/DIAGNOSIS.md + REPORT.md: 99% of the B MSE sits in the two long-life bins (RUL>500) and 95% in Bearing3_4; kNN feature-conditional ceiling 637.59 shows the long-life rows are label-shifted and cannot be recovered from these features; the official 1x24 MLP is under-fit. The family mlp_sqrt_ens3 (wide single-hidden MLP on sqrt target, 3-seed average, pure NumPy forward) improves the short/medium bands; CB3 = 615.91 (-3.25%) with all protections PASS; CB1 (fixed w=1.0) rejected on +6.9% Bearing1_4; CB2/CB4/CB5 auto-mode arms 627.60 with the inherited auto-history quirk; start-round 5 confirmed safe by CB3/CB4/CB5.",
+      "C": "outputs/experiments/r28-c/: sklearn HistGradientBoostingRegressor (sqrt target) integrated as a pluggable aux-family backend with joblib payload + MLP fail-safe; ten-round fixed arm E1h = 47.1582 (-7.48%, NASA 1.92e9 vs 3.79e9, severe 0.2701 vs 0.3345, all FD subsets better); rule+auto arm E2h = 47.0432 (-7.70%) but requires the global R25 'rule' policy, which would regress A; shipped C default is therefore E1h under the unchanged production policy 'fixed'."
+    },
+    "adopted_change_candidates": {
+      "A": "none: keep the R27 pure-MLP baseline (negative result, no family attach)",
+      "B": "fixed nested mlp_sqrt_ens3 from round 5 (CB3); main checkpoint remains the real platform-parent continuation, only candidate predictions are blended inside the frozen risk constraints",
+      "C": "fixed nested sklearn HGB (HistGradientBoostingRegressor, sqrt target) from round 1 with the sqrt blend space (E1h); fail-safe fallback to the main MLP when sklearn/model is unavailable at predict time"
+    },
+    "qwen_model": "Qwen/Qwen3.8-27B (PyTRiO real calls; 4B validation from R26 remains below the 28/30 field-verification bar)",
+    "selection_rules": {
+      "A": "adopt a family only if final clean audit macro-F1 >= R27 E1-A + 0.002 with worst-batch F1 and min-class-recall not worse; negative result expected, never force a family",
+      "B": "adopt only if final full-length 1679-row RMSE improves >= 1% vs R27 E2-B 636.599 with Bearing1_4 <= 264.34, Bearing2_4 <= 351.39, (0,100] <= 275.49, (100,200] <= 359.92, severe <= 0.25372 and device-equal <= 416.81; otherwise keep R27 baseline",
+      "C": "adopt only if final 28752-row audit RMSE improves >= 1% vs R27 E1-C 50.970 with NASA/MAE/severe not worse and every FD subset <= baseline +5%; otherwise keep R27 baseline",
+      "switching": "the auto family switch remains supported and is exercised by the paired arms (B CB2/CB4/CB5 and C E2h); the delivered defaults use the deterministic fixed mode because it is the pre-registered winner; the inherited R27 auto-history record-shape quirk is fixed behind CONTEST_R27_SWITCH_HISTORY=fixed (default legacy keeps R27 byte-identical) and validated separately",
+      "negative_result_policy": "keep the R27 baseline and report the negative result; never force a family or a promotion; no gate threshold is relaxed; the locked terminal set is never opened"
+    }
+  },
+  "tasks": {
+    "A": {
+      "task_role": "气体分类; 保持 R27 纯 MLP 有效基线, 验证嵌套家族在分类任务上无净收益时自动不附加",
+      "final_arm": "pure MLP (A off)",
+      "frozen_constraints": ["R20 协议与释放时序", "官方父 checkpoint 与 Adam/标准化继承", "锁定终测永不打开", "门控不放宽", "class46 类配额与历史采样配方不变"],
+      "round_hypotheses": [
+        {"round": 1, "expected": "FIT 仅 445 行; 家族无可行增益, 保持纯 MLP 续训"},
+        {"round": 2, "expected": "同一投影, 规则版可 WAIT; 纯 MLP 基线继续"},
+        {"round": 3, "expected": "新增 1495 条 FIT; 只允许确定性子集与门控决定是否使用候选"},
+        {"round": 4, "expected": "无新增 FIT; 不重复无效训练"},
+        {"round": 5, "expected": "新增 130 条 FIT; 公开验证改善时允许 PROMOTE"},
+        {"round": 6, "expected": "新增 164 条 FIT; 逐类召回与最差批次风险检查"},
+        {"round": 7, "expected": "新增 2189 条 FIT; 只按冻结配方继续"},
+        {"round": 8, "expected": "新增 3464 条 FIT; 最差批次/最低类召回不恶化"},
+        {"round": 9, "expected": "新增 667 条 FIT; 记录为无家族净利润的负结果"},
+        {"round": 10, "expected": "新增 2760 条 FIT; 最终 clean audit 1996 行与 R27 E1-A 配对, 预期 macro-F1 约 0.9639"}
+      ]
+    },
+    "B": {
+      "task_role": "轴承 RUL; 攻长寿命误差: 长寿命箱 (RUL>500) 占 99% MSE, 用受冻结设备/寿命阶段约束的嵌套宽 MLP sqrt-target 家族改善短/中寿命段并避免设备负迁移",
+      "final_arm": "fixed nested mlp_sqrt_ens3 from round 5 (raw blend; target transform internal to the backend; params frozen)",
+      "frozen_constraints": ["主 MLP 仍真实续训父 checkpoint", "冻结逐设备守卫 10%/30 行", "短寿命阶段 (0,100], (100,200] 不恶化", "严重高估率不恶化", "锁定终测永不打开", "风险门控不放宽"],
+      "round_hypotheses": [
+        {"round": 1, "expected": "start_round=5 未到, 家族不启用, 纯 MLP 链 (before_registered_start_round)"},
+        {"round": 2, "expected": "仍不启用; 父模型按冻结配方续训, Bearing1_4 风险保持 R27 水平"},
+        {"round": 3, "expected": "仍不启用; 无家族附加"},
+        {"round": 4, "expected": "仍不启用; 设备守卫持续检查 Bearing1_4"},
+        {"round": 5, "expected": "Bearing1_5 首次进入 FIT; 家族在累计 FIT 上训练, 预期可附加并 PROMOTE (CB3 证据 w=0.50)"},
+        {"round": 6, "expected": "父模型更新; 家族重训, 风险约束决定是否继续附加"},
+        {"round": 7, "expected": "合法轮次内继续按固定模式尝试家族; 预期权重提高 (CB3 证据 w=0.75)"},
+        {"round": 8, "expected": "Bearing2_5 进入 FIT, 家族重训; 预期权重 1.00"},
+        {"round": 9, "expected": "无新增 FIT; 候选只在不恶化保护项时 PROMOTE"},
+        {"round": 10, "expected": "最终 1679 行全长审计; 预期 RMSE 约 616 (-3.25%), Bearing1_4/2_4 与短寿命段全部通过保护"}
+      ]
+    },
+    "C": {
+      "task_role": "发动机 RUL; 把 R27 筛选获胜的 sklearn HGB sqrt-target 作为可部署嵌套家族接入正式 Harness, 验证十轮链上的实际净收益",
+      "final_arm": "fixed nested hgb (HistGradientBoostingRegressor, sqrt target, sqrt blend space) from round 1",
+      "frozen_constraints": ["主 MLP ep5 链不变", "NASA/MAE/严重高估/寿命阶段门控不放宽", "每个 FD 子集不劣化", "截尾轨迹按 R20 协议使用", "锁定终测永不打开", "predict 端 sklearn 缺失时回退主 MLP"],
+      "round_hypotheses": [
+        {"round": 1, "expected": "113089 条 FIT; HGB 在 sqrt 目标上训练, NASA 尾风险由冻结约束检查; 预期附加 w=0.75 并 PROMOTE (E1h 证据)"},
+        {"round": 2, "expected": "同一投影; 候选无可行增益, KEEP 父模型"},
+        {"round": 3, "expected": "同一投影; 保持 KEEP"},
+        {"round": 4, "expected": "新增 17065 条截尾 FIT; 家族重训, 风险约束决定是否附加"},
+        {"round": 5, "expected": "新增 14618 条 FIT; 预期 w=1.00 并 PROMOTE"},
+        {"round": 6, "expected": "新增 14021 条 FIT; 预期 w=1.00 并 PROMOTE"},
+        {"round": 7, "expected": "新增 15418 条 FIT; 验证集扩容, 候选不得劣化 NASA/MAE"},
+        {"round": 8, "expected": "新增 13513 条 FIT; 严重高估率检查"},
+        {"round": 9, "expected": "新增 13624 条 FIT; 终测前倒数第二轮"},
+        {"round": 10, "expected": "新增 12921 条 FIT; 最终 28752 行审计与 R27 E1-C 50.970 配对, 预期约 47.16 (-7.48%), NASA/MAE/severe/各 FD 全部改善"}
+      ]
+    }
+  }
+}

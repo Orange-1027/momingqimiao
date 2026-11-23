@@ -157,7 +157,7 @@ class ManifestRecomputeTests(unittest.TestCase):
                         "delivery identity check failed: %r" % report["problems"])
         self.assertEqual({"added": [], "removed": [], "changed": []},
                          report["drift"])
-        self.assertEqual(37, len(self.manifest["source_files"]))
+        self.assertEqual(39, len(self.manifest["source_files"]))
 
     def test_git_provenance_is_live_for_a_tracked_manifest(self):
         # Legitimate new fact: the repository now has commits, so the frozen
@@ -307,10 +307,11 @@ class DockerfileCoverageTests(unittest.TestCase):
                          "missing=%r unrecorded=%r"
                          % (sorted(copied - set(self.source_files)),
                             sorted(set(self.source_files) - copied)))
-        # R25 legitimately grows the runtime COPY inventory 33 -> 35
-        # (r25_strategy.py + r25-risk.json); the release owner re-renders the
-        # stored manifest from the same current tree.
-        self.assertEqual(37, len(copied),
+        # R25 grows the runtime COPY inventory 33 -> 35 (r25_strategy.py +
+        # r25-risk.json); R27 adds r27_aux.py + numpy_family.py -> 37; R28 adds
+        # aux_family.py + r28_bearing_family.py -> 39.  The release owner
+        # re-renders the stored manifest from the same current tree.
+        self.assertEqual(39, len(copied),
                          "runtime source file count changed; update the confirmed "
                          "delivery list and the manifest deliberately")
 
@@ -353,8 +354,12 @@ class DockerfileCoverageTests(unittest.TestCase):
     def test_runtime_imports_are_covered_by_copied_files(self):
         problems, count = di._runtime_import_requirements(self.source_files)
         self.assertEqual([], problems)
-        # R25 adds the frozen r25_strategy runtime module imported by the
-        # submission entry, so the local runtime import count grows 9 -> 10.
+        # R25 adds r25_strategy (9 -> 10); R27 adds r27_aux (-> 11); R28 keeps
+        # 11 because the nested-family backend modules (aux_family,
+        # r28_bearing_family, numpy_family) are imported lazily by r27_aux and
+        # are therefore not counted by this direct-import check of the
+        # submission entry itself.  Their presence in the image is verified by
+        # the bidirectional Dockerfile COPY <-> manifest check (39/39) instead.
         self.assertEqual(11, count,
                          "unexpected local runtime import count; the image may be "
                          "missing a module the submission imports")

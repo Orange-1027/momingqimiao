@@ -142,8 +142,12 @@ def run(args):
     config = json.loads(args.config.read_bytes())
     require(config["scope"] == "A_SIMULATED" and config["locked_terminal"] == "NEVER_OPEN", "Wrong scope")
     arm = args.arm if args.policy == "fixed" else None
+    r27_params = resolve_r27_params(args.r27_params)
     config.update(experiment=args.label, task=args.task, policy=args.policy, injected_arm=args.arm,
                   guard=args.guard, r27_mode=args.r27_mode, r27_family=args.r27_family,
+                  r27_start_round=args.r27_start_round, r27_params=r27_params,
+                  r27_blend_space=args.r27_blend_space,
+                  r27_switch_history=args.r27_switch_history,
                   protocol_sha256=protocol.protocol_sha,
                   initial_checkpoint_sha256=sha(protocol.checkpoint),
                   git_head=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
@@ -155,6 +159,18 @@ def run(args):
                   risk_sha256=sha(ROOT / "platform_sdk/r25-risk.json"),
                   train_sha256=sha(ROOT / "platform_sdk/baselines/train.py"),
                   python=sys.version, numpy=np.__version__)
+    if args.r27_mode == "default":
+        # Provenance for the delivered run: exactly which registered defaults the
+        # (unset) aux environment resolved to.
+        config["r27_delivered_defaults"] = {
+            "env_exported": "none",
+            "modes": dict(r27_aux.DEFAULT_MODES),
+            "families": dict(r27_aux.DEFAULT_FAMILIES),
+            "start_rounds": dict(r27_aux.DEFAULT_START_ROUNDS),
+            "blend_spaces": dict(r27_aux.DEFAULT_BLEND_SPACES),
+            "blend_space_arithmetic": "sqrt blends on the sqrt scale and squares back; "
+                                      "raw is the R27 arithmetic",
+        }
     (out / "frozen-config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
     host = ReplayHost(protocol, out)
     work = out / "work"
@@ -164,10 +180,29 @@ def run(args):
             del os.environ[name]
     os.environ.update(CONTEST_WORK=str(work), CONTEST_TRIAL2="1", CONTEST_GAS_HISTORY="off",
                       CONTEST_AUX_MODE="off", CONTEST_TRAINING_POLICY="legacy")
-    if args.r27_mode != "off":
+    if args.r27_mode == "default":
+        # Delivered configuration: export NO aux env at all so r27_aux resolves
+        # its per-dataset registered defaults verbatim (A off / B fixed
+        # mlp_sqrt_ens3 from round 5 / C fixed hgb from round 1 with sqrt blend).
+        pass
+    elif args.r27_mode == "off":
+        # R27 provenance fix: an unset CONTEST_R27_MODE means "default", so an
+        # "off" baseline run previously still tried the nested family on B.
+        # Always export the explicit mode.
+        os.environ["CONTEST_R27_MODE"] = "off"
+    else:
         os.environ["CONTEST_R27_MODE"] = args.r27_mode
         if args.r27_family:
             os.environ["CONTEST_R27_FAMILY"] = args.r27_family
+        if args.r27_start_round != 1:
+            os.environ["CONTEST_R27_START_ROUND"] = str(args.r27_start_round)
+        if args.r27_blend_space != "raw":
+            os.environ["CONTEST_R27_BLEND_SPACE"] = args.r27_blend_space
+    if r27_params:
+        os.environ["CONTEST_R27_PARAMS"] = json.dumps(r27_params, ensure_ascii=False,
+                                                      separators=(",", ":"))
+    if args.r27_switch_history:
+        os.environ["CONTEST_R27_SWITCH_HISTORY"] = args.r27_switch_history
     if args.policy == "static":
         os.environ[f"CONTEST_R19_ARM_{args.task}"] = "static"
         os.environ["CONTEST_R25_MODE"] = "off"
@@ -184,6 +219,9 @@ def run(args):
     with (out / "rounds.jsonl").open("xb") as results, (out / "events.jsonl").open("x", encoding="utf-8") as events:
         for number in range(1, 11):
             started = time.monotonic()
+            # Explicit round index for the R27/R28 start-round gate and for the
+            # auto-switch evidence (the platform derives it from prior records).
+            os.environ["CONTEST_R27_ROUND"] = str(number)
             directory = out / f"projection-{number:02d}"
             paths, evidence = protocol.project(number, directory)
             parent = host.artifacts[host.parent_id]
@@ -278,7 +316,30 @@ def run(args):
         "scope": "A_SIMULATED", "wall_seconds": time.monotonic() - wall_start,
         "cpu_seconds": time.process_time() - cpu_start, "terminal_rows_scored": 0,
         "policy": args.policy, "injected_arm": args.arm, "guard": args.guard,
-        "r27_mode": args.r27_mode, "r27_family": args.r27_family}, indent=2), encoding="utf-8")
+        "r27_mode": args.r27_mode, "r27_family": args.r27_family,
+        "r27_start_round": args.r27_start_round, "r27_params": r27_params,
+        "r27_blend_space": args.r27_blend_space,
+        "r27_switch_history": args.r27_switch_history,
+        "r27_delivered_defaults_used": args.r27_mode == "default"}, indent=2), encoding="utf-8")
+
+
+def resolve_r27_params(raw):
+    """Parse ``--r27-params``: a JSON object string or a path to a JSON file."""
+    if raw is None:
+        return None
+    text = raw
+    if not raw.lstrip().startswith("{"):
+        path = Path(raw)
+        if not path.is_file():
+            raise SystemExit("--r27-params must be a JSON object string or an existing file: %s" % raw)
+        text = path.read_text(encoding="utf-8")
+    try:
+        value = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise SystemExit("--r27-params is not valid JSON: %s" % exc)
+    if not isinstance(value, dict):
+        raise SystemExit("--r27-params must decode to a JSON object")
+    return value
 
 
 if __name__ == "__main__":
@@ -291,8 +352,28 @@ if __name__ == "__main__":
     parser.add_argument("--label", required=True)
     parser.add_argument("--guard", choices=("on", "off"), default="off",
                         help="enable the pre-registered R25 B device guard")
-    parser.add_argument("--r27-mode", choices=("off", "fixed", "auto"), default="off",
-                        help="R27 nested multi-model family mode")
+    parser.add_argument("--r27-mode", choices=("default", "off", "fixed", "auto"), default="off",
+                        help="aux family mode; 'default' exports no aux env so the delivered "
+                             "per-dataset registered defaults are exercised verbatim")
     parser.add_argument("--r27-family", default=None,
-                        help="R27 pure-numpy family (default is registered per task)")
-    run(parser.parse_args())
+                        help="aux family (default is registered per task; R27 numpy: "
+                             "extra_trees/random_forest/ridge, R28: hgb)")
+    parser.add_argument("--r27-start-round", type=int, default=1,
+                        help="first round that may try the nested family (default 1 = R27)")
+    parser.add_argument("--r27-params", default=None,
+                        help="JSON object (or path to one) merged over the backend default params")
+    parser.add_argument("--r27-blend-space", choices=("raw", "sqrt"), default="raw",
+                        help="blend space for the coarse weight grid (default raw = R27)")
+    parser.add_argument("--r27-switch-history", choices=("legacy", "fixed"), default=None,
+                        help="auto-switch history reader; legacy = R27-identical, "
+                             "fixed reads plan.enabled + the promotion outcome")
+    args = parser.parse_args()
+    if args.r27_start_round < 1:
+        parser.error("--r27-start-round must be >= 1")
+    if args.r27_mode == "default" and (
+            args.r27_family is not None or args.r27_start_round != 1
+            or args.r27_blend_space != "raw"):
+        parser.error("--r27-mode default uses the delivered per-dataset defaults; "
+                     "do not pass --r27-family/--r27-start-round/--r27-blend-space with it "
+                     "(use --r27-mode fixed/auto for explicit arms)")
+    run(args)

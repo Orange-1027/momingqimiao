@@ -1,4 +1,4 @@
-"""R27 nested multi-model auxiliary: a pure-NumPy family candidate next to the MLP.
+"""R27/R28 nested multi-model auxiliary: a family candidate next to the MLP.
 
 Contract boundary (verified from ``platform_sdk/sdk/HARNESS_SDK.md`` and the
 organiser clarification recorded in ``aux_models.py``):
@@ -12,11 +12,28 @@ organiser clarification recorded in ``aux_models.py``):
   every round -- the nested family may only *add* a bounded blended prediction,
   never replace the parent identity or bypass the deterministic risk gates.
 
-This module therefore never trains the main model.  It trains one pure-NumPy
+This module therefore never trains the main model.  It trains one auxiliary
 family from the same already-authorized FIT rows as the round, selects a coarse
 blend weight on the same current-round public validation rows the candidate
 gates already use, and records the full declaration in the decision record.
 Every failure path falls back to the plain MLP prediction.
+
+R28 keeps the frozen selection/risk constraints and declaration format and moves
+the family implementations behind ``platform_sdk/aux_family.py`` backends:
+
+* R27 pure-NumPy ``extra_trees`` / ``random_forest`` / ``ridge`` (unchanged
+  files, params, defaults and behaviour -- ``aux_r27.npz`` + ``aux_r27.json``);
+* R28 sklearn ``HistGradientBoostingRegressor`` (``aux_r28_hgb.joblib`` +
+  ``aux_r28_hgb.json``) for the C-MAPSS RUL task, with a fail-safe fallback to
+  the main MLP whenever sklearn, joblib or the payload is unavailable;
+* optional extension backends registered by ``platform_sdk/r28_bearing_family.py``.
+
+New per-run switches (all default to the frozen R27 behaviour):
+
+* ``CONTEST_R27_PARAMS``      JSON object merged over the backend default params;
+* ``CONTEST_R27_BLEND_SPACE`` ``raw`` (default) or ``sqrt`` (blend on sqrt scale);
+* ``CONTEST_R27_START_ROUND`` first round that may try the family (default 1);
+  before it ``round_plan`` returns ``enabled=False`` with an explainable reason.
 """
 import hashlib
 import json
@@ -26,20 +43,53 @@ from pathlib import Path
 
 import numpy as np
 
+try:
+    import aux_family
+except ImportError:  # pragma: no cover - direct script use without PYTHONPATH
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import aux_family
+
 MODE_ENV = "CONTEST_R27_MODE"
 FAMILY_ENV = "CONTEST_R27_FAMILY"
+PARAMS_ENV = "CONTEST_R27_PARAMS"
+BLEND_SPACE_ENV = "CONTEST_R27_BLEND_SPACE"
+START_ROUND_ENV = "CONTEST_R27_START_ROUND"
+ROUND_ENV = "CONTEST_R27_ROUND"
+SWITCH_HISTORY_ENV = "CONTEST_R27_SWITCH_HISTORY"
 MODES = ("off", "fixed", "auto", "default")
-# Final-ten-round choice: only B showed a net win for the nested family; A/C
-# keep the R26 MLP baseline (their ten-round chains lost or broke promotions).
-DEFAULT_MODES = {"A": "off", "B": "auto", "C": "off"}
+SWITCH_HISTORIES = ("legacy", "fixed")
+# Delivered R28 configuration (verified by the ten-round R28 paired runs):
+#   B = fixed mlp_sqrt_ens3 from round 5 (CB3: 615.91, -3.25%, all protections pass)
+#   C = fixed hgb sqrt-target with the sqrt blend space from round 1
+#       (E1h: 47.1582, -7.48%, all protections pass)
+#   A keeps the R27/R26 pure-MLP baseline (negative result).
+# An explicit env mode/family/start/blend overrides these defaults, so the R27
+# experiment arms stay reproducible by passing their explicit env values.
+DEFAULT_MODES = {"A": "off", "B": "fixed", "C": "fixed"}
+#: R27 pure-NumPy families (kept for callers that introspect the frozen list);
+#: the live dispatch table is :func:`aux_family.names` (R27 families + R28 HGB +
+#: optional extension backends).
 FAMILIES = ("extra_trees", "random_forest", "ridge")
-AUX_NPZ = "aux_r27.npz"
-AUX_JSON = "aux_r27.json"
-DECLARATION_FORMAT = "zhixun.r27-nested-family/1"
+AUX_NPZ = aux_family.NUMPY_MODEL_FILE
+AUX_JSON = aux_family.NUMPY_DECLARATION
+DECLARATION_FORMAT = aux_family.DECLARATION_FORMAT
 BLEND_WEIGHTS = (0.10, 0.15, 0.25, 0.50, 0.75, 1.00)
 MIN_GAIN = {"A": 0.002, "B": 0.003, "C": 0.002}
-DEFAULT_FAMILIES = {"A": "random_forest", "B": "extra_trees", "C": "random_forest"}
+DEFAULT_FAMILIES = {"A": "random_forest", "B": "mlp_sqrt_ens3", "C": "hgb"}
+#: Per-dataset delivered start round (first round that may try the family).
+DEFAULT_START_ROUNDS = {"A": 1, "B": 5, "C": 1}
+#: Per-dataset delivered blend space (raw = R27 arithmetic; sqrt = blend on sqrt scale).
+DEFAULT_BLEND_SPACES = {"A": "raw", "B": "raw", "C": "sqrt"}
 AUX_SEED_SALT = 20261124
+#: R27 applied a sqrt target transform for the C regression task by default; the
+#: R27-screening HGB winner is the same sqrt-target configuration.
+DEFAULT_TARGET_TRANSFORMS = {"C": "sqrt"}
+_FALLBACK_LOGGED = set()
+
+
+def families():
+    """Every family the aux layer can dispatch to (registry order)."""
+    return aux_family.names()
 
 
 def mode():
@@ -62,9 +112,94 @@ def dataset_mode(dataset):
 def family(task):
     raw = os.environ.get(FAMILY_ENV)
     value = DEFAULT_FAMILIES[task] if raw is None else raw
-    if value not in FAMILIES:
+    if value not in families():
         raise ValueError("unknown R27 family: %s" % value)
     return {"r27_family": value, "r27_family_source": "default" if raw is None else "env"}
+
+
+def params_override():
+    """Per-run backend parameter override from ``CONTEST_R27_PARAMS`` (JSON object)."""
+    raw = os.environ.get(PARAMS_ENV)
+    if raw is None or not raw.strip():
+        return {}
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError("CONTEST_R27_PARAMS is not valid JSON: %s" % exc)
+    if not isinstance(value, dict):
+        raise ValueError("CONTEST_R27_PARAMS must be a JSON object")
+    return value
+
+
+def blend_space(dataset=None):
+    """Blend space: explicit env override, else the per-dataset delivered default."""
+    raw = os.environ.get(BLEND_SPACE_ENV)
+    if raw is None:
+        if dataset is None:
+            return "raw"
+        return DEFAULT_BLEND_SPACES.get(dataset, "raw")
+    if raw not in aux_family.BLEND_SPACES:
+        raise ValueError("unknown R27 blend space: %s" % raw)
+    return raw
+
+
+def blend_space_source(dataset=None):
+    return ("env" if os.environ.get(BLEND_SPACE_ENV) is not None
+            else "registered_default")
+
+
+def start_round(dataset=None):
+    """Start round: explicit env override, else the per-dataset delivered default."""
+    raw = os.environ.get(START_ROUND_ENV)
+    if raw is None or not raw.strip():
+        if dataset is None:
+            return 1
+        return int(DEFAULT_START_ROUNDS.get(dataset, 1))
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        raise ValueError("unknown R27 start round: %s" % raw)
+    if value < 1:
+        raise ValueError("R27 start round must be >= 1: %s" % raw)
+    return value
+
+
+def start_round_source():
+    return ("env" if os.environ.get(START_ROUND_ENV) is not None
+            else "registered_default")
+
+
+def switch_history():
+    """Auto-switch history reader: ``legacy`` (R27-identical) or ``fixed``."""
+    raw = os.environ.get(SWITCH_HISTORY_ENV)
+    value = "legacy" if raw is None else raw
+    if value not in SWITCH_HISTORIES:
+        raise ValueError("unknown R27 switch history mode: %s" % value)
+    return value
+
+
+def current_round(prior_records):
+    """Round index of the round being planned.
+
+    The local runner exports ``CONTEST_R27_ROUND`` per round; on the platform the
+    index is derived from the verified prior decision records (highest completed
+    round + 1), which is exactly the state the submission already receives.
+    """
+    raw = os.environ.get(ROUND_ENV)
+    if raw is not None and raw.strip():
+        try:
+            value = int(raw)
+        except (TypeError, ValueError):
+            raise ValueError("unknown R27 round: %s" % raw)
+        if value < 1:
+            raise ValueError("R27 round must be >= 1: %s" % raw)
+        return value
+    highest = 0
+    for entry in prior_records or []:
+        number = entry.get("round") if isinstance(entry, dict) else None
+        if isinstance(number, int) and not isinstance(number, bool) and number > highest:
+            highest = number
+    return highest + 1
 
 
 # ---------------------------------------------------------------------------
@@ -80,37 +215,98 @@ def _prior_aux(entry):
     return None
 
 
+def _promoted_from_entry(entry):
+    """Whether that round's candidate artifact became the selected parent.
+
+    The decision record always carries ``candidate_artifact_id`` and
+    ``selected_artifact_id``; the aux result record itself has no ``promoted``
+    field in R27, so the fixed switch-history mode derives it here.
+    """
+    if not isinstance(entry, dict):
+        return False
+    candidate = entry.get("candidate_artifact_id")
+    selected = entry.get("selected_artifact_id")
+    return bool(candidate) and candidate == selected
+
+
+def _history_entry(entry, history_mode):
+    """One prior-round history item, read the R27 way or the fixed way.
+
+    ``legacy`` reproduces R27 byte-for-byte: only the aux result record's own
+    top-level ``enabled``/``promoted`` keys are read (R27 wrote neither, so both
+    were always False).  ``fixed`` reads the plan state and derives the promotion
+    outcome from the decision record so the designed two-strike switch works.
+    """
+    record = _prior_aux(entry)
+    if record is None:
+        return None
+    number = entry.get("round") if isinstance(entry, dict) else None
+    if history_mode == "fixed":
+        plan = record.get("plan") if isinstance(record.get("plan"), dict) else {}
+        enabled = record.get("enabled")
+        if enabled is None:
+            enabled = plan.get("enabled")
+        promoted = record.get("promoted")
+        if promoted is None:
+            promoted = _promoted_from_entry(entry)
+        return {"round": number, "enabled": bool(enabled),
+                "attached": bool(record.get("attached")), "promoted": bool(promoted)}
+    return {"round": number, "enabled": bool(record.get("enabled")),
+            "attached": bool(record.get("attached")),
+            "promoted": bool(record.get("promoted"))}
+
+
 def round_plan(dataset, prior_records):
     """Decide whether this round tries the nested family, deterministically.
 
     ``fixed`` always enables it; ``auto`` is an explainable switch:
-    * first round: enabled (capability test on the earliest legal window);
+    * first round at/after the registered start round: enabled (capability test);
     * keep the previous state unless evidence says otherwise;
     * after two consecutive enabled rounds that were not promoted -> switch off
       for one round (fall back to the plain MLP chain);
     * after two consecutive disabled rounds that were not promoted -> switch on
       again (retry the family with the newer cumulative FIT).
+
+    ``CONTEST_R27_START_ROUND`` (default 1) protects early rounds: before it the
+    plan is ``enabled=False`` with ``reason=before_registered_start_round`` in
+    every non-off mode, and the rounds before it are excluded from the auto
+    switch history so the first enabled round after it is a capability test.
     """
+    start = start_round(dataset)
+    round_index = current_round(prior_records)
     selected = dataset_mode(dataset)
     chosen_family = family(dataset)
+    history_mode = switch_history()
+    context = {**selected, **chosen_family, "start_round": start,
+               "start_round_source": start_round_source(),
+               "blend_space": blend_space(dataset),
+               "blend_space_source": blend_space_source(dataset),
+               "round_index": round_index}
+    if history_mode != "legacy":
+        context["switch_history"] = history_mode
     if selected["r27_mode"] == "off":
-        return {"enabled": False, "family": None, "reason": "mode_off", **selected, **chosen_family}
+        return {"enabled": False, "family": None, "reason": "mode_off", **context}
+    if round_index < start:
+        return {"enabled": False, "family": chosen_family["r27_family"],
+                "reason": "before_registered_start_round", "switch": "off", **context}
     if selected["r27_mode"] == "fixed":
         return {"enabled": True, "family": chosen_family["r27_family"], "reason": "mode_fixed",
-                "switch": "fixed", **selected, **chosen_family}
+                "switch": "fixed", **context}
+    history_source = list(prior_records or [])
+    if start > 1:
+        # Rounds before the registered start round never tried the family, so
+        # they must not count as failed-family or failed-plain evidence.
+        history_source = [entry for entry in history_source
+                          if isinstance(entry, dict) and (entry.get("round") or 0) >= start]
     history = []
-    for entry in (prior_records or [])[-2:]:
-        record = _prior_aux(entry)
-        if record is None:
-            continue
-        history.append({"round": entry.get("round") if isinstance(entry, dict) else None,
-                        "enabled": bool(record.get("enabled")),
-                        "attached": bool(record.get("attached")),
-                        "promoted": bool(record.get("promoted"))})
+    for entry in history_source[-2:]:
+        item = _history_entry(entry, history_mode)
+        if item is not None:
+            history.append(item)
     if not history:
         return {"enabled": True, "family": chosen_family["r27_family"],
                 "reason": "first_round_capability_test", "switch": "on",
-                "history": history, **selected, **chosen_family}
+                "history": history, **context}
     enabled_streak = 0
     for item in reversed(history):
         if item["enabled"] and not item["promoted"]:
@@ -126,29 +322,20 @@ def round_plan(dataset, prior_records):
     if len(history) >= 2 and enabled_streak >= 2:
         return {"enabled": False, "family": chosen_family["r27_family"],
                 "reason": "family_failed_twice_switch_back", "switch": "off",
-                "history": history, **selected, **chosen_family}
+                "history": history, **context}
     if len(history) >= 2 and disabled_streak >= 2:
         return {"enabled": True, "family": chosen_family["r27_family"],
                 "reason": "plain_failed_twice_retry_family", "switch": "on",
-                "history": history, **selected, **chosen_family}
+                "history": history, **context}
     previous = history[-1]["enabled"]
     return {"enabled": previous, "family": chosen_family["r27_family"],
             "reason": "keep_previous_family_state", "switch": "keep",
-            "history": history, **selected, **chosen_family}
+            "history": history, **context}
 
 
 # ---------------------------------------------------------------------------
-# pure-numpy family training wrapper
+# family training wrapper (dispatch through aux_family backends)
 # ---------------------------------------------------------------------------
-def _family_module():
-    try:
-        import numpy_family  # noqa: F401
-    except ImportError:
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        import numpy_family  # noqa: F401
-    return numpy_family
-
-
 def _ids_sha256(ids):
     return "sha256:" + hashlib.sha256("\n".join(sorted(str(item) for item in ids)).encode()).hexdigest()
 
@@ -158,9 +345,12 @@ def _predict_main(model, x):
 
 
 def _select_weight(dataset, main_predictions, family_predictions, expected, groups, classes,
-                   *, parent_predictions=None):
+                   *, parent_predictions=None, blend_space="raw"):
     """Pick the coarse blend weight on the current public validation rows."""
     from baselines.train import metrics
+
+    def blend(row_main, row_family, weight):
+        return aux_family.blend(row_main, row_family, weight, blend_space)
 
     def score(prediction):
         if dataset == "A":
@@ -220,12 +410,8 @@ def _select_weight(dataset, main_predictions, family_predictions, expected, grou
     reference_score = score(reference_predictions)
     candidates = []
     for weight in (0.0,) + BLEND_WEIGHTS:
-        if dataset == "A":
-            blended = (1.0 - weight) * main_predictions + weight * family_predictions
-            result = score(blended)
-        else:
-            blended = (1.0 - weight) * main_predictions + weight * family_predictions
-            result = score(blended)
+        blended = blend(main_predictions, family_predictions, weight)
+        result = score(blended)
         result["weight"] = weight
         candidates.append(result)
     primary = "macro_f1_fixed6" if dataset == "A" else "rmse"
@@ -246,7 +432,7 @@ def _select_weight(dataset, main_predictions, family_predictions, expected, grou
         for row in candidates:
             if row["weight"] <= 0:
                 continue
-            blended = (1.0 - row["weight"]) * main_predictions + row["weight"] * family_predictions
+            blended = blend(main_predictions, family_predictions, row["weight"])
             devices = per_device(blended)
             device_ok = all(value <= main_devices[name] * 1.10 + 1e-9
                             for name, value in devices.items() if name in main_devices)
@@ -274,6 +460,7 @@ def _select_weight(dataset, main_predictions, family_predictions, expected, grou
                              for row in candidates],
               "selected_weight": (best["weight"] if best else 0.0),
               "selected_metrics": best, "primary": primary,
+              "blend_space": blend_space,
               "selection_note": ("coarse weight grid on the same current-round public "
                                  "validation rows the existing candidate gates use; a "
                                  "minimum gain and the frozen risk constraints are required")
@@ -281,22 +468,45 @@ def _select_weight(dataset, main_predictions, family_predictions, expected, grou
     return record
 
 
+def resolve_family_params(backend, task):
+    """Frozen backend defaults merged with the optional ``CONTEST_R27_PARAMS`` object."""
+    params = dict(backend.default_params(task))
+    params.update(params_override())
+    return params
+
+
+def _target_transform(dataset, task, params):
+    """Declared target transform: env override, else the frozen R27 default rule.
+
+    R27 wrote ``"identity"`` outside the C regression task and ``"sqrt"`` for C;
+    both spellings are frozen here so a default run keeps R27's exact
+    declaration bytes.
+    """
+    override = params.pop("target_transform", None)
+    if override is None:
+        override = DEFAULT_TARGET_TRANSFORMS.get(dataset) if task == "regression" else None
+    transform = "identity" if override is None else override
+    if transform not in aux_family.TARGET_TRANSFORMS:
+        raise ValueError("unknown target transform: %r" % (transform,))
+    return transform
+
+
 def build_candidate(dataset, task, train_data, validation_data, main_model, *, family_name,
                     seed, round_index, plan, parent_model=None):
-    """Train one family on the authorized FIT rows and return the blend decision."""
-    family = _family_module()
+    """Train one family backend on the authorized FIT rows and return the blend decision."""
+    backend = aux_family.get(family_name)
     x = np.asarray(train_data["x"], dtype=np.float64)
     y = np.asarray(train_data["y"])
-    params = ({"alpha": 1.0, "fit_intercept": True, "standardize": True}
-              if family_name == "ridge" else {"n_estimators": 40, "max_depth": 8})
-    target_transform = "sqrt" if (dataset == "C" and task == "regression") else "identity"
-    fit_y = np.sqrt(y) if target_transform == "sqrt" else y
-    model = family.train_family(family_name, task, x, fit_y,
-                                seed=int(seed) + AUX_SEED_SALT, params=params)
+    params = resolve_family_params(backend, task)
+    target_transform = _target_transform(dataset, task, params)
+    space = blend_space(dataset)
+    if task != "regression" and space != "raw":
+        raise ValueError("sqrt blend space is regression-only")
+    fit_y = aux_family.target_forward(y, target_transform)
+    model = backend.train(task, x, fit_y, seed=int(seed) + AUX_SEED_SALT, params=params)
     validation_x = np.asarray(validation_data["x"], dtype=np.float64)
-    family_predictions = family.predict_family(model, validation_x)
-    if target_transform == "sqrt":
-        family_predictions = np.square(np.maximum(family_predictions, 0.0))
+    native = np.asarray(backend.predict(model, validation_x), dtype=np.float64)
+    family_predictions = aux_family.target_inverse(native, target_transform)
     main_predictions = _predict_main(main_model, validation_x)
     parent_predictions = (_predict_main(parent_model, validation_x)
                           if parent_model is not None else main_predictions)
@@ -304,7 +514,8 @@ def build_candidate(dataset, task, train_data, validation_data, main_model, *, f
     groups = validation_data.get("groups") or [None] * len(expected)
     classes = main_model.meta.get("classes") or []
     selection = _select_weight(dataset, main_predictions, family_predictions, expected, groups,
-                               classes, parent_predictions=parent_predictions)
+                               classes, parent_predictions=parent_predictions,
+                               blend_space=space)
     weight = float(selection["selected_weight"])
     declaration = {
         "format": DECLARATION_FORMAT, "enabled": bool(plan.get("enabled")),
@@ -321,55 +532,104 @@ def build_candidate(dataset, task, train_data, validation_data, main_model, *, f
                         "rows; the blend weight uses only the current public validation rows "
                         "already used for candidate selection; no terminal rows are read"),
     }
-    wrapped = AuxBlendedModel(main_model, model, weight, declaration) if weight > 0 else main_model
+    # Optional R28 fields are appended only when they differ from the frozen R27
+    # defaults, so an R27 NumPy run still writes the exact R27 declaration bytes.
+    if space != "raw":
+        declaration["blend_space"] = space
+    if int(plan.get("start_round") or 1) != 1:
+        declaration["start_round"] = int(plan["start_round"])
+    if getattr(backend, "records_params", False):
+        declaration["family_params"] = dict(params)
+    wrapped = AuxBlendedModel(main_model, model, weight, declaration, backend=backend) if weight > 0 else main_model
     return {"attached": weight > 0, "weight": weight, "model": wrapped,
             "family_model": model, "declaration": declaration,
-            "selection": selection, "reason": None if weight > 0 else "no_feasible_blend_gain"}
+            "selection": selection, "reason": None if weight > 0 else "no_feasible_blend_gain",
+            "family_params": dict(params), "blend_space": space,
+            "target_transform": target_transform}
 
 
 # ---------------------------------------------------------------------------
 # serialization / prediction
 # ---------------------------------------------------------------------------
+def _backend_for(declaration):
+    return aux_family.get((declaration or {}).get("family"))
+
+
 def save_aux(directory, r27):
+    """Write the backend payload + the frozen declaration into ``directory``."""
     directory = Path(directory)
-    family = _family_module()
-    family.save_family(directory / AUX_NPZ, r27["family_model"])
-    (directory / AUX_JSON).write_text(
-        json.dumps(r27["declaration"], ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+    declaration = r27["declaration"]
+    backend = _backend_for(declaration)
+    payload = backend.save(directory, r27["family_model"])
+    declaration_name = backend.declaration_names[0]
+    (directory / declaration_name).write_text(
+        json.dumps(declaration, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
         encoding="utf-8")
-    return [AUX_NPZ, AUX_JSON]
+    return [*payload, declaration_name]
 
 
 def _file_sha256(path):
-    import hashlib
     return "sha256:" + hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-class AuxBlendedModel:
-    """Main MLP + nested pure-NumPy family with a frozen blend weight."""
+def _note_fallback(backend_name, exc):
+    """Log one aux fallback reason per process to stderr (never stdout)."""
+    reason = "%s:%s" % (backend_name, type(exc).__name__)
+    if reason in _FALLBACK_LOGGED:
+        return
+    _FALLBACK_LOGGED.add(reason)
+    try:
+        print(json.dumps({"event": "predict_aux_fallback", "backend": backend_name,
+                          "reason": reason, "detail": str(exc)[:200]}, ensure_ascii=True,
+                         allow_nan=False), file=sys.stderr, flush=True)
+    except (OSError, ValueError):
+        pass
 
-    def __init__(self, main, family_model, weight, declaration):
+
+class AuxBlendedModel:
+    """Main MLP + nested auxiliary family with a frozen blend weight.
+
+    Prediction is fail-safe by construction: any backend/predict problem returns
+    the plain main-MLP prediction, so the formal predict worker never crashes.
+    """
+
+    def __init__(self, main, family_model, weight, declaration, backend=None):
         self._main = main
         self._family = family_model
         self._weight = float(weight)
-        self._declaration = declaration
+        self._declaration = dict(declaration or {})
+        self._backend = backend if backend is not None else _backend_for(self._declaration)
+        self._target_transform = self._declaration.get("target_transform", "identity")
+        self._blend_space = self._declaration.get("blend_space", "raw")
+        self._degraded = None
         self.meta = dict(main.meta)
-        self.meta["r27_aux"] = {"family": declaration["family"],
+        self.meta["r27_aux"] = {"family": self._declaration.get("family"),
                                 "blend_weight": self._weight,
                                 "attached": True}
 
     def __getattr__(self, name):
         return getattr(self._main, name)
 
+    def family_predictions(self, x):
+        """Original-scale family predictions (inverse transform is applied here)."""
+        native = np.asarray(self._backend.predict(self._family, x), dtype=np.float64)
+        return aux_family.target_inverse(native, self._target_transform)
+
     def predict(self, x):
         x = np.asarray(x, dtype=np.float64)
         main = np.asarray(self._main.predict(x), dtype=np.float64)
         if self._weight <= 0:
             return main
-        family = np.asarray(_family_module().predict_family(self._family, x), dtype=np.float64)
-        if family.shape != main.shape:
+        try:
+            family = self.family_predictions(x)
+            blended = aux_family.blend(main, family, self._weight, self._blend_space)
+            if not np.all(np.isfinite(blended)):
+                raise ValueError("non-finite auxiliary blend")
+            return blended
+        except (Exception) as exc:  # noqa: BLE001 - fail safe to the main MLP
+            self._degraded = "%s: %s" % (type(exc).__name__, exc)
+            _note_fallback(self._declaration.get("family"), exc)
             return main
-        return (1.0 - self._weight) * main + self._weight * family
 
     def validate(self):
         return self._main.validate()
@@ -383,34 +643,47 @@ def load_checkpoint_predictor(checkpoint_path):
     checkpoint_path = Path(checkpoint_path)
     main = __import__("baselines.model", fromlist=["Model"]).Model.load(checkpoint_path)
     directory = checkpoint_path.parent
-    aux_json = directory / AUX_JSON
-    aux_npz = directory / AUX_NPZ
-    if not (aux_json.is_file() and aux_npz.is_file()):
-        return main
-    try:
-        declaration = json.loads(aux_json.read_bytes())
-        if declaration.get("format") != DECLARATION_FORMAT or not declaration.get("attached"):
-            return main
-        family = _family_module()
-        family_model = family.load_family(aux_npz)
-        if family_model.get("meta", {}).get("task") != main.meta.get("task"):
-            return main
-        if int(family_model.get("meta", {}).get("feature_count", -1)) != len(main.meta["paths"]):
-            return main
-        weight = float(declaration.get("blend_weight") or 0.0)
-        if not 0 < weight <= 1:
-            return main
-        return AuxBlendedModel(main, family_model, weight, declaration)
-    except (OSError, ValueError, KeyError, TypeError):
-        return main
+    for backend in aux_family.backends():
+        for declaration_name in backend.declaration_names:
+            declaration_path = directory / declaration_name
+            if not declaration_path.is_file():
+                continue
+            try:
+                declaration = json.loads(declaration_path.read_bytes())
+                if declaration.get("format") != DECLARATION_FORMAT:
+                    raise ValueError("unexpected R27 declaration format")
+                if not declaration.get("attached"):
+                    continue
+                if declaration.get("family") != backend.name:
+                    continue
+                model = backend.load(directory)
+                info = backend.describe(model) or {}
+                if info.get("task") != main.meta.get("task"):
+                    raise ValueError("auxiliary task differs from the checkpoint")
+                if int(info.get("feature_count", -1)) != len(main.meta["paths"]):
+                    raise ValueError("auxiliary feature count differs from the checkpoint")
+                weight = float(declaration.get("blend_weight") or 0.0)
+                if not 0 < weight <= 1:
+                    raise ValueError("auxiliary blend weight is out of range")
+                return AuxBlendedModel(main, model, weight, declaration, backend=backend)
+            except (Exception) as exc:  # noqa: BLE001 - missing sklearn/model must not crash predict
+                _note_fallback(backend.name, exc)
+                continue
+    return main
 
 
 def aux_inventory(directory):
     """Bounded identity of the aux files that travel with one artifact."""
     directory = Path(directory)
     files = {}
-    for name in (AUX_NPZ, AUX_JSON):
-        path = directory / name
-        if path.is_file():
-            files[name] = {"sha256": _file_sha256(path), "bytes": path.stat().st_size}
+    for backend in aux_family.backends():
+        for name in (*backend.model_files, *backend.declaration_names):
+            path = directory / name
+            if path.is_file():
+                files[name] = {"sha256": _file_sha256(path), "bytes": path.stat().st_size}
     return files
+
+
+def aux_backends():
+    """Registry/diagnostic evidence for the decision record."""
+    return aux_family.status()

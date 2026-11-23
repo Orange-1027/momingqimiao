@@ -28,7 +28,7 @@
 构建上下文 `platform_sdk/`，定义文件 `platform_sdk/Dockerfile`：
 
 - `ARG BASE_IMAGE=zhixun-r11-delivery:local`（`FROM ${BASE_IMAGE}`）；依赖由该 base image 提供（其构建输入为 `requirements.lock.txt` 的 main 环境口径与 `deploy/delivery/Dockerfile`）。
-- 当前 R18 runtime 源文件共 **33** 个，逐文件 SHA-256 见清单 `source_files`。官方 SDK 1.0.2 按原离线方式安装。
+- 当前 R28 runtime 源文件共 **39** 个（R25 起 33→35，R27 起 35→37，R28 新增 `aux_family.py` 与 `r28_bearing_family.py`），逐文件 SHA-256 见清单 `source_files`。官方 SDK 1.0.2 按原离线方式安装。
 - 构建上下文过滤：`platform_sdk/.dockerignore` 只排除 `__pycache__`/字节码、主机侧工具（`delivery_identity.py`、`offline_smoke.py` 等）与密钥；这些都不是 runtime 文件，不在 `source_files` 清单内。
 - 构建命令模板：`docker build --network none --provenance=false --sbom=false --platform linux/amd64 -t <local-tag> platform_sdk`。
 - **清单不记录 image ID**：docker tag 是可变量，image ID / `docker save` tar digest 由实际构建后的证据记录；不得用 tag 或 tar 摘要冒充源码/镜像身份。
@@ -119,7 +119,7 @@ docker build --network none --provenance=false --sbom=false --platform linux/amd
 & $py platform_sdk/offline_history_check.py --baseline $baseline --image <r2b-image-tag> --output (Join-Path $experiment 'history-image-check.json')
 ```
 
-构建前请保证 COPY 目录无手工残留的 `__pycache__`/字节码；`platform_sdk/.dockerignore` 已排除解释器缓存与主机侧工具，当前清单固定 33 个 runtime 源文件的身份，不把解释器缓存当源码。
+构建前请保证 COPY 目录无手工残留的 `__pycache__`/字节码；`platform_sdk/.dockerignore` 已排除解释器缓存与主机侧工具，当前清单固定 39 个 runtime 源文件的身份，不把解释器缓存当源码。
 
 ## 5. 当前候选的真实宿主待验证项
 
