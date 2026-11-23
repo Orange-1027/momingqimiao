@@ -1,5 +1,7 @@
 # Deployment
 
+R28 官方试运行交付以本目录为入口：交付手册见 [R28_TRIAL_DELIVERY.md](R28_TRIAL_DELIVERY.md)，准入报告见 [docs/r28-trial-admission.md](../docs/r28-trial-admission.md)。构建/验收记录为 `r28-candidate-build.json`、`r28-docker-acceptance.json`；交付物为 Docker 镜像 TAR（不是源码 TAR），上传路径与 SHA-256 见交付手册。
+
 `deploy/delivery/` 保留第十一轮实际 Harness 三任务基座的构建入口。现役 R18 SDK 候选以该基座构建，当前候选和证据指针见[当前交付事实](../docs/current-evidence.md)。
 
 - 构建与验收驱动：`scripts/round11_delivery.py`

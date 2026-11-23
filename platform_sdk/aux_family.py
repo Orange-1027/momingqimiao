@@ -370,10 +370,47 @@ class HistGradientBoostingBackend(Backend):
         return np.asarray(model["estimator"].predict(matrix), dtype=np.float64)
 
     def save(self, directory, model):
+        """Persist the trained HGB payload in a numpy-version-portable form.
+
+        Compatibility fix for the official trial delivery: sklearn keeps the
+        fit-time ``_feature_subsample_rng`` (a ``numpy.random.Generator``) on
+        the estimator.  numpy 2.x pickles that object with module paths that
+        numpy 1.x cannot resolve, so a payload written under the research
+        environment (numpy 2.1.3) cannot be unpickled by the official
+        numpy 1.26.4 prediction environment -- ``r27_aux`` would then fall
+        back to the plain main MLP (safe but lossy).  The attribute is never
+        read by ``predict``, so it is removed from the serialised copy only
+        (the live model is not mutated) and the stripped state is recorded in
+        the payload for provenance.  Predictions are numerically unchanged;
+        this is a serialisation-only change, not a model-recipe change.
+        """
+        import copy
         import joblib
 
         path = Path(directory) / self.model_files[0]
-        joblib.dump(model, path, compress=3)
+        payload = model
+        estimator = model.get("estimator")
+        stripped = []
+        if estimator is not None and hasattr(estimator, "__dict__"):
+            portable_state = dict(vars(estimator))
+            for key, value in list(portable_state.items()):
+                if key == "_feature_subsample_rng" or isinstance(
+                        value, (np.random.Generator, np.random.RandomState)):
+                    portable_state.pop(key, None)
+                    stripped.append(key)
+            if stripped:
+                estimator_copy = copy.copy(estimator)
+                for key in stripped:
+                    estimator_copy.__dict__.pop(key, None)
+                payload = dict(model)
+                payload["estimator"] = estimator_copy
+                payload["serialization"] = {
+                    "format": "zhixun.r28-hgb-numpy-portable/1",
+                    "stripped_estimator_state": stripped,
+                    "note": "predict-time irrelevant fit state removed so the "
+                            "payload loads under both numpy 1.26 and numpy 2.x",
+                }
+        joblib.dump(payload, path, compress=3)
         return [self.model_files[0]]
 
     def load(self, directory):

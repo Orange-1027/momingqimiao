@@ -291,3 +291,32 @@ def test_nonfinite_blend_falls_back_to_main(tmp_path, monkeypatch):
                         lambda model, x: np.full(len(x), np.nan))
     predictions = loaded.predict(validation["x"])
     assert np.array_equal(predictions, main.predict(validation["x"]))
+
+
+def test_saved_payload_is_numpy_version_portable(tmp_path):
+    """R28 trial-delivery compatibility: the saved payload must not carry numpy
+    random-state objects that numpy 1.x (the official env) cannot unpickle.
+
+    sklearn keeps the fit-time ``_feature_subsample_rng`` on the estimator; that
+    attribute is never read by ``predict``.  ``save`` strips it from the
+    serialised copy only, records what was stripped, and predictions stay
+    bit-identical.  This is a serialisation-only fix, not a model change.
+    """
+    import joblib
+
+    backend = aux_family.get("hgb")
+    x, y = _synthetic()
+    model = backend.train("regression", x, y, seed=7, params=_small_params())
+    predictions = backend.predict(model, x)
+    backend.save(tmp_path, model)
+    payload = joblib.load(tmp_path / "aux_r28_hgb.joblib")
+    stripped = payload["serialization"]["stripped_estimator_state"]
+    assert "_feature_subsample_rng" in stripped
+    estimator_state = vars(payload["estimator"])
+    assert not any(isinstance(value, (np.random.Generator, np.random.RandomState))
+                   for value in estimator_state.values()), estimator_state.keys()
+    # The live model is not mutated by the save path.
+    assert hasattr(model["estimator"], "_feature_subsample_rng")
+    assert np.array_equal(backend.predict(payload, x), predictions)
+    reloaded = backend.load(tmp_path)
+    assert np.array_equal(backend.predict(reloaded, x), predictions)

@@ -3,8 +3,11 @@
 # in the image; host-side tooling, bytecode caches and local state must not be
 # copied (they are not part of the delivery identity).
 __pycache__/
+**/__pycache__/
 *.py[cod]
+**/*.py[cod]
 *.pyo
+**/*.pyo
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/

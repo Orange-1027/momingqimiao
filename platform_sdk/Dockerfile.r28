@@ -1,0 +1,95 @@
+# syntax=docker/dockerfile:1
+# R28 official-platform trial delivery image.
+#
+# This is the official-format delivery image prepared for the R28 platform trial
+# run.  It follows the exact lineage of the second official trial run
+# (2026-11-18): the runtime interpreter is the official /opt/official Python
+# 3.11.18 environment with numpy 1.26.4 and the pristine contest_harness 1.0.4
+# SDK installed from the official trial2 image, while the final image itself is
+# assembled from python:3.11-slim so that the official trial2 image's release
+# environment variables (CONTEST_TRAINING_POLICY=qwen, CONTEST_GAS_HISTORY=state,
+# CONTEST_STRATEGY_THINKING=0, ...) are NOT inherited: the R28 skeleton
+# (Dockerfile.r19 / the R19-R23 formal images) used the same clean assembly.
+#
+# Differences from the delivery-identity image (platform_sdk/Dockerfile):
+#   * the installed SDK is contest_harness 1.0.4 (the official package the
+#     official host actually used), not the legacy 1.0.2 source;
+#   * R28 runtime adds the nested-family backend modules and the delivered
+#     per-dataset defaults;
+#   * the scikit-learn runtime stack is copied from the pinned local delivery
+#     base image into the official env because the official env ships NumPy only
+#     while the R28 C nested family needs sklearn HistGradientBoostingRegressor.
+#     Verified in-container: sklearn 1.5.2 / scipy 1.17.1 import, fit, predict and
+#     joblib/pickle round-trip against numpy 1.26.4.
+#
+# Official 1.0.4 envelope: CCE sandbox 2 CPU cores / 4 GiB RAM, /workspace 4 GiB,
+# output + temp 1 GiB each.  The image is measured against that envelope.
+#
+# Build (from the repository root, Docker Desktop running, no network):
+#   python deploy/build_r28.py
+
+ARG BASE_IMAGE=zhixun-r11-sdk:official-trial2-sdk104-20261118
+ARG DEPS_IMAGE=zhixun-r11-delivery:local
+ARG PYTHON_BASE=python:3.11-slim
+
+# Stage 1: the official trial2 image supplies the official /opt/official
+# environment (numpy 1.26.4, contest_harness 1.0.4 installed) and the official
+# SDK 1.0.4 entry template.
+FROM ${BASE_IMAGE} AS official
+# Stage 2: the pinned local delivery image supplies the scikit-learn stack
+# (main environment lock: sklearn 1.5.2 / scipy 1.17.1 / joblib 1.6.0).
+FROM ${DEPS_IMAGE} AS pydeps
+# Stage 3: clean assembly base (same Python 3.11.18 minor as the official env).
+FROM ${PYTHON_BASE}
+
+USER root
+COPY --from=official /opt/official /opt/official
+COPY --from=official /app/harness.py /app/harness.py
+
+# scikit-learn runtime stack for the C nested HGB family (official env is NumPy
+# only).  numpy itself is intentionally NOT copied: the official env keeps its
+# pinned numpy 1.26.4.
+COPY --from=pydeps /opt/harness/lib/python3.11/site-packages/sklearn /opt/official/lib/python3.11/site-packages/sklearn
+COPY --from=pydeps /opt/harness/lib/python3.11/site-packages/scipy /opt/official/lib/python3.11/site-packages/scipy
+COPY --from=pydeps /opt/harness/lib/python3.11/site-packages/joblib /opt/official/lib/python3.11/site-packages/joblib
+COPY --from=pydeps /opt/harness/lib/python3.11/site-packages/cloudpickle /opt/official/lib/python3.11/site-packages/cloudpickle
+COPY --from=pydeps /opt/harness/lib/python3.11/site-packages/threadpoolctl.py /opt/official/lib/python3.11/site-packages/threadpoolctl.py
+COPY --from=pydeps /opt/harness/lib/python3.11/site-packages/scipy.libs /opt/official/lib/python3.11/site-packages/scipy.libs
+COPY --from=pydeps /opt/harness/lib/python3.11/site-packages/scikit_learn.libs /opt/official/lib/python3.11/site-packages/scikit_learn.libs
+COPY --from=pydeps /opt/harness/lib/python3.11/site-packages/scikit_learn-1.5.2.dist-info /opt/official/lib/python3.11/site-packages/scikit_learn-1.5.2.dist-info
+COPY --from=pydeps /opt/harness/lib/python3.11/site-packages/scipy-1.17.1.dist-info /opt/official/lib/python3.11/site-packages/scipy-1.17.1.dist-info
+COPY --from=pydeps /opt/harness/lib/python3.11/site-packages/joblib-1.6.0.dist-info /opt/official/lib/python3.11/site-packages/joblib-1.6.0.dist-info
+COPY --from=pydeps /opt/harness/lib/python3.11/site-packages/cloudpickle-3.1.2.dist-info /opt/official/lib/python3.11/site-packages/cloudpickle-3.1.2.dist-info
+COPY --from=pydeps /opt/harness/lib/python3.11/site-packages/threadpoolctl-3.8.0.dist-info /opt/official/lib/python3.11/site-packages/threadpoolctl-3.8.0.dist-info
+
+# R28 Harness runtime: the same runtime source set the delivery identity pins
+# (39 files), minus the legacy SDK 1.0.2 source tree which is replaced by the
+# installed official 1.0.4 package in /opt/official.
+WORKDIR /app
+COPY contest_submission.py round_decision.py training_strategy.py r25_strategy.py \
+     r27_aux.py aux_family.py numpy_family.py r28_bearing_family.py r25-risk.json \
+     lineage.py r3_history_guard.py r17_budget.py trial2_policy.py trial2-gas-risk.json \
+     eval_adequacy.py aux_models.py /app/
+COPY baselines /app/baselines
+COPY aux /app/aux
+
+# Delivered defaults (verified by the R28 final A/B/C simulation with
+# --r27-mode default): A off / B fixed mlp_sqrt_ens3 start 5 raw / C fixed hgb
+# start 1 sqrt.  No CONTEST_R27_* override is set on purpose: the registered
+# defaults in r27_aux.py are the delivered configuration.  CONTEST_R25_MODE=fixed
+# is the unchanged production training policy.  CONTEST_STRATEGY_THINKING is
+# intentionally NOT set: the code default is False (source="default"), which is
+# the verified R28 behaviour.  The platform injects the PyTRiO key/transport at
+# run time; no credential is baked into this image.
+ENV PATH="/opt/official/bin:${PATH}" PYTHONPATH=/app \
+    CONTEST_SUBMISSION=contest_submission CONTEST_TRIAL2=1 \
+    CONTEST_TRAINING_POLICY=legacy CONTEST_R25_MODE=fixed \
+    CONTEST_GAS_RECIPE=legacy CONTEST_GAS_HISTORY=off \
+    CONTEST_AUX_MODE=off \
+    BASELINE_CPU_THREADS=1 CUDA_VISIBLE_DEVICES="" \
+    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+    PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+
+USER 65534:65534
+ENTRYPOINT ["python3", "/app/harness.py"]
+CMD ["describe"]

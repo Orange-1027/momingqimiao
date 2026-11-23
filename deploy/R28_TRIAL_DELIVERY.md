@@ -1,0 +1,72 @@
+# R28 official-trial delivery manual (image + TAR)
+
+This directory contains the R28 official-platform trial delivery prepared on top
+of the accepted R28 system (`git 535f750`, tag `r28-accepted`).  The admission
+report is [`docs/r28-trial-admission.md`](../docs/r28-trial-admission.md); the
+machine-readable records are `deploy/r28-candidate-build.json` and
+`deploy/r28-docker-acceptance.json`.
+
+## What to upload
+
+| field | value |
+|---|---|
+| file | `outputs/deliveries/r28-trial-20261123/harness-r28-trial-candidate.tar` |
+| bytes | **136,129,024** (129.8 MiB) |
+| sha256 | **`92eb6c1514bde32df684ca0e2f803196af87e2cefb66eb4253fba1fd35cfc92a`** |
+| format | Docker/containerd OCI image archive (`docker save`; `index.json` + `blobs/sha256/...`) |
+| image tag / ID | `zhixun-r28-sdk:trial-candidate` / `sha256:9eb3a032fb2eec1b62fa62ec06fa15b04f53e961030c2780787f916484fa6c28` |
+
+This is a Docker image archive, **not** a source archive.  The platform
+"Harness image / 镜像" field of the second official trial used exactly this kind
+of file (`harness-sdk-1.0.4.tar`, 72,218,112 B, sha256 `ddea6b23...` for the
+2026-11-18 trial); the R28 file follows the same convention.
+
+## Local verification (before upload)
+
+```powershell
+cd D:\zhixun-engine
+docker load -i outputs\deliveries\r28-trial-20261123\harness-r28-trial-candidate.tar
+docker image inspect zhixun-r28-sdk:trial-candidate --format "{{.Id}}"
+docker run --rm --network none zhixun-r28-sdk:trial-candidate describe
+# expected: {"protocol":"contest.harness.workspace.v2","model_access":"host_gateway_rpc","sdk":"contest_harness","sdk_version":"1.0.4","tasks":["classification","regression"]}
+python deploy\run_r28_acceptance.py   # PASS + archive/image/evidence aggregation
+```
+
+## What the image contains
+
+- Official runtime: `python 3.11.18`, `numpy 1.26.4`, official
+  `contest_harness 1.0.4` installed in `/opt/official` (from the official trial2
+  image `sha256:2a877a24...`); final image assembled from
+  `python:3.11-slim` (`sha256:07d48240...`) so trial2 release env vars are not
+  inherited.
+- R28 Harness runtime in `/app` (28 files, hash-pinned in the build record):
+  `contest_submission.py`, `r27_aux.py`, `aux_family.py`, `numpy_family.py`,
+  `r28_bearing_family.py`, `r25_strategy.py`, `r25-risk.json`, `baselines/**`,
+  `aux/**`, plus the official SDK `harness.py` entry from 1.0.4.
+- scikit-learn runtime stack in the official env: sklearn 1.5.2, scipy 1.17.1,
+  joblib 1.6.0, cloudpickle 3.1.2, threadpoolctl 3.8.0 (needed by the C nested
+  HGB family; the official env ships NumPy only).
+- Delivered defaults (no `CONTEST_R27_*` env): A `off`; B `fixed` +
+  `mlp_sqrt_ens3` from round 5 (raw blend); C `fixed` + `hgb` sqrt-target from
+  round 1 (sqrt blend).  Production training policy `CONTEST_R25_MODE=fixed`;
+  `CONTEST_TRIAL2=1`, `CONTEST_GAS_HISTORY=off`, `CONTEST_AUX_MODE=off`.
+- `USER 65534`, entry `python3 /app/harness.py describe|train|predict`, no
+  credentials, no host absolute paths, no bytecode caches.
+
+## What the platform run should do
+
+Run the trial as a **Harness/image trial** (`describe` → 10 training rounds per
+dataset with platform scoring) — not a formal submission/evaluation.  Do not
+submit a source ZIP.  No official attempt is consumed by this repository; the
+R28 acceptance (`A_SIMULATED`) remains the local reference result:
+A macro-F1 0.963866, B full-length RMSE 615.9101 (−3.25% vs R27), C RMSE
+47.1582 (−7.48% vs R27).
+
+## Residual risks
+
+Official wall-clock/quota policy, hidden scoring, and platform-side fields
+(Q02/Q07/Q08/Q09) are outside local verification.  The official 1.0.4 sandbox is
+2 CPU / 4 GiB; measured in-image workload peaks are 493 MiB (C round-10
+continuation), 161 MiB (C HGB training) and 102 MiB (28,752-row prediction),
+i.e. large headroom, but the per-trial time budget is unknown.  PyTRiO is
+platform-injected; the preflight used offline stubs only.

@@ -1,0 +1,416 @@
+{
+  "schema": "zhixun.r28-trial-delivery-acceptance/1",
+  "scope": "A_SIMULATED delivery preparation; not an official trial result",
+  "generated_at": "2026-11-23T17:15:05+0800",
+  "envelope": {
+    "cpus": 2,
+    "memory": "4g",
+    "network": "none",
+    "read_only": true,
+    "artifact_files_limit": 64,
+    "artifact_bytes_limit": 536870912,
+    "state_bytes_limit": 536870912
+  },
+  "git": {
+    "head": "535f750803dced7e0daea6009b295959f14a856c"
+  },
+  "images": {
+    "candidate": {
+      "identity": {
+        "tag": "zhixun-r28-sdk:trial-candidate",
+        "id": "sha256:9eb3a032fb2eec1b62fa62ec06fa15b04f53e961030c2780787f916484fa6c28",
+        "size_bytes": 586941395,
+        "user": "65534:65534",
+        "entrypoint": [
+          "python3",
+          "/app/harness.py"
+        ],
+        "environment": [
+          "PATH=/opt/official/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "LANG=C.UTF-8",
+          "GPG_KEY=A035C8C19219BA821ECEA86B64E628F8D684696D",
+          "PYTHON_VERSION=3.11.18",
+          "PYTHON_SHA256=9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290",
+          "PYTHONPATH=/app",
+          "CONTEST_SUBMISSION=contest_submission",
+          "CONTEST_TRIAL2=1",
+          "CONTEST_TRAINING_POLICY=legacy",
+          "CONTEST_R25_MODE=fixed",
+          "CONTEST_GAS_RECIPE=legacy",
+          "CONTEST_GAS_HISTORY=off",
+          "CONTEST_AUX_MODE=off",
+          "BASELINE_CPU_THREADS=1",
+          "CUDA_VISIBLE_DEVICES=",
+          "OPENBLAS_NUM_THREADS=1",
+          "OMP_NUM_THREADS=1",
+          "MKL_NUM_THREADS=1",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "PYTHONUNBUFFERED=1"
+        ],
+        "layer_count": 22
+      },
+      "describe": {
+        "returncode": 0,
+        "stdout": "{\"protocol\":\"contest.harness.workspace.v2\",\"model_access\":\"host_gateway_rpc\",\"sdk\":\"contest_harness\",\"sdk_version\":\"1.0.4\",\"tasks\":[\"classification\",\"regression\"]}"
+      },
+      "image_env": {
+        "CONTEST_SUBMISSION": "contest_submission",
+        "CONTEST_TRIAL2": "1",
+        "CONTEST_TRAINING_POLICY": "legacy",
+        "CONTEST_R25_MODE": "fixed",
+        "CONTEST_GAS_HISTORY": "off",
+        "CONTEST_AUX_MODE": "off",
+        "CONTEST_STRATEGY_THINKING": null,
+        "CONTEST_R27_MODE": null
+      },
+      "runtime_probe": {
+        "python": "3.11.18",
+        "numpy": "1.26.4",
+        "sklearn": "1.5.2",
+        "scipy": "1.17.1",
+        "backends": [
+          "extra_trees",
+          "random_forest",
+          "ridge",
+          "hgb",
+          "mlp_sqrt_ens3"
+        ],
+        "defaults": {
+          "A": [
+            "off",
+            "random_forest",
+            1,
+            "raw"
+          ],
+          "B": [
+            "fixed",
+            "mlp_sqrt_ens3",
+            5,
+            "raw"
+          ],
+          "C": [
+            "fixed",
+            "hgb",
+            1,
+            "sqrt"
+          ]
+        }
+      },
+      "app_file_count": 28,
+      "pyc_count": 0,
+      "host_path_hits": 0,
+      "credential_hits": 0,
+      "runtime_hash_mismatches": {},
+      "expected_file_count": 28,
+      "hgb_probe": {
+        "finite": true,
+        "roundtrip": 0.0
+      }
+    },
+    "parity": {
+      "tag": "zhixun-r28-sdk:trial-parity",
+      "id": "sha256:23bbfb547a388928cecc8fc258326a54f0deeccb74e6a2003b708c301fafe761",
+      "size_bytes": 586941601,
+      "user": "65534:65534",
+      "entrypoint": [
+        "python3",
+        "/app/harness.py"
+      ],
+      "environment": [
+        "PATH=/opt/official/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "LANG=C.UTF-8",
+        "GPG_KEY=A035C8C19219BA821ECEA86B64E628F8D684696D",
+        "PYTHON_VERSION=3.11.18",
+        "PYTHON_SHA256=9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290",
+        "PYTHONPATH=/app",
+        "CONTEST_SUBMISSION=contest_submission",
+        "CONTEST_TRIAL2=1",
+        "CONTEST_TRAINING_POLICY=legacy",
+        "CONTEST_R25_MODE=fixed",
+        "CONTEST_GAS_RECIPE=legacy",
+        "CONTEST_GAS_HISTORY=off",
+        "CONTEST_AUX_MODE=off",
+        "BASELINE_CPU_THREADS=1",
+        "CUDA_VISIBLE_DEVICES=",
+        "OPENBLAS_NUM_THREADS=1",
+        "OMP_NUM_THREADS=1",
+        "MKL_NUM_THREADS=1",
+        "PYTHONDONTWRITEBYTECODE=1",
+        "PYTHONUNBUFFERED=1",
+        "CONTEST_R27_MODE=off",
+        "CONTEST_B_TEMPER=off"
+      ],
+      "layer_count": 22
+    }
+  },
+  "archive": {
+    "path": "D:\\zhixun-engine\\outputs\\deliveries\\r28-trial-20261123\\harness-r28-trial-candidate.tar",
+    "bytes": 136129024,
+    "sha256": "92eb6c1514bde32df684ca0e2f803196af87e2cefb66eb4253fba1fd35cfc92a",
+    "under_2gib": true,
+    "docker_load_returncode": 0,
+    "docker_load_tail": "Loaded image: zhixun-r28-sdk:trial-candidate",
+    "loaded_image_id": "sha256:9eb3a032fb2eec1b62fa62ec06fa15b04f53e961030c2780787f916484fa6c28",
+    "image_id_matches": true,
+    "oci_index_roots": [
+      "sha256:9eb3a032fb2eec1b62fa62ec06fa15b04f53e961030c2780787f916484fa6c28"
+    ],
+    "oci_root_matches_image": true
+  },
+  "r28_local_acceptance": {
+    "path": "D:\\zhixun-engine\\outputs\\experiments\\r28-final-20261124\\acceptance.json",
+    "sha256": "bfe0345b73a19a0acece704fcb3182cb4eb2928d6751819039dc54216a250aa4",
+    "verdict": "PASS",
+    "git": {
+      "head": "535f750803dced7e0daea6009b295959f14a856c",
+      "tags_at_head": [
+        "r28-accepted"
+      ]
+    }
+  },
+  "evidence": {
+    "serialization_regression": {
+      "path": "D:\\zhixun-engine\\outputs\\experiments\\r28-preflight\\regression\\E1h-C",
+      "present": true,
+      "selected_sha256": "9889b11addafd44589615d21c4834150c611be845b9f6653a14211cf1c99f619",
+      "final_clean_rmse": 47.15817464654847,
+      "nasa_score": 1917605102.3537855,
+      "mae": 33.751847486526174,
+      "final_clean_rows": 28752,
+      "wall_seconds": 1004.4220000000005,
+      "matches_r28_accepted": true
+    },
+    "predict_parity": {
+      "path": "D:\\zhixun-engine\\outputs\\experiments\\r28-preflight\\container\\lead-predict-parity-converted.json",
+      "present": true,
+      "sha256": "ff20b05eb20839fbe9557a87dbf7368edc538d5c05449b10a0634681118218ef",
+      "all_pass": true
+    },
+    "hgb_in_image": {
+      "path": "D:\\zhixun-engine\\outputs\\experiments\\r28-preflight\\container\\lead-hgb-inimage.json",
+      "present": true,
+      "sha256": "aa70f32e6c8f5ce459ac7888f65dfc01ae918042c06f1a96914c86bbea6c46b1",
+      "pass": true
+    },
+    "official_envelope": {
+      "path": "D:\\zhixun-engine\\outputs\\experiments\\r28-preflight\\container\\lead-envelope.json",
+      "present": true,
+      "sha256": "7a74e16ecb69ba1becc5d1cf40475d175df6412bd45c57fb516f05712c6f7c54",
+      "pass": true,
+      "wall_and_peak": {
+        "c_round10_mlp_continuation": {
+          "wall_s": 18.973469000000023,
+          "peak_memory_mib": 493.4
+        },
+        "c_hgb_family_training": {
+          "wall_s": 3.7047747000001436,
+          "peak_memory_mib": 161.3
+        },
+        "c_full_predict": {
+          "wall_s": 1.9174605000002884,
+          "peak_memory_mib": 101.8
+        }
+      }
+    },
+    "ten_round_parity": {
+      "path": "D:\\zhixun-engine\\outputs\\experiments\\r28-preflight\\reference\\sdk-parity-10-official-envelope\\sdk-rounds.json",
+      "present": true,
+      "sha256": "e093090bd1ff66e26fb2678a5fc8354ebaaf016b07c8c820f6388afb4d4a82ac",
+      "summary": {
+        "present": true,
+        "scope": "offline SDK JSONL and chunked protocol fixtures",
+        "tasks": {
+          "A": {
+            "rounds": 10,
+            "lineage_passed": true,
+            "lineage_problems": [],
+            "selected_artifact_id": "local-base-A",
+            "prediction_rows_min": 1200,
+            "promote_rounds": [],
+            "aux_attached_rounds": [],
+            "aux_families": []
+          },
+          "B": {
+            "rounds": 10,
+            "lineage_passed": true,
+            "lineage_problems": [],
+            "selected_artifact_id": "local-B-candidate-3",
+            "prediction_rows_min": 1200,
+            "promote_rounds": [
+              1,
+              2,
+              3
+            ],
+            "aux_attached_rounds": [],
+            "aux_families": []
+          },
+          "C": {
+            "rounds": 10,
+            "lineage_passed": true,
+            "lineage_problems": [],
+            "selected_artifact_id": "local-C-candidate-1",
+            "prediction_rows_min": 1200,
+            "promote_rounds": [
+              1
+            ],
+            "aux_attached_rounds": [],
+            "aux_families": []
+          }
+        }
+      }
+    },
+    "ten_round_candidate": {
+      "path": "D:\\zhixun-engine\\outputs\\experiments\\r28-preflight\\reference\\sdk-candidate-10-official-envelope\\sdk-rounds.json",
+      "present": true,
+      "sha256": "53a98a4e0c1934b80ef0606f8e82d7822b24babc05663a656cbdd74e3aee0d73",
+      "summary": {
+        "present": true,
+        "scope": "offline SDK JSONL and chunked protocol fixtures",
+        "tasks": {
+          "A": {
+            "rounds": 10,
+            "lineage_passed": true,
+            "lineage_problems": [],
+            "selected_artifact_id": "local-base-A",
+            "prediction_rows_min": 1200,
+            "promote_rounds": [],
+            "aux_attached_rounds": [],
+            "aux_families": []
+          },
+          "B": {
+            "rounds": 10,
+            "lineage_passed": true,
+            "lineage_problems": [],
+            "selected_artifact_id": "local-B-candidate-5",
+            "prediction_rows_min": 1200,
+            "promote_rounds": [
+              1,
+              2,
+              3,
+              5
+            ],
+            "aux_attached_rounds": [
+              5
+            ],
+            "aux_families": [
+              "mlp_sqrt_ens3"
+            ]
+          },
+          "C": {
+            "rounds": 10,
+            "lineage_passed": true,
+            "lineage_problems": [],
+            "selected_artifact_id": "local-C-candidate-1",
+            "prediction_rows_min": 1200,
+            "promote_rounds": [
+              1
+            ],
+            "aux_attached_rounds": [
+              1
+            ],
+            "aux_families": [
+              "hgb"
+            ]
+          }
+        }
+      }
+    },
+    "rollback_candidate": {
+      "path": "D:\\zhixun-engine\\outputs\\experiments\\r28-preflight\\reference\\sdk-candidate-actions-v2\\sdk-rounds.json",
+      "present": true,
+      "sha256": "7ac259d243c51d278d94bd488cb0ae68feaeaa977211699b9bd4d2179078016e",
+      "summary": {
+        "present": true,
+        "scope": "offline protocol action fixture; rollback uses synthetic outcome labels",
+        "tasks": {
+          "C": {
+            "rounds": 3,
+            "lineage_passed": true,
+            "lineage_problems": [],
+            "selected_artifact_id": "local-base-C",
+            "prediction_rows_min": 0,
+            "promote_rounds": [
+              1
+            ],
+            "aux_attached_rounds": [
+              1,
+              2
+            ],
+            "aux_families": [
+              "hgb"
+            ]
+          }
+        }
+      }
+    },
+    "rollback_parity": {
+      "path": "D:\\zhixun-engine\\outputs\\experiments\\r28-preflight\\reference\\sdk-parity-actions-v2\\sdk-rounds.json",
+      "present": true,
+      "sha256": "1a9c85fd97269de4a6f252bc5cb3cf50c64b57fc49aea9bfd6b0a83c01647199",
+      "summary": {
+        "present": true,
+        "scope": "offline protocol action fixture; rollback uses synthetic outcome labels",
+        "tasks": {
+          "C": {
+            "rounds": 3,
+            "lineage_passed": true,
+            "lineage_problems": [],
+            "selected_artifact_id": "local-base-C",
+            "prediction_rows_min": 0,
+            "promote_rounds": [
+              1
+            ],
+            "aux_attached_rounds": [],
+            "aux_families": []
+          }
+        }
+      }
+    },
+    "selection_retry": {
+      "path": "D:\\zhixun-engine\\outputs\\experiments\\r28-preflight\\reference\\sdk-candidate-retry-v2\\sdk-rounds.json",
+      "present": true,
+      "sha256": "432d3ca5e93ef89be829dbfdab880ab26676363f4e5ad1ad248e005b60d520ad",
+      "summary": {
+        "present": true,
+        "scope": "offline SDK selection retry after successfully returned truncated replies",
+        "tasks": {
+          "retry-promotes": {
+            "rounds": 2,
+            "lineage_passed": true,
+            "lineage_problems": [],
+            "selected_artifact_id": null,
+            "prediction_rows_min": 1200,
+            "promote_rounds": [
+              1
+            ],
+            "aux_attached_rounds": [
+              1
+            ],
+            "aux_families": [
+              "hgb"
+            ]
+          },
+          "retry-truncated": {
+            "rounds": 2,
+            "lineage_passed": true,
+            "lineage_problems": [],
+            "selected_artifact_id": null,
+            "prediction_rows_min": 1200,
+            "promote_rounds": [],
+            "aux_attached_rounds": [
+              1,
+              2
+            ],
+            "aux_families": [
+              "hgb"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "overall": {
+    "status": "PASS",
+    "problems": []
+  }
+}

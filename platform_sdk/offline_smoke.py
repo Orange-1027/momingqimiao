@@ -50,8 +50,14 @@ PACKAGES = {
 LEARNING_RATES = {"A": .0003, "B": .0003, "C": .0002}
 METRICS = {"A": ("macro_f1", "accuracy"), "B": ("rmse", "mae"),
            "C": ("rmse", "mae", "nasa_score")}
+# The official R28 trial envelope is the current SDK 1.0.4 CCE sandbox:
+# 2 CPU cores / 4 GiB RAM.  The defaults below keep the historical local
+# 4 CPU / 8 GiB envelope; CONTEST_SMOKE_CPUS / CONTEST_SMOKE_MEMORY let the R28
+# admission runs replay the official envelope (recorded in every evidence file).
+RUN_CPUS = os.environ.get("CONTEST_SMOKE_CPUS", "4")
+RUN_MEMORY = os.environ.get("CONTEST_SMOKE_MEMORY", "8g")
 BASE_RUN = ["docker", "run", "--rm", "-i", "--platform", "linux/amd64",
-            "--network", "none", "--read-only", "--cpus", "4", "--memory", "8g",
+            "--network", "none", "--read-only", "--cpus", RUN_CPUS, "--memory", RUN_MEMORY,
             "--tmpfs", "/workspace:rw,mode=1777", "--tmpfs", "/tmp:rw,mode=1777"]
 EVIDENCE_CLASS = "LOCAL_OFFLINE_HOST_STUB"
 DEFAULT_POLICY = "legacy"
@@ -62,7 +68,7 @@ HISTORY_ENV = "CONTEST_GAS_HISTORY"
 LINEAGE_FORMAT = "zhixun.platform-sdk.lineage/1"
 UNVERIFIED_NO_PRIOR_RECORD = "UNVERIFIED_NO_PRIOR_RECORD"
 MATCH = "MATCH"
-RUN_LIMITS = {"platform": "linux/amd64", "cpus": 4, "memory": "8g",
+RUN_LIMITS = {"platform": "linux/amd64", "cpus": int(RUN_CPUS), "memory": RUN_MEMORY,
               "network": "none", "read_only": True,
               "tmpfs": ["/workspace:rw,mode=1777", "/tmp:rw,mode=1777"]}
 # Windows Docker Desktop prediction of the full C public projection measured

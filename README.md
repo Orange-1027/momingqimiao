@@ -18,12 +18,13 @@
 
 ## Project Status
 
-工程已建立本地 Git 基线，包含统一 Harness、三任务研究适配器和 SDK 容器入口。R18 有本地构建与验收记录，官方试运行结论以平台回执为准。工程的固定启动文件按 [恢复清单](fixed-runtime-resources.json) 使用受控制品恢复。R27 验收基线提交 `2799e70`（标签 `r27-accepted-2799e70`）；R28 在 R27 工程上继续，最终验收记录见 [R28 总说明与验收](docs/r28-uplift.md)（标签 `r28-accepted`，验收 PASS / A_SIMULATED）。
+工程已建立本地 Git 基线，包含统一 Harness、三任务研究适配器和 SDK 容器入口。R18 有本地构建与验收记录，官方试运行结论以平台回执为准。工程的固定启动文件按 [恢复清单](fixed-runtime-resources.json) 使用受控制品恢复。R27 验收基线提交 `2799e70`（标签 `r27-accepted-2799e70`）；R28 在 R27 工程上继续，最终验收记录见 [R28 总说明与验收](docs/r28-uplift.md)（标签 `r28-accepted`，验收 PASS / A_SIMULATED）；R28 官方试运行交付与准入见 [R28 试运行准入报告](docs/r28-trial-admission.md)（READY，附残余风险；交付 TAR 摘要与平台操作见 [交付手册](deploy/R28_TRIAL_DELIVERY.md)）。
 
 - [当前交付事实与历史勘误](docs/current-evidence.md)
 - [R28 轴承长寿命误差攻关与发动机多模型优化](docs/r28-uplift.md)
+- [R28 官方试运行准入报告](docs/r28-trial-admission.md)
 - [平台 SDK 入口与离线验收](platform_sdk/README.md)
-- [部署入口与候选记录](deploy/README.md)
+- [部署入口、R28 交付手册与候选记录](deploy/README.md)
 
 ## 工作目录边界
 

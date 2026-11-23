@@ -1,0 +1,222 @@
+{
+  "schema": "zhixun.r28-trial-candidate-build/1",
+  "scope": "A_SIMULATED delivery build record; not an official trial result",
+  "created_at": "2026-11-23T16:15:14+0800",
+  "git_head": "535f750803dced7e0daea6009b295959f14a856c",
+  "dockerfile": {
+    "path": "platform_sdk/Dockerfile.r28",
+    "sha256": "5f1396b59e7d2f75d84dba4270dfb4d600b54987cc49983b3042b4dff595f302"
+  },
+  "build_command": [
+    "docker",
+    "build",
+    "--network",
+    "none",
+    "--provenance=false",
+    "--sbom=false",
+    "--platform",
+    "linux/amd64",
+    "--file",
+    "platform_sdk/Dockerfile.r28",
+    "-t",
+    "zhixun-r28-sdk:trial-candidate",
+    "platform_sdk"
+  ],
+  "build_seconds": 61.888,
+  "parity_build_seconds": 1.224,
+  "inputs": {
+    "base_image": {
+      "image": "zhixun-r11-sdk:official-trial2-sdk104-20261118",
+      "id": "sha256:2a877a24e11557465d3145e9461510f8ee79a7dd56188fa55b073216aad8d32b",
+      "size_bytes": 309465870,
+      "created": "2026-11-18T13:30:58.953306782Z",
+      "user": "65534:65534",
+      "entrypoint": [
+        "python3",
+        "/app/harness.py"
+      ],
+      "environment": [
+        "PATH=/opt/official/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "LANG=C.UTF-8",
+        "GPG_KEY=A035C8C19219BA821ECEA86B64E628F8D684696D",
+        "PYTHON_VERSION=3.11.18",
+        "PYTHON_SHA256=9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290",
+        "PYTHONPATH=/app",
+        "CONTEST_SUBMISSION=contest_submission",
+        "CONTEST_TRIAL2=1",
+        "CONTEST_TRAINING_POLICY=qwen",
+        "CONTEST_STRATEGY_THINKING=0",
+        "CONTEST_GAS_RECIPE=legacy",
+        "CONTEST_GAS_HISTORY=state",
+        "CONTEST_GAS_HISTORY_PROJECTION=incremental",
+        "PYTHONDONTWRITEBYTECODE=1",
+        "PYTHONUNBUFFERED=1",
+        "OPENBLAS_NUM_THREADS=2",
+        "OMP_NUM_THREADS=2",
+        "MKL_NUM_THREADS=2",
+        "CUDA_VISIBLE_DEVICES="
+      ]
+    },
+    "deps_image": {
+      "image": "zhixun-r11-delivery:local",
+      "id": "sha256:a4fb38029ab4fe4f1e7544c4aaf793f831284d7047a76b32ab5b83dc4b6dd92b",
+      "size_bytes": 1155167239,
+      "created": "2026-11-13T20:40:08.342183463Z",
+      "user": null,
+      "entrypoint": [
+        "/opt/harness/bin/python"
+      ],
+      "environment": [
+        "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "LANG=C.UTF-8",
+        "GPG_KEY=A035C8C19219BA821ECEA86B64E628F8D684696D",
+        "PYTHON_VERSION=3.11.18",
+        "PYTHON_SHA256=9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290",
+        "PYTHONDONTWRITEBYTECODE=1",
+        "PYTHONUNBUFFERED=1",
+        "PIP_NO_CACHE_DIR=1",
+        "LC_ALL=C.UTF-8",
+        "PYTHONPATH=/opt/zhixun/src",
+        "BASELINE_ROOT=/baseline",
+        "ZHIXUN_DATA_ROOT=/data",
+        "ZHIXUN_WORKER_PYTHON=/opt/official/bin/worker-python",
+        "CUDA_VISIBLE_DEVICES=",
+        "OPENBLAS_NUM_THREADS=2",
+        "OMP_NUM_THREADS=2",
+        "MKL_NUM_THREADS=2"
+      ]
+    },
+    "python_image": {
+      "image": "python:3.11-slim",
+      "id": "sha256:07d4824036af339fa1b6ef769cc99d9c10a141769538b52b3b597c84f7a7b535",
+      "size_bytes": 187094560,
+      "created": "2026-11-05T08:00:02.140008556Z",
+      "user": null,
+      "entrypoint": null,
+      "environment": [
+        "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "LANG=C.UTF-8",
+        "GPG_KEY=A035C8C19219BA821ECEA86B64E628F8D684696D",
+        "PYTHON_VERSION=3.11.18",
+        "PYTHON_SHA256=9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290"
+      ]
+    },
+    "runtime_files": {
+      "contest_submission.py": "939c30c4bf85271bf2a7033b178ba2164fa52e2c3ff05b9acad038a01f7262b0",
+      "round_decision.py": "528912c1f528ae0bd34f1ea4d24488b91cffc46c48ab472198d0b5268eb56a6e",
+      "training_strategy.py": "c736bb52198d9c05d4b9f1b85901a1b8f28bf985285f25e66fbb1974a01fee83",
+      "r25_strategy.py": "1d08f9cc9db153410ada0628677d30c452f6255d8338836f606eb8f60e533359",
+      "r27_aux.py": "3165be69617a144cd40df283a48619b8c7019c4ce8d6ab0507ee6caabc50089a",
+      "aux_family.py": "2f60d8a5f49374e34fa423547c241d706a8834136dba62db9a5d37327a4d72bc",
+      "numpy_family.py": "56a269cad283600d9670ba0583f5c93bdaa8130bfe40bbe449c400d5fd0ede85",
+      "r28_bearing_family.py": "23d03c684b3f11a25daa3cc28db3e17d51a52d48bd14362a7edd5d7d68346113",
+      "r25-risk.json": "a217e4ade76699ee18b899b6e9908ef51888dfd570ca28bab13bc816a142e72d",
+      "lineage.py": "d9c750d9d65144c2d192a31ce9cc0187b488cde9c045185d0d1959aa3f19ebd3",
+      "r3_history_guard.py": "b31c7b8cc1662783ac8aa5e4de9653c0857a2b82a850a8d6ed8f875beaa98c60",
+      "r17_budget.py": "5be9265bfdce569f92309ac816567b30f3852551f4ab4dd76655f372654408eb",
+      "trial2_policy.py": "e946fccfac34721591b268b8eb5975c554c39504d6372dac66f53f424ead963b",
+      "trial2-gas-risk.json": "a872a911474fab74afeeaf46413bb6e72d7a1f6d72e28063dfca27ed1d3ed630",
+      "eval_adequacy.py": "f490e3a3cb92eb8f63992f4a7f8bf405de41b383443fbe85b5331dd15fbf0492",
+      "aux_models.py": "dcb9ec9a1ceb62a9c63cb06ed05945ca5d9dedf576ae88f8f2a1d623cca14311"
+    },
+    "baselines": {
+      "baselines/__init__.py": "3363d6112a78e5b4de3508da13e543708fc6a9019c65f3c8bcecb5178a321d7a",
+      "baselines/__pycache__/__init__.cpython-311.pyc": "40b0ab66975a24b1a170677f7bd9026deaa073f92df3c25560ebc6d307878cac",
+      "baselines/__pycache__/data.cpython-311.pyc": "8a44186bd8fbbea5962aee69466168150a01f38373cf852a5861cc61e9d451c2",
+      "baselines/__pycache__/history.cpython-311.pyc": "47007bcf76d0008afe08cdfd89f933c6cdb323a5bf6d7d0893bdeb77b38606eb",
+      "baselines/__pycache__/model.cpython-311.pyc": "3e2a4c5466ab2a254e361ecd7e19b2056e6548f6ab5cfa34fe87763ed7498f99",
+      "baselines/__pycache__/train.cpython-311.pyc": "3c26a84f10624adc38d4e6b2a82cc34a73172d44e9ce720dc9586232f6605207",
+      "baselines/configs/A.json": "dbe9d23dfe5eefc1716acc9a1af1e3ad540b711f1e7fcf6b0764cf99aa8b928a",
+      "baselines/configs/B.json": "ecbee0f2dd0a6ec9b262f1fd830f8031b79b202cebfd56c12e47f10b19c87b06",
+      "baselines/configs/C.json": "ae9fb2f8c5795a97cc2196ba9e69af1e7596deb5dd6674846d57da5e9be7fdd6",
+      "baselines/data.py": "d166c27326af4fe5eef877407253025bb581bfc24d9c7e112a24ccddcab2f02b",
+      "baselines/history.py": "d488122c46d0fb00f9ca09c11b207ea23f1b6b2e39582169b9c5a49868e44543",
+      "baselines/model.py": "d3e114b96053add871477dfb3c742090d86ca55bdda697fa5a03ec3cf6a091dd",
+      "baselines/predict.py": "80e6787cd862dfefd85cd6bfcd73b5577dd90e202dd3d5bb9f18a52761807452",
+      "baselines/train.py": "803d75e7a7b406327fb10648da4fd56c97f15e73a45512fb93ddf69b8e6936fd"
+    },
+    "aux_dir": {
+      "aux/manifest.json": "c9ec71a4cb7bbe10736391055fe1592c99240bbbd9e89df0b7cecd3b521b0c29",
+      "aux/README.md": "0575b0503ac33bd5500977f44df8d0016771f7cfbcf4c55cb35ea7d4b7bbc98a"
+    },
+    "sklearn_stack": [
+      "sklearn",
+      "scipy",
+      "joblib",
+      "cloudpickle",
+      "threadpoolctl.py",
+      "scipy.libs",
+      "scikit_learn.libs"
+    ]
+  },
+  "images": {
+    "candidate": {
+      "image": "zhixun-r28-sdk:trial-candidate",
+      "id": "sha256:9eb3a032fb2eec1b62fa62ec06fa15b04f53e961030c2780787f916484fa6c28",
+      "size_bytes": 586941395,
+      "created": "2026-11-23T08:15:06.171647254Z",
+      "user": "65534:65534",
+      "entrypoint": [
+        "python3",
+        "/app/harness.py"
+      ],
+      "environment": [
+        "PATH=/opt/official/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "LANG=C.UTF-8",
+        "GPG_KEY=A035C8C19219BA821ECEA86B64E628F8D684696D",
+        "PYTHON_VERSION=3.11.18",
+        "PYTHON_SHA256=9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290",
+        "PYTHONPATH=/app",
+        "CONTEST_SUBMISSION=contest_submission",
+        "CONTEST_TRIAL2=1",
+        "CONTEST_TRAINING_POLICY=legacy",
+        "CONTEST_R25_MODE=fixed",
+        "CONTEST_GAS_RECIPE=legacy",
+        "CONTEST_GAS_HISTORY=off",
+        "CONTEST_AUX_MODE=off",
+        "BASELINE_CPU_THREADS=1",
+        "CUDA_VISIBLE_DEVICES=",
+        "OPENBLAS_NUM_THREADS=1",
+        "OMP_NUM_THREADS=1",
+        "MKL_NUM_THREADS=1",
+        "PYTHONDONTWRITEBYTECODE=1",
+        "PYTHONUNBUFFERED=1"
+      ]
+    },
+    "parity": {
+      "image": "zhixun-r28-sdk:trial-parity",
+      "id": "sha256:23bbfb547a388928cecc8fc258326a54f0deeccb74e6a2003b708c301fafe761",
+      "size_bytes": 586941601,
+      "created": "2026-11-23T08:15:06.171647254Z",
+      "user": "65534:65534",
+      "entrypoint": [
+        "python3",
+        "/app/harness.py"
+      ],
+      "environment": [
+        "PATH=/opt/official/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "LANG=C.UTF-8",
+        "GPG_KEY=A035C8C19219BA821ECEA86B64E628F8D684696D",
+        "PYTHON_VERSION=3.11.18",
+        "PYTHON_SHA256=9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290",
+        "PYTHONPATH=/app",
+        "CONTEST_SUBMISSION=contest_submission",
+        "CONTEST_TRIAL2=1",
+        "CONTEST_TRAINING_POLICY=legacy",
+        "CONTEST_R25_MODE=fixed",
+        "CONTEST_GAS_RECIPE=legacy",
+        "CONTEST_GAS_HISTORY=off",
+        "CONTEST_AUX_MODE=off",
+        "BASELINE_CPU_THREADS=1",
+        "CUDA_VISIBLE_DEVICES=",
+        "OPENBLAS_NUM_THREADS=1",
+        "OMP_NUM_THREADS=1",
+        "MKL_NUM_THREADS=1",
+        "PYTHONDONTWRITEBYTECODE=1",
+        "PYTHONUNBUFFERED=1",
+        "CONTEST_R27_MODE=off",
+        "CONTEST_B_TEMPER=off"
+      ]
+    }
+  }
+}
