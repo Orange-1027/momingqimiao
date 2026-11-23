@@ -16,7 +16,8 @@ machine-readable records are `deploy/r28-candidate-build.json` and
 | format | Docker/containerd OCI image archive (`docker save`; `index.json` + `blobs/sha256/...`) |
 | image tag / ID | `zhixun-r28-sdk:trial-candidate` / `sha256:9eb3a032fb2eec1b62fa62ec06fa15b04f53e961030c2780787f916484fa6c28` |
 | git (algorithm baseline) | `535f750` / tag `r28-accepted` (R28 A_SIMULATED PASS) |
-| git (delivery) | delivery commit `0be40a3`, acceptance-record commit `e953bf4`, tag **`r28-trial-delivery`**; worktree expected: only `platform_sdk/delivery-identity.json` uncommitted (post-`--write` self-referential manifest) |
+| git (delivery) | 交付提交见标签 **`r28-trial-delivery`**（含 `0be40a3` 交付修复、`e953bf4` 验收记录与文档提交）；工作区预期只剩 `platform_sdk/delivery-identity.json` 未提交（R27 起的自引用清单约定） |
+| delivery identity | `--check` OK / drift 0；验收时重渲染清单 sha256 = `8422a7c68cc406c6f0e1e437ff0cb47c1cfaaac79f775803f5ed1adb50b1fd7e`（HEAD=`3c55b94`），该清单被 `.dockerignore` 排除，不影响镜像/TAR 身份 |
 
 This is a Docker image archive, **not** a source archive.  The platform
 "Harness image / 镜像" field of the second official trial used exactly this kind
@@ -69,6 +70,12 @@ A macro-F1 0.963866, B full-length RMSE 615.9101 (−3.25% vs R27), C RMSE
 Official wall-clock/quota policy, hidden scoring, and platform-side fields
 (Q02/Q07/Q08/Q09) are outside local verification.  The official 1.0.4 sandbox is
 2 CPU / 4 GiB; measured in-image workload peaks are 493 MiB (C round-10
-continuation), 161 MiB (C HGB training) and 102 MiB (28,752-row prediction),
-i.e. large headroom, but the per-trial time budget is unknown.  PyTRiO is
-platform-injected; the preflight used offline stubs only.
+continuation), 161 MiB (C HGB training) and ≤107 MiB per-row prediction, i.e.
+large headroom, but the per-trial time budget is unknown.  The predict timing in
+`deploy/r28-docker-envelope*.json`-style records is a *batch* figure for the
+envelope probe; the platform contract is per-row streaming and the independent
+audit measured ≈0.87 ms/row (≈25 s for all 28,752 C rows) in the 2C/4GiB
+container.  PyTRiO is platform-injected; the preflight used offline stubs only.
+Cosmetic: the image carries no OCI provenance LABELs (the trial2 precedent had
+optional `org.zhixun.*` labels); this does not affect identity, which is pinned
+by the image ID, /app hashes, build record and TAR sha256.

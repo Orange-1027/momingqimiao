@@ -20,7 +20,7 @@
 | A/B/C 生效模型 | A 纯 MLP（`0ef89ec6…`，macro-F1 0.963866）；B 固定 `mlp_sqrt_ens3`（`2c661bd6…`，RMSE 615.9101，−3.25%）；C 固定 HGB sqrt-target（`9889b11a…`，RMSE 47.1582，−7.48%） |
 | 训练策略 | 生产 `CONTEST_R25_MODE=fixed`（与 R28 最终模拟一致）；R27 辅助模型注册默认 A off / B fixed start5 raw / C fixed start1 sqrt |
 | 交付身份 | 代码提交后 `delivery_identity.py --write`/`--check` PASS（39 runtime 源文件，drift 0），清单保留为未提交修改（R27 起的自引用约定） |
-| Git 提交 | 算法基线 `535f750`（标签 `r28-accepted`）；本交付修复提交 `0be40a3` + 验收记录提交 `e953bf4`，标签 **`r28-trial-delivery`**（交付身份清单按约定在提交后重新渲染并保留为工作区未提交修改） |
+| Git 提交 | 算法基线 `535f750`（标签 `r28-accepted`）；交付提交以标签 **`r28-trial-delivery`** 为准（含交付修复 `0be40a3`、验收记录 `e953bf4` 与文档提交）。验收时 `delivery-identity.json`（重新渲染后的自引用清单）sha256 = `8422a7c68cc406c6f0e1e437ff0cb47c1cfaaac79f775803f5ed1adb50b1fd7e`（HEAD=`3c55b94`）；最终文档提交后按约定再次 `--write` 渲染并保持 `--check` PASS，清单本身保持为工作区唯一未提交修改 |
 | 产物合同 | 候选 ≤64 文件 / ≤512MiB（官方 1.0.4）；实测 B 3 文件 95,805 B、C 4 文件 213,757 B；state 累计 ≤512MiB |
 | 数据协议 | 梯度训练只读当轮 `/data/train`；公开验证只用于测量、选择与门控。`baselines/train.py:1027` 显式拒绝 train/validation id 交集；B 校准为冻结常数 0.995（不拟合验证标签）。本地 R20 high-utilization 中验证行进入后续 FIT 属平台释放时序，不是把当轮验证并入梯度训练 |
 | 主 checkpoint 继承 | 每轮从平台父 checkpoint 真实续训；10 轮链的 lineage/parent-sha 逐轮连续（§4） |
@@ -78,6 +78,8 @@
 | C 第 10 轮主 MLP 续训（214,269 FIT 行 / 5 epoch / lr 2e-4） | 18.2 s | 493.4 MiB | 8.3× |
 | C 嵌套 HGB 训练（214,269 行，冻结默认参数） | 2.6 s | 161.3 MiB | 25.4× |
 | C 全长预测（28,752 行，含模型+嵌套载荷加载） | 1.9 s | 101.8 MiB | 40.2× |
+
+> 预测口径说明：上表 1.9 s 为容器内**批量**预测（`.predict(x)`，28,752 行一次调用，其中预测循环 0.15 s、加载 0.93 s）。平台正式 predict 为**逐行流式**（每行写出并刷新）；独立审计在 2C/4GiB 容器内实测逐行路径约 0.87 ms/行（28,752 行约 25 s，峰值 ≤ 107 MiB），仍远低于 4 GiB 与合理时限。
 
 - 依赖：仅官方 numpy 1.26.4 + 新增 sklearn 栈；无 GPU、无网络调用、无外部绝对路径；`/workspace` 可写、根文件系统只读。
 - 体量：镜像 559.7 MiB（≤2 GiB 平台镜像口径），TAR 129.8 MiB；候选产物与 state 远低于 1.0.4 限制。
