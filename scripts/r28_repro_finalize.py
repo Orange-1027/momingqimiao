@@ -89,6 +89,48 @@ def _plan_journal(folder):
     return journal
 
 
+def final_acceptance():
+    """Lead's final acceptance record + Qwen final record manifest (read-only)."""
+    acceptance_path = ROOT / "outputs/experiments/r28-final-20261124/acceptance.json"
+    qwen_dir = ROOT / "outputs/experiments/r28-qwen/final"
+    qwen_manifest_path = qwen_dir / "manifest.json"
+    payload = {"acceptance_path": str(acceptance_path),
+               "qwen_dir": str(qwen_dir)}
+    if acceptance_path.exists():
+        acceptance = read_json(acceptance_path)
+        payload["acceptance"] = {
+            "schema": acceptance.get("schema"),
+            "verdict": acceptance.get("verdict"),
+            "git": acceptance.get("git"),
+            "r27_baseline": acceptance.get("r27_baseline"),
+            "runs": {name: {"task": run.get("task"), "folder": run.get("folder"),
+                            "config": run.get("config"),
+                            "rounds": len(run.get("rounds") or []) if isinstance(run.get("rounds"), list) else None}
+                     for name, run in (acceptance.get("runs") or {}).items()},
+            "qwen": acceptance.get("qwen"),
+            "sha256": sha(acceptance_path),
+        }
+    if qwen_manifest_path.exists():
+        manifest = read_json(qwen_manifest_path)
+        payload["qwen_manifest"] = {
+            "path": str(qwen_manifest_path),
+            "sha256": sha(qwen_manifest_path),
+            "schema": manifest.get("schema"),
+            "model_id": manifest.get("model_id"),
+            "records": manifest.get("records"),
+            "expected_records": manifest.get("expected_records"),
+            "complete": manifest.get("complete"),
+            "usage": manifest.get("usage"),
+            "plans_sha256": manifest.get("plans_sha256"),
+            "run_dirs": manifest.get("run_dirs"),
+            "attempts": {key: manifest.get("attempts", {}).get(key)
+                         for key in ("total_sampling_calls", "retried_calls")},
+            "isolation": manifest.get("isolation"),
+            "field_verification_summary": manifest.get("field_verification"),
+        }
+    return payload
+
+
 def frozen_gate(pairs, repro_root, r27_root):
     """Final frozen-code declaration, on-disk verification, contracts and gate verdicts."""
     declaration_path = ROOT / "outputs/experiments/r28-final-20261124/final-code-hashes.json"
@@ -131,7 +173,7 @@ def frozen_gate(pairs, repro_root, r27_root):
         simulation = ROOT / "outputs/experiments/r28-repro/_simulated" / name
         if simulation.exists():
             gate.setdefault("delivery_simulations", {})[name] = read_json(simulation)
-    gate["pytest_final"] = pytest_facts(ROOT / "outputs/r28-pytest-final3.log")
+    gate["pytest_final"] = pytest_facts(ROOT / "outputs/r28-pytest-final4.log")
     summary_path = Path(repro_root) / "summary.json"
     gate["summarize_summary"] = str(summary_path) if summary_path.exists() else None
     gate["r27_start_round_nuance"] = {
@@ -268,7 +310,9 @@ def main(args):
             "head": git("rev-parse", "HEAD"),
             "branch": git("branch", "--show-current"),
             "tags": {"r27-accepted-2799e70": git("rev-parse", "r27-accepted-2799e70^{commit}"),
-                     "r28-baseline": git("rev-parse", "r28-baseline^{commit}")},
+                     "r28-baseline": git("rev-parse", "r28-baseline^{commit}"),
+                     "r28-accepted": git("rev-parse", "r28-accepted^{commit}")},
+            "tags_at_head": [line for line in git("tag", "--points-at", "HEAD").splitlines() if line],
             "status_porcelain": git("status", "--porcelain=v1"),
         },
         "environment": environment,
@@ -287,6 +331,7 @@ def main(args):
             "configs/experiments/r28_r20_uplift.json")
             if (ROOT / name).exists()},
         "frozen_gate": frozen_gate(pairs, args.repro_root, args.r27_root),
+        "final_acceptance": final_acceptance(),
         "delivery_identity": delivery_identity(),
         "pytest_full_suite_first_clean_tree": pytest_facts(
             Path("outputs/r28-pytest-full.log")),
@@ -374,7 +419,7 @@ if __name__ == "__main__":
     parser.add_argument("--comparison", type=Path,
                         default=Path("outputs/experiments/r28-repro/final-gate/final-gate-comparison.json"))
     parser.add_argument("--pytest-log", type=Path,
-                        default=Path("outputs/r28-pytest-final3.log"))
+                        default=Path("outputs/r28-pytest-final4.log"))
     parser.add_argument("--erratum", type=Path, nargs="*",
                         default=[Path("outputs/experiments/r28-repro/erratum-c-sqrt.json"),
                                  Path("outputs/experiments/r28-repro/erratum-c-sqrt-e2c.json")],
