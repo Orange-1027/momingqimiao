@@ -1,6 +1,6 @@
 # R26 工业模型泛化与持续训练优化（系统说明）
 
-R26 在 R25 基线上继续，范围 `A_SIMULATED`。R25 提交：`7e62b3e`→`66a1750`→`d28e3ad`；R26 提交见 §5。
+R26 在 R25 基线上继续，范围 `A_SIMULATED`。R25 提交：`7e62b3e`→`66a1750`→`d28e3ad`；R26 提交：`d2c8719`（回滚点同 §5）。
 
 ## 1. 结论摘要（代码/配置层面）
 
@@ -56,7 +56,13 @@ $env:OPENBLAS_NUM_THREADS='1'; $env:OMP_NUM_THREADS='1'; $env:MKL_NUM_THREADS='1
 
 4B 对照复现：`scripts/r25_qwen_records.py --replay-records outputs/experiments/r25-qwen/final/records.jsonl ... --model-id Qwen/Qwen3.5-4B`（见 `outputs/experiments/r26-qwen/4b-vs-27b/REPORT.md`）。
 
-## 4. 边界
+## 4. 提交与回滚
+
+- R26 提交 `d2c8719`：R26 机制/消融/阶段预算/Qwen 管线与测试。
+- 回滚：`CONTEST_R25_MODE=off` 恢复 R25 行为；git 回到 `d28e3ad`（R25）或 tag `r24-phase2-baseline-20261123`（R24 冻结基线）。
+- `platform_sdk/delivery-identity.json` 在 `d2c8719` 之后由 `--write` 生成，`--check` PASS（按 R25 惯例保留工作区未提交以记录当前 HEAD）。
+
+## 5. 边界
 
 - 单种子、单链配对描述性比较；A_SIMULATED 不是官方成绩。
 - R26 的负结果（A 链方差、B 长寿命加权与设备守卫的张力、C 尾部风险）保留在消融矩阵与报告中，不强制晋升。

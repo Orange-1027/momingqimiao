@@ -18,7 +18,11 @@
 
 ## Project Status
 
-Initial project scaffolding.
+工程已建立本地 Git 基线，包含统一 Harness、三任务研究适配器和 SDK 容器入口。R18 有本地构建与验收记录，官方试运行结论以平台回执为准。工程的固定启动文件按 [恢复清单](fixed-runtime-resources.json) 使用受控制品恢复。
+
+- [当前交付事实与历史勘误](docs/current-evidence.md)
+- [平台 SDK 入口与离线验收](platform_sdk/README.md)
+- [部署入口与候选记录](deploy/README.md)
 
 ## 工作目录边界
 

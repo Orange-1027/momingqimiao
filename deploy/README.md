@@ -1,6 +1,6 @@
 # Deployment
 
-`deploy/delivery/` 是第十一轮"实际 Harness 三任务交付候选镜像"的可复现构建入口。
+`deploy/delivery/` 保留第十一轮实际 Harness 三任务基座的构建入口。现役 R18 SDK 候选以该基座构建，当前候选和证据指针见[当前交付事实](../docs/current-evidence.md)。
 
 - 构建与验收驱动：`scripts/round11_delivery.py`
 - 镜像定义：`deploy/delivery/Dockerfile`
@@ -14,9 +14,8 @@
    Harness 用 `requirements.lock.txt` 的 main 环境口径（numpy 2.1.3），官方 baselines 用
    自带的 numpy 1.26.4 环境，二者隔离。
 3. 运行期无外网（`--network none`），验收脚本在容器内再检查一次网络不可达、cgroup 限额
-   （4 CPU / 8 GiB）、只读挂载不可写、可写输出目录可用。
-4. 镜像只承载系统源码与固定资源；模型制品、官方包和原始数据由挂载提供。正式装包许可
-   待队长与组委会确认，本入口只做本地候选验收，不宣称官方格式或提交资格。
+   （R11 本地验收条件为 4 CPU / 8 GiB）、只读挂载不可写、可写输出目录可用。官方宿主限额按实际轮次合同核验。
+4. R11 基座通过构建脚本纳入清单所列的固定启动资源。运行输入、原始数据和宿主父产物按合同挂载。赛前工业权重与嵌套辅助件的条件性申报、宿主传递和实际入包证据见[当前交付事实](../docs/current-evidence.md)。
 
 ## 本地复跑
 

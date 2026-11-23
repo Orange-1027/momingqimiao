@@ -1,6 +1,6 @@
-# R11 平台入口离线验收
+# 平台 SDK 入口与离线验收
 
-`platform_sdk/` 从首轮 SDK 1.0.2 源码包还原，可独立构建平台适配镜像。镜像继续用 `/app/harness.py` 作为入口，由 SDK 处理 `describe`、`train` 和 `predict`。本地统一 Harness 的入口仍在 `scripts/run_unified_harness.py`。
+`platform_sdk/` 的原版 SDK 固定为 1.0.2，以首轮源码包为来源。当前本地 R18 候选沿用这一版本；第二次官方试运行曾使用 1.0.4。核对候选、规则与回执请查[当前交付事实](../docs/current-evidence.md)。镜像继续用 `/app/harness.py` 作为入口，由 SDK 处理 `describe`、`train` 和 `predict`。本地统一 Harness 的入口仍在 `scripts/run_unified_harness.py`。
 
 在 PowerShell 中从仓库根目录运行。将 `$baseline` 指向三个官方公开基线包的父目录，将 `$experiment` 指向一个新的实验目录。
 
@@ -13,7 +13,7 @@ docker build --network none --provenance=false --sbom=false --platform linux/amd
 & $py platform_sdk/offline_smoke.py --image zhixun-r11-sdk:p0-offline --baseline $baseline --output (Join-Path $experiment 'image-smoke.json')
 ```
 
-构建使用本地 `zhixun-r11-delivery:local` 基底镜像。SDK 测试可在 `platform_sdk/sdk` 下运行 `python -m unittest tests.test_sdk tests.test_contract_regressions tests.test_transport_regressions -v`。镜像模拟使用只读根目录、断网、4 核和 8 GiB，逐轮模拟平台评分、状态保存和完成确认。每项任务首轮使用官方公开投影，其余轮次根据场景复用公开投影或构造公开特征夹具。夹具答案仅用于验证协议行为。
+构建使用本地 `zhixun-r11-delivery:local` 基底镜像。SDK 测试可在 `platform_sdk/sdk` 下运行 `python -m unittest tests.test_sdk tests.test_contract_regressions tests.test_transport_regressions -v`。R11 本地镜像模拟使用只读根目录、断网、4 核和 8 GiB。真实宿主限额分别核实。该流程验证逐轮评分、状态保存和完成确认。每项任务首轮使用官方公开投影，其余轮次根据场景复用公开投影或构造公开特征夹具。夹具答案仅用于验证协议行为。
 
 ## 官方公开参考校准
 
@@ -45,7 +45,7 @@ docker build --network none --provenance=false --sbom=false --platform linux/amd
 - 回滚目标限当前父模型晋升时的前任，由宿主宣告可恢复且须通过文件摘要、历史谱系和同轮公开验证配对校验。动作由训练师提出，选择随 `round_complete` 提交并等待 `round_ack`。
 - `decision.json` 保存计划提交的选择与脱敏诊断。stderr 的 `decision_acknowledged` 在 SDK 收到完成确认后写入。
 
-首轮已验收镜像标签为 `zhixun-r11-sdk:1.0.2`。要复现首轮代码，可在独立目录展开归档 `zhixun-engine-r11-sdk-source.zip` 中的 `platform_sdk/`。离线镜像使用单独标签，回退时可直接使用原标签或通过原归档重建。
+历史首轮已验收镜像标签为 `zhixun-r11-sdk:1.0.2`。要复现首轮代码，可在独立目录展开归档 `zhixun-engine-r11-sdk-source.zip` 中的 `platform_sdk/`。离线镜像使用单独标签，回退时可直接使用原标签或通过原归档重建。
 
 ## 训练前漂移分析
 
@@ -69,7 +69,7 @@ $py = (Resolve-Path '.venv/Scripts/python.exe').Path
 $env:PYTHONUTF8 = '1'
 $env:PYTHONDONTWRITEBYTECODE = '1'
 
-# 身份清单核对：源码/Dockerfile COPY/官方 SDK pristine/依赖/配置/Git 身份，漂移退出 1
+# 身份清单核对：源码/Dockerfile COPY/官方 SDK pristine/依赖/配置及历史交付来源，漂移退出 1
 & $py platform_sdk/delivery_identity.py --check
 
 # 本轮回归测试（入口冻结、COPY 双向覆盖、策略默认值、.gitignore 审查）
@@ -80,8 +80,8 @@ docker build --network none --provenance=false --sbom=false --platform linux/amd
 & $py platform_sdk/offline_smoke.py --image zhixun-r11-sdk:delivery-local --baseline $baseline --output (Join-Path $experiment 'image-smoke.json')
 ```
 
-构建前保证 `platform_sdk` 的 COPY 目录无手工残留的 `__pycache__`/字节码；清单只固定 24 个 runtime 源文件身份。`platform_sdk/.dockerignore` 已排除解释器缓存与主机侧工具（`delivery_identity.py`、`offline_smoke.py` 等），它们不属于 runtime 交付身份。
+构建前保证 `platform_sdk` 的 COPY 目录无手工残留的 `__pycache__`/字节码；现役清单覆盖 33 个 runtime 源文件及 18 个 pristine SDK 文件。`platform_sdk/.dockerignore` 已排除解释器缓存与主机侧工具（`delivery_identity.py`、`offline_smoke.py` 等），它们不属于 runtime 交付身份。
 
-## 第二轮：可选气体 R6 配方（默认关闭、已判定不保留）
+## 历史第二轮 R6 配方与回放勘误
 
-第二轮把研究 R6 中可在正式合同内合法复现的机制迁入现有 runtime 文件（`baselines/train.py`、`baselines/model.py`、`baselines/configs/A.json`）并由 `contest_submission.py` 的 `CONTEST_GAS_RECIPE` 开关选择；默认 `legacy` 行为逐字节不变。冻结配对实验与镜像验收（`offline_recipe_check.py`）显示新配方在正式公开验证投影上不改善且被正式守卫拒绝，结论为 `R6_SDK_MIGRATION_REJECTED`：**正式交付继续使用 legacy 配方与第一轮 P0 镜像**，该开关只用于复现负结果。完整证据见 `outputs/experiments/r2-20261118/` 与《智训引擎_第二轮R6配方迁移工程报告_20261118.md》。
+首轮 445 行 FIT、未开启历史回放的缩减臂在官方公开投影上遭守卫拒绝，结论为 `R6_CURRENT_ROUND_ONLY_REJECTED`。完整历史回放在该次正式语义下未评估，状态为 `R6_FULL_HISTORY_REPLAY_NOT_EVALUATED`。R2B 本地实现按 `public_train_only` 回放历史 train，并使用原生持久化载体。数据使用口径允许所有获准历史数据进入后续训练，包括此前的公开 validation。Batch3–8 开发回放保留为研究证据。当前默认 `CONTEST_GAS_RECIPE=legacy`、`CONTEST_GAS_HISTORY=off`，候选身份与默认预测开关见[当前交付事实](../docs/current-evidence.md)。P0 镜像和原拒绝记录保留作历史回退与负结果证据。

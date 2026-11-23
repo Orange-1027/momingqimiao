@@ -41,7 +41,7 @@
     },
     "image": {
       "dockerfile": "platform_sdk/Dockerfile",
-      "dockerfile_sha256": "da177ba86c391b42f2f7df5745cfe2de49b2981cbf1db867d28b79734e150185",
+      "dockerfile_sha256": "f2e7e4e770033feabd6f39f882fe468f9f246d66bd4ce690615c2a053343cee7",
       "build_context": "platform_sdk",
       "build_command": "docker build --network none --provenance=false --sbom=false --platform linux/amd64 -t <local-tag> platform_sdk",
       "base_image": {
@@ -256,7 +256,7 @@
   },
   "config_files": {
     "platform_sdk/baselines/configs/A.json": {
-      "sha256": "8011a13e0e7bd6eca4fe13d5d214a7048605fa0850769ead04fbeae6a7e230f3",
+      "sha256": "dbe9d23dfe5eefc1716acc9a1af1e3ad540b711f1e7fcf6b0764cf99aa8b928a",
       "profile": "A",
       "task": "classification",
       "target_unit": null
@@ -279,18 +279,22 @@
     "platform_sdk/aux/manifest.json": "c9ec71a4cb7bbe10736391055fe1592c99240bbbd9e89df0b7cecd3b521b0c29",
     "platform_sdk/aux_models.py": "dcb9ec9a1ceb62a9c63cb06ed05945ca5d9dedf576ae88f8f2a1d623cca14311",
     "platform_sdk/baselines/__init__.py": "3363d6112a78e5b4de3508da13e543708fc6a9019c65f3c8bcecb5178a321d7a",
-    "platform_sdk/baselines/configs/A.json": "8011a13e0e7bd6eca4fe13d5d214a7048605fa0850769ead04fbeae6a7e230f3",
+    "platform_sdk/baselines/configs/A.json": "dbe9d23dfe5eefc1716acc9a1af1e3ad540b711f1e7fcf6b0764cf99aa8b928a",
     "platform_sdk/baselines/configs/B.json": "ecbee0f2dd0a6ec9b262f1fd830f8031b79b202cebfd56c12e47f10b19c87b06",
     "platform_sdk/baselines/configs/C.json": "ae9fb2f8c5795a97cc2196ba9e69af1e7596deb5dd6674846d57da5e9be7fdd6",
-    "platform_sdk/baselines/data.py": "6099e312829ac3aaf48209ec1f618532c4a8552fedf73f09cf31c8876261db65",
+    "platform_sdk/baselines/data.py": "d166c27326af4fe5eef877407253025bb581bfc24d9c7e112a24ccddcab2f02b",
     "platform_sdk/baselines/history.py": "d488122c46d0fb00f9ca09c11b207ea23f1b6b2e39582169b9c5a49868e44543",
     "platform_sdk/baselines/model.py": "d3e114b96053add871477dfb3c742090d86ca55bdda697fa5a03ec3cf6a091dd",
     "platform_sdk/baselines/predict.py": "80e6787cd862dfefd85cd6bfcd73b5577dd90e202dd3d5bb9f18a52761807452",
-    "platform_sdk/baselines/train.py": "8b699a9070819140a5f314775da6c2c91a28ee0085015bffe00456ce00b63402",
-    "platform_sdk/contest_submission.py": "22446a1fd09c2c672535f21ae2cbffb102be234aca873619a4d7723ff10fe6bc",
-    "platform_sdk/eval_adequacy.py": "11b6d1b489119b2cb708391e94e23a871c32786894af0f2282a3ab0dd3c09cd9",
+    "platform_sdk/baselines/train.py": "803d75e7a7b406327fb10648da4fd56c97f15e73a45512fb93ddf69b8e6936fd",
+    "platform_sdk/contest_submission.py": "939c30c4bf85271bf2a7033b178ba2164fa52e2c3ff05b9acad038a01f7262b0",
+    "platform_sdk/eval_adequacy.py": "f490e3a3cb92eb8f63992f4a7f8bf405de41b383443fbe85b5331dd15fbf0492",
     "platform_sdk/lineage.py": "d9c750d9d65144c2d192a31ce9cc0187b488cde9c045185d0d1959aa3f19ebd3",
+    "platform_sdk/numpy_family.py": "56a269cad283600d9670ba0583f5c93bdaa8130bfe40bbe449c400d5fd0ede85",
     "platform_sdk/r17_budget.py": "5be9265bfdce569f92309ac816567b30f3852551f4ab4dd76655f372654408eb",
+    "platform_sdk/r25-risk.json": "a217e4ade76699ee18b899b6e9908ef51888dfd570ca28bab13bc816a142e72d",
+    "platform_sdk/r25_strategy.py": "1d08f9cc9db153410ada0628677d30c452f6255d8338836f606eb8f60e533359",
+    "platform_sdk/r27_aux.py": "e0bfdfb1a6be2b5eab35847fbf3ac38c0b9b935c5c9b57404d58643f79ce257a",
     "platform_sdk/r3_history_guard.py": "b31c7b8cc1662783ac8aa5e4de9653c0857a2b82a850a8d6ed8f875beaa98c60",
     "platform_sdk/round_decision.py": "528912c1f528ae0bd34f1ea4d24488b91cffc46c48ab472198d0b5268eb56a6e",
     "platform_sdk/sdk/README.md": "6b575e9236d11119ed3b5bddfe4c210f1475534d93fe380e558c06dd1338c73c",
@@ -306,8 +310,8 @@
     "platform_sdk/sdk/pyproject.toml": "9759ac66ce9e47cb6d6ae7ade793b132709c7ae0452d4723aedbcb9f2af1ab9f",
     "platform_sdk/sdk/template/harness.py": "6ef17e7dfd73558daf8464f7be8b1e963ccf103c76638c623911ec5c334c93f5",
     "platform_sdk/training_strategy.py": "c736bb52198d9c05d4b9f1b85901a1b8f28bf985285f25e66fbb1974a01fee83",
-    "platform_sdk/trial2-gas-risk.json": "1a7604f1299e8d9f36aec23a1f1dc705816f47b415fad6b294e86e9cac302b6c",
-    "platform_sdk/trial2_policy.py": "beabb73b0d99758f61e294a5955d49a0d7ea9207dae09781951857c3cb367344"
+    "platform_sdk/trial2-gas-risk.json": "a872a911474fab74afeeaf46413bb6e72d7a1f6d72e28063dfca27ed1d3ed630",
+    "platform_sdk/trial2_policy.py": "e946fccfac34721591b268b8eb5975c554c39504d6372dac66f53f424ead963b"
   },
   "sdk_pristine": {
     "expected_version": "1.0.2",
@@ -346,10 +350,10 @@
     }
   },
   "git": {
-    "status": "unversioned_no_commits",
-    "commit": null,
-    "tracked_file_count": 0,
-    "note": "本仓 main 尚无提交、文件未跟踪；Git 不能恢复可信历史，本轮只做可版本化审查，不 add/commit/push"
+    "status": "tracked",
+    "commit": "2799e70192c011159084c327b7ea3e6366bcbe90",
+    "tracked_file_count": 624,
+    "note": "HEAD commit recorded verbatim; the manifest is committed with it"
   },
   "exclusions": {
     "policy": "清单只收录进入镜像的源码、官方 SDK 文件、依赖声明、配置与Git 身份；数据、历史实验制品、动态输出、密钥永不进入清单",
