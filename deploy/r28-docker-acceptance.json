@@ -1,7 +1,7 @@
 {
   "schema": "zhixun.r28-trial-delivery-acceptance/1",
   "scope": "A_SIMULATED delivery preparation; not an official trial result",
-  "generated_at": "2026-11-23T17:15:05+0800",
+  "generated_at": "2026-11-23T17:15:43+0800",
   "envelope": {
     "cpus": 2,
     "memory": "4g",
@@ -12,7 +12,7 @@
     "state_bytes_limit": 536870912
   },
   "git": {
-    "head": "535f750803dced7e0daea6009b295959f14a856c"
+    "head": "0be40a3b12907854d1b06ac8f998cfa894a02305"
   },
   "images": {
     "candidate": {
