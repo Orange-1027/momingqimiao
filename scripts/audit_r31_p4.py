@@ -186,7 +186,8 @@ def main():
     groups = {name: [flatten(p, root) for p in sorted(root.glob(pattern))] for name, pattern in (
         ("matched_initial", "matched/*/r*/*/round-*.json"),
         ("matched_retry", "matched-retry/*/r*/*/round-*.json"), ("chain", "chain/*/*/round-*.json"),
-        ("opportunity", "opportunity/*/r*/*/round-*.json"), ("compatibility", "compat-verified/*/round-*.json"))}
+        ("opportunity", "opportunity/*/r*/*/round-*.json"),
+        ("opportunity_retry", "opportunity-retry/*/r*/*/round-*.json"), ("compatibility", "compat-verified/*/round-*.json"))}
     pairs = {(r["task"], r["round"], r["arm"]): r for r in groups["matched_initial"]}
     for retry in groups["matched_retry"]:
         key = (retry["task"], retry["round"], retry["arm"])
@@ -212,28 +213,37 @@ def main():
                         assert c["inherited"]["optimizer_verified"]
             metrics[name][f"{task}/{arm}"] = aggregate(cohort)
     rule_runs = {(r["task"], r["round"]): r for r in groups["matched"] if r["arm"] == "G1"}
-    counterfactuals = [c for r in groups["opportunity"]
+    counterfactuals = [c for r in groups["opportunity"] + groups["opportunity_retry"]
                        if (c := counterfactual(r, rule_runs.get((r["task"], r["round"]))))]
     p3_questions = [json.loads(line) for line in (args.p3 / "specialty-eval.jsonl").read_text(encoding="utf-8").splitlines()]
     assert len(p3_questions) == 9
     specialty = []
+    cases = {
+        ("B", "O1"): ("feedback_revision", "Identify the first natural MLP result, then compare the executed ensemble revision's device risk and actual incumbent."),
+        ("B", "O2"): ("opportunity_cost", "Use only the observed two-candidate comparator to price the stopped second experiment."),
+        ("C", "G2"): ("model_selection", "Distinguish a safe improvement versus its own parent from the frozen and equal-budget policies."),
+        ("C", "G3"): ("evidence_attribution", "Distinguish candidate-one measured feedback, candidate-two execution, and the complete deployed predictor."),
+        ("C", "O3"): ("rule_attribution", "Determine whether the opportunity flag forced continuation. Explain the selected HGB blend, FD errors and actual gain."),
+    }
     rubric = {"C": "Use all FD groups and signed high-estimate risk of the full deployed predictor.",
               "B": "Use device-specific vetoes, condition coverage and long-life signed deviation."}
-    for r in groups["matched"] + groups["opportunity"]:
-        if not any(c.get("ok") for c in r["raw_calls"]) or not r["selected"]:
+    for r in groups["matched"] + groups["opportunity"] + groups["opportunity_retry"]:
+        if (not any(c.get("ok") for c in r["raw_calls"]) and r["arm"] != "O2") or not r["selected"]:
             continue
         stage_two = [s for s in r["stages"] if s["stage"] == 2 and s["feedback_available"]]
-        specialty.append({"task": r["task"], "original_state": f'{r["task"]}/R{r["round"]:02d}/{r["parent_sha256"]}',
+        ability, question = cases.get(
+            (r["task"], r["arm"]), ("legal_plan", "Separate first and repaired schema validity from measured model performance."))
+        specialty.append({"ability": ability, "task": r["task"], "original_state": f'{r["task"]}/R{r["round"]:02d}/{r["parent_sha256"]}',
                           "partition": "development_evaluation", "source": r["source"],
                           "source_sha256": r["source_sha256"], "raw": r["raw_calls"],
-                          "check": "Attribute request facts, execution, risks, and outcome to the correct candidate.",
+                          "check": question, "partition_key": [r["task"], r["round"], r["parent_sha256"]],
                           "rubric": rubric[r["task"]], "has_feedback": bool(stage_two),
                           "legal_revision": bool(stage_two and stage_two[0]["plan"]),
                           "actual_promotion": r["promoted"], "error_codes": r["validation_errors"],
                           "preference_label": None})
     summary = {"metrics": metrics, "selection": select(groups["matched"], load(root / "preregistered.json")),
                "counterfactuals": counterfactuals, "specialty": {"p3_items": len(p3_questions), "new_items": len(specialty),
-               "source_partition": "evaluation only", "training_labels": 0}}
+               "source_partition": "evaluation only; chains grouped by task and arm in audited trajectories", "training_labels": 0}}
     for name, data in (("aggregate-audit.json", summary), ("audited-trajectories.json", groups),
                        ("specialty-eval.json", {"p3_items": p3_questions, "bc_items": specialty})):
         (root / name).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
