@@ -24,7 +24,7 @@ import tempfile
 import time
 from contextlib import contextmanager, nullcontext
 
-from baselines import history as gas_history, r31_experiment
+from baselines import history as gas_history, r31_experiment, r31_sequence
 from baselines.model import (Model, REGRESSION_CALIBRATION_FORMAT,
                              REGRESSION_CALIBRATION_KIND)
 from baselines.data import flatten, read_dataset
@@ -1187,18 +1187,29 @@ def train(rnd):
         }
         # Official Round.model injects rnd.prompt itself. The local real-gateway
         # adapter mirrors that behavior in its system message.
-        r31_experiment.json_file(root / "r31-evidence.json", evidence)
-        r31_run = r31_experiment.planner_request(rnd, cap, evidence, state_path, deadline=deadline)
-        chosen_plan = r31_run["plan"]
-        call_ids = [attempt["call_id"] for attempt in r31_run["attempts"]]
-        summary = {"capability": cap, "plan_sha256": r31_run.get("plan_sha256"), "plan": chosen_plan,
-                   "validation_errors": [attempt["validation_error"] for attempt in r31_run["attempts"]],
-                   "call_ids": call_ids, "candidates": [], "fallback": None}
-        if chosen_plan and chosen_plan["action"] == "TRAIN":
-            outcomes, r31_pick = r31_experiment.run_candidates(
-                rnd, parent, parent_model, cap, chosen_plan, (fit, validation), root,
-                lambda: trial2_policy.training_window(rnd, started))
-            summary["candidates"] = outcomes
+        mode = os.environ.get("CONTEST_R31_MODE", "parallel")
+        retrieval = os.environ.get("CONTEST_R31_RETRIEVAL", "none")
+        if mode not in ("parallel", *r31_sequence.MODES) or retrieval not in r31_sequence.RETRIEVALS:
+            raise ValueError("invalid R31 planning or retrieval mode")
+        if mode != "parallel":
+            summary, r31_pick = r31_sequence.run(
+                rnd, parent, parent_model, cap, evidence, root, (fit, validation),
+                lambda: trial2_policy.training_window(rnd, started), prior_records,
+                deadline=deadline, mode=mode, retrieval=retrieval)
+            chosen_plan, call_ids = summary["plan"], summary["call_ids"]
+        else:
+            r31_experiment.json_file(root / "r31-evidence.json", evidence)
+            r31_run = r31_experiment.planner_request(rnd, cap, evidence, state_path, deadline=deadline)
+            chosen_plan = r31_run["plan"]
+            call_ids = [attempt["call_id"] for attempt in r31_run["attempts"]]
+            summary = {"capability": cap, "plan_sha256": r31_run.get("plan_sha256"), "plan": chosen_plan,
+                       "validation_errors": [attempt["validation_error"] for attempt in r31_run["attempts"]],
+                       "call_ids": call_ids, "candidates": [], "fallback": None}
+            if chosen_plan and chosen_plan["action"] == "TRAIN":
+                outcomes, r31_pick = r31_experiment.run_candidates(
+                    rnd, parent, parent_model, cap, chosen_plan, (fit, validation), root,
+                    lambda: trial2_policy.training_window(rnd, started))
+                summary["candidates"] = outcomes
         if r31_pick is None:
             summary["fallback"] = ("invalid_plan" if chosen_plan is None else
                                    "planned_wait" if chosen_plan["action"] == "WAIT" else "all_candidates_failed")

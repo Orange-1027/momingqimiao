@@ -1742,7 +1742,8 @@ class DeliveryPolicyTests(unittest.TestCase):
         # R27 adds r27_aux.py + numpy_family.py (-> 37); R28 adds aux_family.py
         # + r28_bearing_family.py (-> 39); R30 adds on_demand.py (-> 40).
         self.assertIn("platform_sdk/baselines/r31_experiment.py", files)
-        self.assertEqual(41, len(files))
+        self.assertIn("platform_sdk/baselines/r31_sequence.py", files)
+        self.assertEqual(42, len(files))
         self.assertIn("platform_sdk/r3_history_guard.py", files)
         self.assertIn("platform_sdk/contest_submission.py", files)
 

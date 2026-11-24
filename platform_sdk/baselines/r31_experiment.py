@@ -220,7 +220,10 @@ def validate_plan(plan, cap, evidence_ids):
         if signature in options:
             return "duplicate_candidate"
         options.add(signature)
-        work += item["epochs"] + tools[family]["aux_cost"]
+        cost = item["epochs"] + tools[family]["aux_cost"]
+        if cost > limits.get("candidate_work_units", limits["work_units"]):
+            return "resource_budget"
+        work += cost
         aux_count += family != "mlp"
     if (work > cap["limits"]["work_units"] or aux_count > cap["limits"]["aux_candidates"]
             or plan["estimated_work_units"] != work):
@@ -228,7 +231,7 @@ def validate_plan(plan, cap, evidence_ids):
     return None
 
 
-def planner_request(rnd, cap, evidence, state_path, *, deadline=None):
+def planner_request(rnd, cap, evidence, state_path, *, deadline=None, instruction="", neutral=False, extra_check=None):
     cfg = {**DEFAULT_CONFIG, **getattr(rnd, "r31_planner_config", {})}
     limit = min(cfg["tokens"], rnd.max_output_tokens)
     examples = {"schema": SCHEMA, "diagnosis": "...", "evidence_ids": ["capability", "incumbent"],
@@ -244,6 +247,26 @@ def planner_request(rnd, cap, evidence, state_path, *, deadline=None):
               "for batch_replay). expected_macro_f1_gain applies to fixed-six Macro-F1 against the "
               "deployed predictor. The risk and promotion gates are immutable. Cite the exact evidence IDs. "
               "Use the keys from this example, with your own choices: " + canonical(examples))
+    if neutral:
+        template = {
+            "schema": SCHEMA, "diagnosis": "<one short sentence>", "evidence_ids": ["<top-level ID>"],
+            "hypothesis": "<one measurable sentence>", "action": "TRAIN",
+            "candidate_count": "<integer>", "estimated_work_units": "<integer>",
+            "candidates": [{"family": "<available family>", "features": FEATURES,
+                            "fit": "authorized_cumulative_fit", "sampling": "<available sampling>",
+                            "epochs": "<integer>", "learning_rate": "<number>",
+                            "history_share": "<number for batch_replay or null>", "expected_macro_f1_gain": "<number>",
+                            "risk": "<one short sentence>"}],
+        }
+        prompt = prompt.split("Use the keys from this example", 1)[0] + (
+            "Exact JSON shape: " + canonical(template) + ". Replace placeholders with the specified JSON types. "
+            "Use uppercase TRAIN or WAIT. Copy the literal fit value authorized_cumulative_fit, never a digest. "
+            "Copy the literal features value. Never use null for learning_rate. For WAIT, use zero counts "
+            "and an empty list.")
+    if instruction:
+        prompt += instruction + (" evidence_ids must contain 1–6 distinct strings, chosen only from these "
+                                 "top-level input keys: " + canonical(sorted(evidence)) +
+                                 ". Cite detailed values in the diagnosis rather than listing nested paths.")
     pack = (canonical(evidence) if cfg["evidence"] == "compact"
             else "\n".join(key + "\n" + json.dumps(block, ensure_ascii=False, indent=1)
                            for key, block in evidence.items()))
@@ -262,6 +285,8 @@ def planner_request(rnd, cap, evidence, state_path, *, deadline=None):
             raise
         diagnostic = receipt_diagnostic(receipt, limit, parser=parse_plan)
         error = diagnostic["parse_error"] or validate_plan(diagnostic["parsed_action"], cap, evidence)
+        if error is None and extra_check is not None:
+            error = extra_check(diagnostic["parsed_action"])
         record["attempts"].append({"call_id": receipt.call_id, "sent_at": sent, "received_at": stamp(),
                                    "latency_seconds": time.monotonic() - started,
                                    "response": receipt.response, "validation_error": error})
@@ -271,8 +296,12 @@ def planner_request(rnd, cap, evidence, state_path, *, deadline=None):
         json_file(state_path, record)
         if error is None or (deadline is not None and time.monotonic() + 10 >= deadline):
             break
-        messages = [*messages, {"role": "user", "content": "Previous answer was rejected: " + error
-                    + ". Return a corrected complete plan. Use WAIT if infeasible."}]
+        repair = "Return a corrected complete plan. Use WAIT if infeasible."
+        if neutral and error in {"action_count_or_cost", "feature_or_data_scope", "parameters_or_validation_target"}:
+            repair = ("Correct the formatting while keeping your intended action if it remains feasible. "
+                      "Use uppercase TRAIN or WAIT, the literal authorized_cumulative_fit for fit, "
+                      "checkpoint_features_v1 for features and a legal numeric learning_rate.")
+        messages = [*messages, {"role": "user", "content": "Previous answer was rejected: " + error + ". " + repair}]
     return record
 
 
@@ -285,11 +314,16 @@ def feedback(prior_records):
             for row in prior_records[-2:] if (trial := row.get("r31_experiment"))]
 
 
-def run_candidates(rnd, parent, deployed_parent, cap, planned, prepared, root, training_window):
+def ranking(pick):
+    candidate = pick[0]
+    return candidate["eligible_locally"], candidate["macro_f1_gain"], -candidate["slot"]
+
+
+def run_candidates(rnd, parent, deployed_parent, cap, planned, prepared, root, training_window, *, start_slot=1):
     fit, validation = prepared
     before = summary_metrics(metrics(deployed_parent, validation))
     outcomes, choices = [], []
-    for index, spec in enumerate(planned["candidates"], 1):
+    for index, spec in enumerate(planned["candidates"], start_slot):
         result = {"slot": index, "spec": spec, "started_at": stamp(),
                   "parent_checkpoint_sha256": cap["checkpoint"]["sha256"],
                   "parent_optimizer_sha256": cap["checkpoint"]["optimizer_sha256"],
@@ -355,7 +389,6 @@ def run_candidates(rnd, parent, deployed_parent, cap, planned, prepared, root, t
             result.update(finished_at=stamp(), cpu_seconds=time.process_time() - cpu,
                           wall_seconds=time.monotonic() - wall)
             json_file(root / f"candidate-{index}.json", result)
-    selected = max(choices, key=lambda pick: (pick[0]["eligible_locally"], pick[0]["macro_f1_gain"],
-                                               -pick[0]["slot"]), default=None)
+    selected = max(choices, key=ranking, default=None)
     return outcomes, selected
 
