@@ -184,8 +184,20 @@ def main():
     args = parser.parse_args()
     root = args.root
     groups = {name: [flatten(p, root) for p in sorted(root.glob(pattern))] for name, pattern in (
-        ("matched", "matched/*/r*/*/round-*.json"), ("chain", "chain/*/*/round-*.json"),
+        ("matched_initial", "matched/*/r*/*/round-*.json"),
+        ("matched_retry", "matched-retry/*/r*/*/round-*.json"), ("chain", "chain/*/*/round-*.json"),
         ("opportunity", "opportunity/*/r*/*/round-*.json"), ("compatibility", "compat-verified/*/round-*.json"))}
+    pairs = {(r["task"], r["round"], r["arm"]): r for r in groups["matched_initial"]}
+    for retry in groups["matched_retry"]:
+        key = (retry["task"], retry["round"], retry["arm"])
+        original = pairs.get(key)
+        if original is not None:
+            assert not original["completed"]
+            assert original["parent_inventory"] == retry["parent_inventory"]
+            assert original["projection"] == retry["projection"]
+        if retry["completed"]:
+            pairs[key] = retry
+    groups["matched"] = list(pairs.values())
     metrics = {}
     for name, rows in groups.items():
         metrics[name] = {}
@@ -208,7 +220,7 @@ def main():
     rubric = {"C": "Use all FD groups and signed high-estimate risk of the full deployed predictor.",
               "B": "Use device-specific vetoes, condition coverage and long-life signed deviation."}
     for r in groups["matched"] + groups["opportunity"]:
-        if not r["raw_calls"] or not r["selected"]:
+        if not any(c.get("ok") for c in r["raw_calls"]) or not r["selected"]:
             continue
         stage_two = [s for s in r["stages"] if s["stage"] == 2 and s["feedback_available"]]
         specialty.append({"task": r["task"], "original_state": f'{r["task"]}/R{r["round"]:02d}/{r["parent_sha256"]}',
