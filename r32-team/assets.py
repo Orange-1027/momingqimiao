@@ -23,15 +23,20 @@ def assemble(history, archive, knowledge, output):
         shutil.copyfile(src, dst)
 
     for task, event in STATES.items():
-        verify(task, event, history, archive, None)
+        checked = verify(task, event, history, archive, None)
         if task == "A":
             folder = Path(f"r31-p3/matched/r{event:02d}/G2")
-            copy(history / folder / f"round-{event:02d}.json", Path("history") / folder / f"round-{event:02d}.json")
+            manifest = output / "history" / folder / f"round-{event:02d}.json"
+            manifest.parent.mkdir(parents=True, exist_ok=True)
+            ledger.write_new(manifest, {"projection": checked["authorized_projection"]})
             folder /= f"projection-{event:02d}"
             names = ("train.jsonl", "validation.jsonl")
         else:
             folder = Path(f"r31-p4/projections/{task}/r{event:02d}")
-            names = ("train.jsonl", "validation.jsonl", "release.json")
+            manifest = output / "history" / folder / "release.json"
+            manifest.parent.mkdir(parents=True, exist_ok=True)
+            ledger.write_new(manifest, {"proof": checked["authorized_projection"]})
+            names = ("train.jsonl", "validation.jsonl")
         for name in names:
             copy(history / folder / name, Path("history") / folder / name)
         leaf = f"{task}-on"

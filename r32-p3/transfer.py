@@ -7,7 +7,7 @@ import zipfile
 import ledger as l
 
 
-def pack(destination, paths):
+def pack(destination, paths, *, handoff=None):
     payload = {}
     for path in paths:
         bundle, digest = l.verify_bundle(path)
@@ -18,6 +18,8 @@ def pack(destination, paths):
         payload[identity] = (digest, body)
     manifest = {"schema": "zhixun.r32-p3.transfer/1", "format": "evidence_only",
                 "bundles": {key: value[0] for key, value in sorted(payload.items())}}
+    if handoff is not None:
+        manifest["handoff"] = handoff
     with zipfile.ZipFile(destination, "x", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("manifest.json", l.canonical(manifest) + "\n")
         for key, (_, body) in sorted(payload.items()):

@@ -49,9 +49,15 @@ def review(db, doc):
 
 
 def isolation(db):
-    from catalog import entries
+    with closing(l.connect(db, None)) as connection:
+        return isolation_rows(connection)
+
+
+def isolation_rows(connection):
+    import json
     source_to_partitions = {}
-    for bundle in entries(db):
+    for (payload,) in connection.execute("SELECT data_json FROM p3_experiments"):
+        bundle = json.loads(payload)
         plan = bundle["registration"]["plan"]
         keys = [(plan["task"], "source", source) for source in plan["source_groups"]]
         keys += [(plan["task"], "projection", plan["projection"][role]) for role in ("fit_id_sha256", "valid_id_sha256")]

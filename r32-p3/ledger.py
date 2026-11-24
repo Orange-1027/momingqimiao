@@ -262,7 +262,7 @@ def connect(target, source):
     return con
 
 
-def ingest(target, paths, source=None):
+def ingest(target, paths, source=None, *, check=None):
     incoming = [verify_bundle(path) for path in paths]
     summary = {"inserted": 0, "already_present": 0}
     with closing(connect(target, source)) as con, con:
@@ -280,6 +280,8 @@ def ingest(target, paths, source=None):
                         (key, checksum, outcome["signature"], outcome["state_key"], plan["task"],
                          plan["event"], plan["partition"], canonical(bundle)))
             summary["inserted"] += 1
+        if check is not None:
+            check(con)
         summary["runs"] = con.execute("SELECT count(*) FROM p3_experiments").fetchone()[0]
         summary["canonical"] = con.execute("SELECT count(*) FROM p3_canonical").fetchone()[0]
     return summary
