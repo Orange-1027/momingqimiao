@@ -1,58 +1,78 @@
-# 智训引擎 (ZhiXun Engine)
+# 智训引擎 · 工业模型自主训练与安全部署
 
-面向工业场景的智能学习与模型自主进化系统。
+[![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB)](r32-team/requirements.lock)
+[![SDK 1.0.4](https://img.shields.io/badge/Frozen%20SDK-1.0.4-2563EB)](deploy/R30_ON_DEMAND_DELIVERY.md)
 
-## Development Environment
+工业传感器会随时间、设备与工况变化，固定模型可能在少数类别、长寿命设备或新工况上积累风险。智训引擎基于竞赛的公开开发流，围绕三类工业任务实现可复现的监测、训练、验证和部署决策。
 
-- Python 3.11.9
-- Git
-- Windows 11
+| 任务 | 预测目标 | 验证重点 |
+| --- | --- | --- |
+| A · 气体识别 | 六类传感器气体分类 | 固定六类 Macro-F1、逐类召回及配对风险 |
+| B · 轴承 | 剩余寿命，分钟 | RMSE、最差设备、长寿命分层及严重高估 |
+| C · 发动机 | 剩余寿命，循环 | RMSE、NASA 惩罚、逐工况风险及严重高估 |
 
-## Architecture
+## 系统架构
 
-- Core: Unified Harness
-- Tasks: Gas Sensor Drift / Bearing Degradation / Engine RUL
-- LLM: Qwen API
-- Experiment Tracking: SwanLab
-- Storage: SQLite
-
-## Project Status
-
-工程已建立本地 Git 基线，包含统一 Harness、三任务研究适配器和 SDK 容器入口。R18 有本地构建与验收记录，官方试运行结论以平台回执为准。工程的固定启动文件按 [恢复清单](fixed-runtime-resources.json) 使用受控制品恢复。R27 验收基线提交 `2799e70`（标签 `r27-accepted-2799e70`）；R28 在 R27 工程上继续，最终验收记录见 [R28 总说明与验收](docs/r28-uplift.md)（标签 `r28-accepted`，验收 PASS / A_SIMULATED）；R28 官方试运行交付与准入见 [R28 试运行准入报告](docs/r28-trial-admission.md)（READY，附残余风险；交付 TAR 摘要与平台操作见 [交付手册](deploy/R28_TRIAL_DELIVERY.md)）。R30 在 R28 提速版上把 R29 的三套按需训练实验合并为一个可关闭开关（`CONTEST_ON_DEMAND`），A/B/C 十轮本地验收与开关关闭对照均 PASS，见 [R30 准入报告](docs/r30-on-demand-admission.md) 与 [R30 交付手册](deploy/R30_ON_DEMAND_DELIVERY.md)（平台提交待队长确认）。
-
-- [当前交付事实与历史勘误](docs/current-evidence.md)
-- [R28 轴承长寿命误差攻关与发动机多模型优化](docs/r28-uplift.md)
-- [R28 官方试运行准入报告](docs/r28-trial-admission.md)
-- [R30 按需训练准入报告](docs/r30-on-demand-admission.md)
-- [平台 SDK 入口与离线验收](platform_sdk/README.md)
-- [部署入口、R30/R28 交付手册与候选记录](deploy/README.md)
-
-## 工作目录边界
-
-本仓库用于团队 GitHub 协作、Linux 验证和比赛系统提交，保留系统源码、运行配置、依赖声明、数据接口、验证脚本、测试，以及必要的部署与使用说明。
-
-按用途划分文件：系统执行或 Qwen 决策所需的文件与图片留在本工程，不以扩展名区分。只供人阅读、汇报、答辩或开发辅助使用的实验报告、文献分析、操作教学、网页截图、人工结论模板和外部工具工作提示词放在创新赛资料目录。本机位置：
-
-```text
-D:\Users\1713810750\北京市“人工智能+”创新赛\配套材料\项目工作资料\
-  SwanLab\
-  提示词\
-  数据审计与切分\
-  实验报告\
+```mermaid
+flowchart LR
+    D["R20 已授权 FIT 和公开验证"] --> H["Harness / SDK"]
+    P["父模型与训练状态"] --> H
+    H --> M["表现评估、漂移与机会识别"]
+    M --> G["冻结规则或研发 Qwen 规划"]
+    K["经过审核的历史方法和先前事件"] --> G
+    G --> T["候选训练：MLP、树、集成与辅助融合"]
+    T --> V["同父配对验证、风险和资源门"]
+    V --> S["SDK 选择在役模型并保留恢复状态"]
+    V --> F["结构化反馈和有预算的修订"]
+    F --> G
+    S --> E["密封回执、SwanLab、专家数据审查"]
 ```
 
-上面是本机资料位置，不是运行代码中的固定路径。仅供人使用的报告通过 `--report-dir` 或 `ZHIXUN_REPORT_DIR` 接收外部输出位置；Linux 环境使用对应挂载路径。系统运行及 Qwen 决策所需的报告、摘要与图像仍写入工程运行目录。
+Harness 管理数据时序、训练预算和候选工件。部署选择由既定门控决定，合格后才更新在役状态。冻结按需策略提供规则路径；研发路径接入 Qwen 规划、序贯反馈、合法历史检索和辅助模型注册。历史案例按逻辑轮次及权限过滤，专家示范与同父反事实进入审查队列。
 
-- `configs/`：实际供系统读取的配置、协议版本、切分清单、Prompt和工具/上下文schema。
-- `scripts/`、`tests/`：系统运行、数据校验、复现与部署所需工具。
-- `docs/`：必要的系统接口、配置或部署说明；仅供人阅读的实验报告和教学素材放在外部资料目录。
-- `logs/`、`outputs/`：系统产生的日志、状态、模型、指标、诊断摘要、图像、候选比较和决策历史。供后续执行或 Qwen 使用的文件保留在这里，不依赖外部人工报告；这些动态输出默认不提交 GitHub 或装入初始镜像。
-- `.venv/`：本机虚拟环境，不随仓库共享或直接迁往 Linux；目标环境按依赖声明重建。
+## 实验结果
 
-原始数据按配置引用本地目录或目标环境挂载点，不为共享仓库重复复制整套数据。模型制品是否允许随比赛包提交，按官方要求另行处理。
+本表来自 R20 公开开发数据，在相同父模型与验证投影下比较保留原模型、专家候选和冻结强规则。各任务使用各自量纲。
 
-文件放在工程中与是否纳入 Git/镜像是不同决定。启动必需的固定资源和获准初始上下文按清单交付；需要迁移运行历史时另行保存一致性状态快照。
+| 开发状态 | 固定父模型 | 专家在役 | 强规则在役 |
+| --- | ---: | ---: | ---: |
+| A R6 · Macro-F1 ↑ | 0.703578 | 0.873325 | 0.929672 |
+| B R8 · RMSE（分钟）↓ | 394.775100 | 394.775100 | 394.775100 |
+| C R7 · RMSE（循环）↓ | 51.006912 | 47.131504 | 47.131504 |
 
-## R32 团队研发
+Windows Python 3.11 完成 9 个格点，Linux 容器在 2 核、4 GiB 下完成 6 个格点，公共格点在役结果一致。A 的辅助树试验出现候选 F1 提升而乙醇召回门控失败。逐臂指标、风险和工作量见 [SwanLab 实验](https://swanlab.cn/@zhixun-momingqimiao-2026/zhixun-engine/runs/0n49176s/chart) 和 [验收口径](docs/contest-source.md)。
 
-参见 [团队启动 README](r32-team/README.md)。
+**Qwen 后训练**已完成真实 Qwen3.8-27B LoRA 的训练、导出、下载和服务回载。26 条 A/B 样例、4 个优化步的研究验证了管线。在已测 A/C 开发状态，adapter 与原始 Qwen 的在役主指标持平。C 属于训练来源留出，独立泛化仍待验证。冻结规则继续提供生产参照。
+
+## 快速启动
+
+使用 Python 3.11。Windows（含历史 AUX 路径的检出方式）、WSL/Linux、授权投影与父模型的准备方法见 [团队启动](r32-team/README.md)。
+
+```sh
+python -m pip install -r r32-team/requirements.lock
+python -m pip check
+docker build -t zhixun-r32-team:py311 r32-team
+docker run --rm --cpus 2 --memory 4g zhixun-r32-team:py311
+```
+
+得到团队批准的挂载后，用两条命令运行 C 的公开开发对照。尖括号是本机路径占位符。
+
+```text
+python r32-p3/preflight.py --task C --event 7 --historical <mount>/history --r30 <mount>/r30
+python r32-p3/runner.py --author local --task C --event 7 --arm rule --design r32-team/design.json --historical <mount>/history --r30 <mount>/r30 --runs <runs>
+```
+
+打包源码使用 `python scripts/package_contest_source.py --ref HEAD --output <source.zip>`。正式生产构建入口见 [冻结镜像工程说明](deploy/R30_ON_DEMAND_DELIVERY.md)。
+
+## 目录导航
+
+| 位置 | 职责 |
+| --- | --- |
+| [src/zhixun_engine](src/zhixun_engine) | Harness、漂移、实验、证据与模型适配 |
+| [platform_sdk](platform_sdk) | 竞赛 SDK、训练预测入口、行业候选、门控与恢复 |
+| [configs](configs) · [scripts](scripts) | 冻结数据协议、模型配置、评测、复现及训练工具 |
+| [r32-p1](r32-p1) · [r32-p2](r32-p2) | 历史知识许可、专家数据及 LoRA 研究 |
+| [r32-p3](r32-p3) · [r32-team](r32-team) | 预登记、实验交换、审查、Python 锁定及团队环境 |
+| [deploy](deploy) · [tests](tests) | 交付配置、SDK 回归及验收 |
+
+团队同步规则见 [贡献指南](CONTRIBUTING.md)，第三方组件见 [来源和许可说明](THIRD_PARTY.md)。
