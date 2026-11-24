@@ -1,0 +1,12 @@
+{
+  "scope": "A_SIMULATED",
+  "states": {"A": 5, "B": 5, "C": 4},
+  "design": "fixed-parent paired development",
+  "model": "Qwen/Qwen3.8-27B",
+  "seed": 0,
+  "cap": {"slots": 2, "work_units": 10, "candidate_units": 5, "auxiliary_candidates": 1, "wall_seconds": 360, "cores": 2, "memory_gib": 4, "completion_tokens": 1536},
+  "primary": {"A": "selected SDK fixed-six Macro-F1, higher is better", "B": "selected RMSE minutes, lower is better", "C": "selected RMSE cycles, lower is better"},
+  "arms": {"G0": "Qwen no historical context", "G1": "Qwen R31 structured similar prior-round context", "G2": "Qwen R32 audited historical methods", "G3": "R31 equal-budget rules", "G4": "R31 deterministic route plus deterministic candidate decisions"},
+  "terminal_permitted": false,
+  "official_trial_permitted": false
+}
