@@ -1,6 +1,6 @@
 # 智训引擎团队研发入门
 
-共享分支为 `codex/r32-team-main`。队长、轴承和发动机使用平级分支 `codex/r32-team-captain`、`codex/r32-team-bearing`、`codex/r32-team-engine`。方向可重叠，同父配对和交叉复现请先登记目的及条件。
+默认分支 `main` 用于稳定交付，`develop` 用于团队集成。队长、轴承和发动机分别使用 `research/captain`、`research/bearing`、`research/engine`，个人 PR 的目标为 `develop`。方向可重叠，同父配对和交叉复现请先登记目的及条件。
 
 ## 领取材料
 
@@ -19,11 +19,11 @@
 Windows 需跳过历史目录 `platform_sdk/aux/` 的 NTFS 保留名。针对本仓库使用以下步骤。
 
 ```powershell
-git clone --no-checkout --branch codex/r32-team-main <仓库URL或源码bundle> zhixun-engine
+git clone --no-checkout --branch develop <仓库URL或源码bundle> zhixun-engine
 cd zhixun-engine
 git config core.protectNTFS false
 @('/*','!/platform_sdk/aux/') | git sparse-checkout set --no-cone --stdin
-git checkout codex/r32-team-main
+git checkout develop
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r r32-team/requirements.lock
@@ -31,6 +31,8 @@ python -m pip check
 ```
 
 Linux 使用普通 clone 和 `python3.11 -m venv .venv`。已实测 Windows 3.11.9 和 Linux Docker 3.11.18。容器可用 `docker load -i R32-team-py311-image.tar` 加载。裸 WSL Python 3.11 尚待复验。
+
+已有克隆先运行 `git fetch origin --prune`。若当前检出的还是旧个人分支且有本地提交，可在该分支运行 `git branch -m research/bearing`，再运行 `git branch --set-upstream-to=origin/research/bearing`；C 和队长分别用 `research/engine` 和 `research/captain`。
 
 ## 先跑一组真实配对
 
