@@ -1,7 +1,7 @@
 # 智训引擎 · 工业模型自主训练与安全部署
 
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB)](r32-team/requirements.lock)
-[![SDK 1.0.4](https://img.shields.io/badge/SDK-1.0.4-2563EB)](platform_sdk/sdk/pyproject.toml)
+[![SDK 1.0.4](https://img.shields.io/badge/Frozen%20SDK-1.0.4-2563EB)](deploy/R30_ON_DEMAND_DELIVERY.md)
 
 工业传感器会随时间、设备与工况变化，固定模型可能在少数类别、长寿命设备或新工况上积累风险。智训引擎基于竞赛的公开开发流，围绕三类工业任务实现可复现的监测、训练、验证和部署决策。
 

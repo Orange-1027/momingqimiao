@@ -34,6 +34,8 @@ def include(path):
         return False
     if parts[0] == "r32-p0":
         # Historic source remains available. Omit derived case payloads and reports.
+        if ".state" in parts or path.name in {"_training_scan_cache.json", "asset_inventory.json", "independent_counts.json"}:
+            return False
         if parts[1] in {"work", "report"} or path.suffix == ".jsonl":
             return parts[1] == "kb" and "seeds" in parts
     return True
