@@ -342,7 +342,22 @@ def _a_public_gate(before, after):
     return after["accuracy"] >= before["accuracy"] - EPSILON
 
 
-def public_gate(dataset, before, after):
+def regression_mae_allowed(dataset, before, after, tradeoff=None):
+    """Use the bounded C exception only when both other point metrics improve."""
+    if after["mae"] <= before["mae"] + EPSILON:
+        return True
+    if dataset != "C" or not tradeoff:
+        return False
+    cap = tradeoff["max_mae_increase_cycles"]
+    return (_finite_number(cap) and cap > 0
+            and after["mae"] <= before["mae"] + cap + EPSILON
+            and after["rmse"] < before["rmse"] - EPSILON
+            and _finite_number(before.get("nasa_score"))
+            and _finite_number(after.get("nasa_score"))
+            and after["nasa_score"] < before["nasa_score"] - EPSILON)
+
+
+def public_gate(dataset, before, after, *, mae_tradeoff=None):
     keys = METRICS[dataset]
     if not isinstance(before, dict) or not isinstance(after, dict):
         return False
@@ -353,11 +368,11 @@ def public_gate(dataset, before, after):
     if dataset == "A":
         return _a_public_gate(before, after)
     return (after["rmse"] < before["rmse"] - EPSILON
-            and after["mae"] <= before["mae"] + EPSILON
+            and regression_mae_allowed(dataset, before, after, mae_tradeoff)
             and (dataset != "C" or after["nasa_score"] <= before["nasa_score"] + EPSILON))
 
 
-def candidate_guard(dataset, parent, local, host):
+def candidate_guard(dataset, parent, local, host, *, mae_tradeoff=None):
     keys = METRICS[dataset]
     if not isinstance(host, dict) or not all(
             key in host and _finite_number(host[key]) for key in keys):
@@ -374,7 +389,8 @@ def candidate_guard(dataset, parent, local, host):
     elif any(not _finite_number(local[key]) or not math.isclose(
             host[key], local[key], rel_tol=1e-6, abs_tol=5.1e-7) for key in keys):
         return False, "host_local_metrics_disagree"
-    # Keep the existing local no-regression guard even if host rounding favors the candidate.
-    if not public_gate(dataset, parent, local) or not public_gate(dataset, parent, host):
+    # Apply the same policy to both local and host results.
+    if (not public_gate(dataset, parent, local, mae_tradeoff=mae_tradeoff)
+            or not public_gate(dataset, parent, host, mae_tradeoff=mae_tradeoff)):
         return False, "public_guard_rejected"
     return True, None

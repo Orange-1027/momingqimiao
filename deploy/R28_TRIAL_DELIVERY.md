@@ -67,11 +67,15 @@ A macro-F1 0.963866, B full-length RMSE 615.9101 (−3.25% vs R27), C RMSE
 
 ## Residual risks
 
-Official wall-clock/quota policy, hidden scoring, and platform-side fields
-(Q02/Q07/Q08/Q09) are outside local verification.  The official 1.0.4 sandbox is
-2 CPU / 4 GiB; measured in-image workload peaks are 493 MiB (C round-10
-continuation), 161 MiB (C HGB training) and ≤107 MiB per-row prediction, i.e.
-large headroom, but the per-trial time budget is unknown.  The predict timing in
+The platform currently documents separate resource limits for full trials and
+formal evaluation. Full trials use the 16-core pool first, then the 8-core pool.
+Formal evaluation uses 2 CPU cores and 4 GiB of memory. See the [SDK integration
+guide](../platform_sdk/README.md) for per-Pod quotas and the
+`MODEL_CALL_REQUIRED` failure workflow. Actual allocations, wall-clock limits,
+hidden scores and platform-side fields (Q02/Q07/Q08/Q09) are outside local verification.
+In the local 2-core / 4 GiB check, measured workload peaks were 493 MiB for C
+round-10 continuation, 161 MiB for C HGB training and ≤107 MiB for per-row
+prediction. The predict timing in
 `deploy/r28-docker-envelope*.json`-style records is a *batch* figure for the
 envelope probe; the platform contract is per-row streaming and the independent
 audit measured ≈0.87 ms/row (≈25 s for all 28,752 C rows) in the 2C/4GiB

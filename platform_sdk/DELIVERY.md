@@ -1,10 +1,10 @@
 # 平台交付身份与四条执行链
 
-本文件说明当前 `platform_sdk` 的入口、运行策略和交付身份。部署与平台回执按[当前交付事实](../docs/current-evidence.md)引用。`delivery-identity.json` 记录构建源码的固定摘要，镜像 ID 和 tar 摘要见[构建记录](../deploy/candidate-build.json)。
+本文件记录默认 Dockerfile 的 SDK 1.0.2 历史兼容链及其身份清单。官方 SDK 1.0.4 的交付流程见 [R28 交付手册](../deploy/R28_TRIAL_DELIVERY.md)，完整试运行、正式评测的资源配额及失败排查见 [SDK 接入说明](README.md)。历史部署与平台回执见[当前交付事实](../docs/current-evidence.md)。`delivery-identity.json` 记录默认 Dockerfile 构建源码的固定摘要，历史镜像 ID 和 tar 摘要见[构建记录](../deploy/candidate-build.json)。
 
 ## 1. 四条链
 
-### 1.1 官方平台真实执行链（唯一正式交付入口）
+### 1.1 历史交付入口（SDK 1.0.2）
 
 宿主 Workspace v2 调用 `python3 /app/harness.py <describe|train|predict>`；镜像 `ENTRYPOINT ["python3", "/app/harness.py"]`，默认 `CMD ["describe"]`。完整调用链：
 
@@ -23,12 +23,12 @@
 
 `outputs/experiments/**` 等历史归档只读：不是当前镜像状态证明。首轮源码包 tar SHA `3ab36da4…`、P0 镜像 ID `e13f568b…`、当时 R11 策略镜像 ID `5231cbb2…` 是三个不同状态，不可互换。历史 R6 等元数据目录/配置出现过身份不一致（固定目录是初始副本、嵌套摘要未刷新），只能作为历史证据引用，不能用于当前镜像的打包/回滚身份。
 
-### 1.4 当前准备交付镜像
+### 1.4 历史兼容镜像构建
 
 构建上下文 `platform_sdk/`，定义文件 `platform_sdk/Dockerfile`：
 
 - `ARG BASE_IMAGE=zhixun-r11-delivery:local`（`FROM ${BASE_IMAGE}`）；依赖由该 base image 提供（其构建输入为 `requirements.lock.txt` 的 main 环境口径与 `deploy/delivery/Dockerfile`）。
-- 当前 R28 runtime 源文件共 **39** 个（R25 起 33→35，R27 起 35→37，R28 新增 `aux_family.py` 与 `r28_bearing_family.py`），逐文件 SHA-256 见清单 `source_files`。官方 SDK 1.0.2 按原离线方式安装。
+- 当前 R30 runtime 源文件共 **40** 个（R25 起 33→35，R27 起 35→37，R28 新增 `aux_family.py` 与 `r28_bearing_family.py`，R30 新增 `on_demand.py`），逐文件 SHA-256 见清单 `source_files`。官方 SDK 1.0.2 按原离线方式安装。
 - 构建上下文过滤：`platform_sdk/.dockerignore` 只排除 `__pycache__`/字节码、主机侧工具（`delivery_identity.py`、`offline_smoke.py` 等）与密钥；这些都不是 runtime 文件，不在 `source_files` 清单内。
 - 构建命令模板：`docker build --network none --provenance=false --sbom=false --platform linux/amd64 -t <local-tag> platform_sdk`。
 - **清单不记录 image ID**：docker tag 是可变量，image ID / `docker save` tar digest 由实际构建后的证据记录；不得用 tag 或 tar 摘要冒充源码/镜像身份。

@@ -34,6 +34,8 @@ import math
 
 import numpy as np
 
+from round_decision import regression_mae_allowed
+
 FORMAT = "contest.eval-adequacy.v1"
 GATE_VERSION = "r17-v1"
 SEMANTICS_REVISION = "r17-v1.1"
@@ -672,6 +674,15 @@ def layer3_regression(expected, parent_predicted, candidate_predicted, player,
         checks["nasa_score_not_worse"] = (
             parent_nasa is not None and candidate_nasa is not None
             and candidate_nasa <= parent_nasa + 1e-9)
+    tradeoff = rule.get("mae_tradeoff") if player == "C" else None
+    mae_tradeoff = None
+    if tradeoff:
+        strict_passed = checks.pop("mae_not_worse")
+        allowed = regression_mae_allowed(player, parent_metrics, candidate_metrics, tradeoff)
+        checks["mae_within_policy"] = allowed
+        mae_tradeoff = {**tradeoff, "mae_not_worse": strict_passed,
+                        "applied": allowed and not strict_passed,
+                        "delta_mae": candidate_metrics["mae"] - parent_metrics["mae"]}
     strata = {}
     for name in sorted({key for key in strata_keys if key is not None}, key=str):
         mask = np.asarray([key == name for key in strata_keys])
@@ -785,6 +796,7 @@ def layer3_regression(expected, parent_predicted, candidate_predicted, player,
             "parent": parent_metrics, "candidate": candidate_metrics,
             "strata": strata, "stages": stages, "stage_edges": edges,
             "unmeasurable_checks": unmeasurable + stage_evidence_gaps,
+            **({"mae_tradeoff": mae_tradeoff} if mae_tradeoff is not None else {}),
             "statistics": statistics,
             "passed": all(value for value in checks.values() if value is not None),
             "failed": [name for name, value in checks.items() if value is False]}

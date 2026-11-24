@@ -49,6 +49,8 @@ except ImportError:  # pragma: no cover - direct script use without PYTHONPATH
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import aux_family
 
+from round_decision import public_gate
+
 MODE_ENV = "CONTEST_R27_MODE"
 FAMILY_ENV = "CONTEST_R27_FAMILY"
 PARAMS_ENV = "CONTEST_R27_PARAMS"
@@ -345,9 +347,9 @@ def _predict_main(model, x):
 
 
 def _select_weight(dataset, main_predictions, family_predictions, expected, groups, classes,
-                   *, parent_predictions=None, blend_space="raw"):
+                   *, parent_predictions=None, blend_space="raw", regression_rule=None):
     """Pick the coarse blend weight on the current public validation rows."""
-    from baselines.train import metrics
+    mae_tradeoff = (regression_rule or {}).get("mae_tradeoff") if dataset == "C" else None
 
     def blend(row_main, row_family, weight):
         return aux_family.blend(row_main, row_family, weight, blend_space)
@@ -374,7 +376,11 @@ def _select_weight(dataset, main_predictions, family_predictions, expected, grou
             with np.errstate(over="ignore"):
                 score_value = float(np.expm1(np.where(error < 0, -error / 13, error / 10)).sum())
             result["nasa_score"] = score_value if np.isfinite(score_value) else None
-            result["severe_overestimate_rate"] = float(np.mean(error > 25))
+            threshold = 25
+            if mae_tradeoff:
+                overestimate = regression_rule["severe_overestimate"]
+                threshold = np.maximum(overestimate["abs"], overestimate["rel"] * np.abs(expected))
+            result["severe_overestimate_rate"] = float(np.mean(error > threshold))
         else:
             result["severe_overestimate_rate"] = float(np.mean(error > 120))
         return result
@@ -446,9 +452,12 @@ def _select_weight(dataset, main_predictions, family_predictions, expected, grou
                            for name, value in stages.items() if name in main_stage)
             stage_ok = stage_ok and all(value <= main_stage_mae[name] * 1.15 + 1e-9
                                         for name, value in stages_mae.items() if name in main_stage_mae)
-            risk_ok = row["severe_overestimate_rate"] <= reference_score["severe_overestimate_rate"] + 0.05
+            tolerance = regression_rule["severe_overestimate_tolerance"] if mae_tradeoff else 0.05
+            risk_ok = row["severe_overestimate_rate"] <= reference_score["severe_overestimate_rate"] + tolerance
             gain_ok = row["rmse"] <= reference_score["rmse"] * (1.0 - MIN_GAIN[dataset])
-            if dataset == "C":
+            if mae_tradeoff:
+                risk_ok = risk_ok and public_gate("C", reference_score, row, mae_tradeoff=mae_tradeoff)
+            elif dataset == "C":
                 risk_ok = risk_ok and row["mae"] <= reference_score["mae"] + 0.30
                 if row.get("nasa_score") is not None and reference_score.get("nasa_score"):
                     risk_ok = risk_ok and row["nasa_score"] <= reference_score["nasa_score"] * 1.05
@@ -461,6 +470,7 @@ def _select_weight(dataset, main_predictions, family_predictions, expected, grou
               "selected_weight": (best["weight"] if best else 0.0),
               "selected_metrics": best, "primary": primary,
               "blend_space": blend_space,
+              **({"mae_tradeoff": mae_tradeoff} if mae_tradeoff else {}),
               "selection_note": ("coarse weight grid on the same current-round public "
                                  "validation rows the existing candidate gates use; a "
                                  "minimum gain and the frozen risk constraints are required")
@@ -492,7 +502,7 @@ def _target_transform(dataset, task, params):
 
 
 def build_candidate(dataset, task, train_data, validation_data, main_model, *, family_name,
-                    seed, round_index, plan, parent_model=None):
+                    seed, round_index, plan, parent_model=None, regression_rule=None):
     """Train one family backend on the authorized FIT rows and return the blend decision."""
     backend = aux_family.get(family_name)
     x = np.asarray(train_data["x"], dtype=np.float64)
@@ -515,7 +525,7 @@ def build_candidate(dataset, task, train_data, validation_data, main_model, *, f
     classes = main_model.meta.get("classes") or []
     selection = _select_weight(dataset, main_predictions, family_predictions, expected, groups,
                                classes, parent_predictions=parent_predictions,
-                               blend_space=space)
+                               blend_space=space, regression_rule=regression_rule)
     weight = float(selection["selected_weight"])
     declaration = {
         "format": DECLARATION_FORMAT, "enabled": bool(plan.get("enabled")),
@@ -638,7 +648,7 @@ class AuxBlendedModel:
         return self.predict(np.asarray([values], dtype=np.float64))[0]
 
 
-def load_checkpoint_predictor(checkpoint_path):
+def load_checkpoint_predictor(checkpoint_path, *, verify_file=None):
     """Load the deployable predictor for one checkpoint path (with sibling aux)."""
     checkpoint_path = Path(checkpoint_path)
     main = __import__("baselines.model", fromlist=["Model"]).Model.load(checkpoint_path)
@@ -649,6 +659,8 @@ def load_checkpoint_predictor(checkpoint_path):
             if not declaration_path.is_file():
                 continue
             try:
+                if verify_file is not None:
+                    verify_file(declaration_path)
                 declaration = json.loads(declaration_path.read_bytes())
                 if declaration.get("format") != DECLARATION_FORMAT:
                     raise ValueError("unexpected R27 declaration format")
@@ -656,6 +668,9 @@ def load_checkpoint_predictor(checkpoint_path):
                     continue
                 if declaration.get("family") != backend.name:
                     continue
+                if verify_file is not None:
+                    for name in backend.model_files:
+                        verify_file(directory / name)
                 model = backend.load(directory)
                 info = backend.describe(model) or {}
                 if info.get("task") != main.meta.get("task"):

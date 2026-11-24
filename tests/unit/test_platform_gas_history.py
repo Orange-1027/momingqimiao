@@ -1740,8 +1740,8 @@ class DeliveryPolicyTests(unittest.TestCase):
         self.assertIn("platform_sdk/baselines/history.py", files)
         # R25 adds the frozen strategy module and its risk table (33 -> 35);
         # R27 adds r27_aux.py + numpy_family.py (-> 37); R28 adds aux_family.py
-        # + r28_bearing_family.py (-> 39).
-        self.assertEqual(39, len(files))
+        # + r28_bearing_family.py (-> 39); R30 adds on_demand.py (-> 40).
+        self.assertEqual(40, len(files))
         self.assertIn("platform_sdk/r3_history_guard.py", files)
         self.assertIn("platform_sdk/contest_submission.py", files)
 
@@ -1755,9 +1755,9 @@ class DeliveryPolicyTests(unittest.TestCase):
         source_files = manifest.get("source_files") or {}
         # R25 grows the frozen runtime inventory 33 -> 35 (r25_strategy.py +
         # r25-risk.json); R27 -> 37 (r27_aux + numpy_family); R28 -> 39
-        # (aux_family + r28_bearing_family).  The manifest is re-rendered by the
-        # release owner.
-        self.assertEqual(39, len(source_files))
+        # (aux_family + r28_bearing_family); R30 -> 40 (on_demand.py).  The
+        # manifest is re-rendered by the release owner.
+        self.assertEqual(40, len(source_files))
         self.assertIn("platform_sdk/r3_history_guard.py", source_files)
         self.assertIn("platform_sdk/baselines/history.py", source_files)
         current_a_json = hashlib.sha256(CONFIG_PATH.read_bytes()).hexdigest()

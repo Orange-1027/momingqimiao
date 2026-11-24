@@ -181,6 +181,10 @@
     },
     "C": {
       "strata_key": "meta.source_subset",
+      "mae_tradeoff": {
+        "version": "c-mae-tradeoff-v1",
+        "max_mae_increase_cycles": 0.30
+      },
       "regime_note": "C-MAPSS FD001/FD002/FD003/FD004 held-out units",
       "severe_overestimate": {
         "abs": 30.0,

@@ -22,6 +22,7 @@ import numpy as np
 
 import contest_submission
 import r17_budget
+import trial2_policy
 from baselines.data import read_dataset
 from baselines.model import Model
 from contest_harness.errors import HarnessError
@@ -285,6 +286,43 @@ class SubmissionPlumbingTest(unittest.TestCase):
         self.assertGreater(decision["training_steps"], 0)
         self.assertIn("invalid_model_reply", decision["fallback_reason"])
 
+    def test_fixed_a_trains_with_or_without_source_batch_metadata(self):
+        with mock.patch.dict(os.environ, {"CONTEST_R25_MODE": "fixed",
+                                          "CONTEST_GAS_HISTORY": "off",
+                                          "CONTEST_R27_MODE": "off"}):
+            for batch, expected in ((None, "r25_a_quota_mild"),
+                                    ("invalid", "r25_a_quota_mild"),
+                                    ("batch2", "r25_a_hist_limited")):
+                with self.subTest(batch=batch):
+                    rows = [
+                        {"id": f"fit-{index}", "inputs": [float(index % 13)] * 128,
+                         "answer": CLASSES[index % 6]}
+                        for index in range(120)
+                    ]
+                    if batch is not None:
+                        for row in rows:
+                            row["meta"] = {"source_batch": batch}
+                    path = self.tmp / "fit.jsonl"
+                    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+                    val_path = self.tmp / "val.jsonl"
+                    val_path.write_text("".join(json.dumps(dict(row, id="val-" + row["id"])) + "\n"
+                                                for row in rows), encoding="utf-8")
+                    fit = read_dataset(path, "classification", CLASSES)
+                    parent = Model("classification", fit["paths"], CLASSES, fit["x"], fit["y"],
+                                   hidden=32, seed=42, batch_size=128)
+                    parent.meta["profile"] = "A"
+                    parent_path = self.tmp / f"checkpoint-{batch}.npz"
+                    parent.save(parent_path)
+                    rnd = FakeRound(dataset="A", round_index=1, parent_id="parent", parent_path=parent_path,
+                                    train_path=path, validation_path=val_path)
+                    rnd.reply = "KEEP"
+                    self.state_source = self.tmp / f"state-{batch}"
+                    events, _ = self.run_train(rnd)
+                    self.assertIsNotNone(rnd.candidate_path)
+                    self.assertGreater(Model.load(rnd.candidate_path).meta["steps"], 0)
+                    self.assertEqual(events["round_recipe"]["recipe_id"], expected)
+                    self.assertEqual("gas_recipe_fallback" in events, batch != "batch2")
+
     def test_training_abort_is_distinct_from_wait_without_a_training_attempt(self):
         rnd = self.round(1)
         flags = {"CONTEST_TRIAL2": "1", "CONTEST_R19_ARM_A": "historical_f1"}
@@ -329,6 +367,156 @@ class SubmissionPlumbingTest(unittest.TestCase):
         self.assertEqual(block["parent"]["optimizer_sha256"], expected["optimizer_sha256"])
         self.assertEqual(events["round_lineage_inheritance"]["status"], lineage.MATCH)
         self.assertIs(decision["deterministic_guard_passed"], True)
+
+    def test_drift_observation_detects_shift_without_changing_round_action(self):
+        validation_1 = write_dataset(self.tmp / "val-first.jsonl", 60, 0)
+        rows = [json.loads(line) for line in validation_1.read_text(encoding="utf-8").splitlines()]
+        for row in rows:
+            row["inputs"]["sensor_a"] += 500.0
+        validation_2 = self.tmp / "val-shifted.jsonl"
+        validation_2.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+        with mock.patch.dict(os.environ, {"CONTEST_OBSERVE_ROUNDS": "1"}):
+            first = self.round(1)
+            first.data.validation_path = str(validation_1)
+            self.run_train(first)
+            second = self.round(2, parent_path=first.candidate_path, parent_id=first.candidate_id)
+            second.data.validation_path = str(validation_2)
+            self.run_train(second)
+        self.assertIn("FEATURE_SHIFT", self.decision(2)["observed_drift"]["signals"])
+        self.assertEqual(self.decision(2)["experiment"]["selection_action"], "PROMOTE")
+        self.assertEqual(len(second.model_calls), 1)
+
+    # -- R30 on-demand continuation ------------------------------------------
+    def class_rows(self, recall):
+        return {name: {"support": 3, "predicted_support": 3, "true_positive": 3,
+                       "precision": 1.0, "recall": recall, "f1": 1.0} for name in CLASSES}
+
+    def on_demand_fixture(self):
+        """An official-shape A parent (128 features, hidden 32, seed 42, batch 128).
+
+        The rows carry only ``id``/``inputs``/``answer`` like the platform's
+        minimum schema, so the round takes the existing gas-recipe fallback.
+        """
+        rows = [{"id": f"od-fit-{index}",
+                 "inputs": [float((index * 7 + position) % 13) / 13.0 for position in range(128)],
+                 "answer": CLASSES[index % 6]} for index in range(120)]
+        train = self.tmp / "od-train.jsonl"
+        train.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+        validation = self.tmp / "od-validation.jsonl"
+        validation.write_text("".join(json.dumps({**row, "id": "od-val-" + row["id"]}) + "\n"
+                                     for row in rows), encoding="utf-8")
+        fit = read_dataset(train, "classification", CLASSES)
+        parent = Model("classification", fit["paths"], CLASSES, fit["x"], fit["y"],
+                       hidden=32, seed=42, batch_size=128)
+        parent.meta["profile"] = "A"
+        checkpoint = self.tmp / "od-parent" / "checkpoint.npz"
+        checkpoint.parent.mkdir()
+        parent.save(checkpoint)
+        return train, validation, checkpoint
+
+    def shifted_validation(self, fixture, name):
+        """Same official feature schema, different bytes: a new projection."""
+        _, validation, _ = fixture
+        rows = [json.loads(line) for line in validation.read_text(encoding="utf-8").splitlines()]
+        for row in rows:
+            row["inputs"] = [value + 0.25 for value in row["inputs"]]
+        path = self.tmp / name
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+        return path
+
+    def on_demand_round(self, index, fixture, parent_path=None, parent_id="initial-parent"):
+        train, validation, default_parent = fixture
+        return FakeRound(dataset="A", round_index=index, parent_id=parent_id,
+                         parent_path=parent_path or default_parent,
+                         train_path=train, validation_path=validation)
+
+    @contextlib.contextmanager
+    def on_demand_rounds(self):
+        gate = {"passed": False, "decision": "PERFORMANCE_REJECT",
+                "decision_reason": "unit fixture", "decision_failed": ["recall_4"],
+                "checks": {"support": {}}, "parent": self.class_rows(1.0),
+                "candidate": self.class_rows(0.5),
+                "layer3_performance": {"passed": False, "failed": ["recall_4"],
+                                       "parent": {}, "candidate": {}}}
+        tradeoff = {"passed": False, "route": "standard", "collapse": False}
+        with mock.patch.dict(os.environ, {"CONTEST_ON_DEMAND": "1",
+                                          "CONTEST_R25_MODE": "fixed",
+                                          "CONTEST_TRIAL2": "1",
+                                          "CONTEST_GAS_HISTORY": "off",
+                                          "CONTEST_R27_MODE": "off"}), \
+                mock.patch.object(trial2_policy, "gas_risk", lambda *a, **k: dict(gate)), \
+                mock.patch.object(trial2_policy, "gas_promotion_gate",
+                                  lambda *a, **k: dict(tradeoff)):
+            yield gate, tradeoff
+
+    def test_on_demand_wait_keeps_parent_and_cites_its_own_receipt(self):
+        fixture = self.on_demand_fixture()
+        with self.on_demand_rounds():
+            self.guard_result = (False, "public_guard_rejected")
+            first = self.on_demand_round(1, fixture)
+            first.reply = "KEEP"
+            events, _ = self.run_train(first)
+            self.assertEqual(events["on_demand_assessment"]["action"], "TRAIN")
+            self.assertEqual(events["on_demand_assessment"]["reason"], "first_round")
+            self.assertIsNotNone(first.candidate_path)
+            self.assertEqual(self.decision(1)["on_demand"]["action"], "TRAIN")
+
+            second = self.on_demand_round(2, fixture)
+            second.reply = "WAIT"
+            events, all_events = self.run_train(second)
+            decision = self.decision(2)
+            # No candidate, no training, and the round still finishes with the
+            # receipt it actually received.
+            self.assertIsNone(second.submission)
+            self.assertIsNone(second.candidate_path)
+            self.assertIsNone(decision["candidate_artifact_id"])
+            self.assertIs(decision["wait_no_candidate"], True)
+            self.assertEqual(decision["on_demand"]["action"], "WAIT")
+            self.assertEqual(decision["on_demand"]["reason"],
+                             "stable_parent_prior_normal_rejection")
+            self.assertEqual(decision["on_demand"]["reference_round"], 1)
+            self.assertEqual(decision["experiment"]["training_action"], "WAIT")
+            self.assertEqual(events["decision_acknowledged"]["training_action"], "WAIT")
+            self.assertEqual(second.finish_calls[-1]["model_call_ids"], ["call-1"])
+            self.assertEqual(second.finish_calls[-1]["selected_artifact_id"], "initial-parent")
+            self.assertEqual(len(second.model_calls), 1)
+            self.assertEqual(second.model_calls[0]["options"]["max_tokens"], 32)
+            self.assertIs(second.model_calls[0]["options"]["enable_thinking"], False)
+            self.assertEqual(second.model_calls[0]["options"]["temperature"], 0)
+            names = [event["event"] for event in all_events]
+            self.assertLess(names.index("drift_observation"), names.index("on_demand_assessment"))
+            self.assertNotIn("training_intent", names)
+            self.assertNotIn("candidate_request_prepared", names)
+
+            third = self.on_demand_round(3, fixture)
+            third.data.validation_path = str(
+                self.shifted_validation(fixture, "od-validation-shifted.jsonl"))
+            third.reply = "KEEP"
+            events, _ = self.run_train(third)
+            self.assertEqual(events["on_demand_assessment"]["action"], "TRAIN")
+            self.assertEqual(events["on_demand_assessment"]["reason"],
+                             "validation_projection_changed")
+            self.assertIsNotNone(third.candidate_path)
+
+    def test_on_demand_trains_again_right_after_a_promotion(self):
+        fixture = self.on_demand_fixture()
+        with self.on_demand_rounds() as (gate, tradeoff):
+            gate.update(passed=True, decision="PROMOTE_ELIGIBLE")
+            tradeoff.update(passed=True, route="standard")
+            self.guard_result = (True, None)
+            first = self.on_demand_round(1, fixture)
+            first.reply = "PROMOTE"
+            self.run_train(first)
+            self.assertIsNotNone(first.candidate_path)
+            self.assertEqual(self.decision(1)["selected_artifact_id"], first.candidate_id)
+            second = self.on_demand_round(2, fixture, parent_path=first.candidate_path,
+                                          parent_id=first.candidate_id)
+            second.reply = "KEEP"
+            events, _ = self.run_train(second)
+            self.assertEqual(events["on_demand_assessment"]["action"], "TRAIN")
+            self.assertEqual(events["on_demand_assessment"]["reason"],
+                             "no_prior_normal_rejection")
+            self.assertIsNotNone(second.candidate_path)
 
     def test_inheritance_mismatch_blocks_promote_and_rollback(self):
         self.seed_decision(1, {"round": 1, "candidate_artifact_id": "candidate-x",

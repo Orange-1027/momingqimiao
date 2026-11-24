@@ -311,19 +311,27 @@ def gas_risk(rnd, parent, candidate, *, rule=None, projection=None, prepared=Non
 # ---------------------------------------------------------------------------
 # B/C: regression risk (layered; additive, needs a submission patch to run)
 # ---------------------------------------------------------------------------
+def regression_rule_for(dataset, rule):
+    _, regression_all = rule_sections(rule)
+    return {**(regression_all.get("defaults") or {}), **(regression_all.get(dataset) or {})}
+
+
 def regression_risk(rnd, parent, candidate, *, rule=None, prepared=None):
     """Layered B/C gate: per-regime/per-stage adequacy + MAE/RMSE risk."""
     rule = rule if rule is not None else load_rule()
-    _classification, regression_all = rule_sections(rule)
     dataset = getattr(rnd, "dataset_key", "")
-    regression = dict(regression_all.get("defaults") or {})
-    regression.update(regression_all.get(dataset) or {})
+    regression = regression_rule_for(dataset, rule)
     task = parent.meta["task"]
     data = prepared if prepared is not None else read_dataset(
         rnd.data.validation_path, task, None, parent.meta["paths"])
     expected = np.asarray(data["y"], dtype=np.float64)
-    keys = (data["groups"] if prepared is not None else
-            _row_meta_keys(rnd.data.validation_path, STRATA_META.get(dataset, "bearing")))
+    strata_key = STRATA_META.get(dataset, "bearing")
+    if prepared is None:
+        keys = _row_meta_keys(rnd.data.validation_path, strata_key)
+    elif "meta" in data:
+        keys = [row.get(strata_key) for row in data["meta"]]
+    else:
+        keys = data["groups"]
     metadata_misaligned = len(keys) != len(expected)
     keys = [str(key) if key else None for key in keys] if not metadata_misaligned else [None] * len(expected)
     present = sum(1 for key in keys if key)
@@ -372,6 +380,8 @@ def regression_risk(rnd, parent, candidate, *, rule=None, prepared=None):
                  "reason": "gate_internal_error:%s" % type(error).__name__,
                  "failed": ["gate_internal_error"]}
     checks = dict(layer3.get("checks") or {})
+    if wired["decision"] == "PROMOTE_ELIGIBLE" and (layer3.get("mae_tradeoff") or {}).get("applied"):
+        wired["reason"] = "supported_c_mae_tradeoff"
     return {
         "passed": wired["decision"] == "PROMOTE_ELIGIBLE",
         "checks": checks,
@@ -455,15 +465,21 @@ def bearing_device_guard(rnd, parent, candidate, *, rule=None, prepared=None):
     dataset = getattr(rnd, "dataset_key", "")
     applicable = bool(config.get("enabled")) and dataset == config.get("dataset")
     if not applicable:
-        return {"passed": True, "applicable": False, "dataset": dataset,
-                "reason": "not_registered_for_this_dataset"}
+        return {"passed": True, "status": "NOT_APPLICABLE", "applicable": False,
+                "dataset": dataset, "reason": "not_registered_for_this_dataset"}
     data = prepared if prepared is not None else read_dataset(
         rnd.data.validation_path, parent.meta["task"], None, parent.meta["paths"])
-    groups = list(data.get("groups") or [])
+    metadata = data.get("meta")
+    groups = ([row.get("bearing") for row in metadata] if metadata is not None
+              else data.get("groups"))
+    if groups is None:
+        groups = [None] * len(data["y"])
     if len(groups) != len(data["y"]):
         return {"passed": False, "applicable": True, "dataset": dataset,
-                "reason": "device_metadata_misaligned",
+                "status": "INSUFFICIENT_EVIDENCE", "reason": "device_metadata_misaligned",
                 "measured": False}
+    groups = [group.strip() if isinstance(group, str) and group.strip() else None
+              for group in groups]
     expected = np.asarray(data["y"], dtype=np.float64)
     parent_predicted = parent.predict(data["x"])
     candidate_predicted = candidate.predict(data["x"])
@@ -478,18 +494,21 @@ def bearing_device_guard(rnd, parent, candidate, *, rule=None, prepared=None):
             continue
         before = _rmse(expected[mask], parent_predicted[mask])
         after = _rmse(expected[mask], candidate_predicted[mask])
-        if before is None or after is None or before <= 0:
-            unmeasurable.append({"device": name, "rows": rows, "reason": "parent_rmse_unavailable"})
+        if before is None or after is None or not np.isfinite([before, after]).all():
+            unmeasurable.append({"device": name, "rows": rows, "reason": "device_rmse_unavailable"})
             continue
-        relative = (after - before) / before
+        relative = (after - before) / before if before > 0 else None
         row = {"device": name, "rows": rows, "parent_rmse": before,
                "candidate_rmse": after, "relative_change": relative,
                "threshold": threshold}
         devices[name] = row
-        if relative > threshold + 1e-12:
+        # Apply the same bound when the parent RMSE is zero.
+        if after > before * (1 + threshold) + before * 1e-12:
             violations.append(row)
-    passed = not violations and bool(devices)
-    return {"passed": passed, "applicable": True, "dataset": dataset,
+    status = ("PERFORMANCE_REJECT" if violations else
+              "PASS" if devices else "INSUFFICIENT_EVIDENCE")
+    passed = not violations if devices else None
+    return {"passed": passed, "status": status, "applicable": True, "dataset": dataset,
             "threshold": threshold, "min_rows": minimum,
             "devices": devices, "violations": violations,
             "unmeasurable_devices": unmeasurable,

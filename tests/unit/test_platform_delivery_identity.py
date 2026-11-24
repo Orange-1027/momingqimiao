@@ -157,7 +157,7 @@ class ManifestRecomputeTests(unittest.TestCase):
                         "delivery identity check failed: %r" % report["problems"])
         self.assertEqual({"added": [], "removed": [], "changed": []},
                          report["drift"])
-        self.assertEqual(39, len(self.manifest["source_files"]))
+        self.assertEqual(40, len(self.manifest["source_files"]))
 
     def test_git_provenance_is_live_for_a_tracked_manifest(self):
         # Legitimate new fact: the repository now has commits, so the frozen
@@ -309,9 +309,10 @@ class DockerfileCoverageTests(unittest.TestCase):
                             sorted(set(self.source_files) - copied)))
         # R25 grows the runtime COPY inventory 33 -> 35 (r25_strategy.py +
         # r25-risk.json); R27 adds r27_aux.py + numpy_family.py -> 37; R28 adds
-        # aux_family.py + r28_bearing_family.py -> 39.  The release owner
-        # re-renders the stored manifest from the same current tree.
-        self.assertEqual(39, len(copied),
+        # aux_family.py + r28_bearing_family.py -> 39; R30 adds on_demand.py
+        # -> 40.  The release owner re-renders the stored manifest from the
+        # same current tree.
+        self.assertEqual(40, len(copied),
                          "runtime source file count changed; update the confirmed "
                          "delivery list and the manifest deliberately")
 
@@ -359,8 +360,9 @@ class DockerfileCoverageTests(unittest.TestCase):
         # r28_bearing_family, numpy_family) are imported lazily by r27_aux and
         # are therefore not counted by this direct-import check of the
         # submission entry itself.  Their presence in the image is verified by
-        # the bidirectional Dockerfile COPY <-> manifest check (39/39) instead.
-        self.assertEqual(11, count,
+        # the bidirectional Dockerfile COPY <-> manifest check (40/40) instead.
+        # R30 adds the on-demand continuation module on_demand.py (-> 12).
+        self.assertEqual(12, count,
                          "unexpected local runtime import count; the image may be "
                          "missing a module the submission imports")
 

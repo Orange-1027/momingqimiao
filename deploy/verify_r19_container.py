@@ -2,6 +2,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -9,41 +10,94 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "platform_sdk"), str(ROOT / "platform_sdk/sdk")]
-from offline_smoke import (PACKAGES, execute, initial_artifact, round_trip,
+from offline_smoke import (BASE_RUN, DOCKER_TIMEOUT, PACKAGES, execute, initial_artifact,
+                           prediction_command, round_trip, stderr_events,
                            validation_matching, verify_lineage_chain)
 
 
-def fixture(source, destination, limit):
+def fixture(source, destination, limit, *, without_meta=False):
     rows = source.read_bytes().splitlines(keepends=True)
-    indices = [(len(rows) * index) // min(limit, len(rows)) for index in range(min(limit, len(rows)))]
-    destination.write_bytes(b"".join(rows[index] for index in indices))
+    size = min(limit, len(rows))
+    selected = (rows[(len(rows) * index) // size] for index in range(size))
+    if without_meta:
+        records = (json.loads(row) for row in selected)
+        selected = (json.dumps({key: record[key] for key in ("id", "inputs", "answer")}).encode() + b"\n"
+                    for record in records)
+    destination.write_bytes(b"".join(selected))
 
 
-def run_task(task, baseline, scratch, output, image, rounds):
+def verify_fixed_round(task, index, round_record, events):
+    assert round_record["policy"]["r25_mode"] == "fixed"
+    assert round_record["observed_drift"]["status"] == "OBSERVED"
+    assert round_record["observed_drift"]["previous_round"] == (index - 1 if index > 1 else None)
+    signals = round_record["observed_drift"]["signals"]
+    assert ("INSUFFICIENT_EVIDENCE" in signals) == (index == 1), (task, index, signals)
+    stages = {row["stage"] for row in events if row["event"] == "round_stage_duration" and row["succeeded"]}
+    assert {"main_training", "candidate_upload_and_host_scoring", "model_selection",
+            "drift_observation", "finish_ack"} <= stages, (task, index, stages)
+    resource = next(row for row in events if row["event"] == "round_worker_resources")
+    assert resource["cpu_quota_cores"] == 2 and resource["memory_limit_bytes"] == 4 * 1024**3, resource
+    if task == "A":
+        assert round_record["policy"]["gas_recipe_fallback"]["effective_arm"] == "r25_a_quota_mild"
+    if task == "B":
+        risk = round_record["regression_layer_risk"]
+        assert risk["device_guard"]["status"] == "INSUFFICIENT_EVIDENCE", risk
+        assert risk["decision_reason"] != "per_device_degradation", risk
+
+
+def verify_final_prediction(image, task, validation, artifact_id, entry, log_path):
+    checkpoint, receipt = entry
+    kwargs = dict(input="".join(json.dumps({"task": "classification" if task == "A" else "regression",
+                                           "inputs": row["inputs"]}) + "\n"
+                                for row in (json.loads(line) for line in validation.read_bytes().splitlines())),
+                  capture_output=True, encoding="utf-8", timeout=DOCKER_TIMEOUT)
+    run = subprocess.run(BASE_RUN + prediction_command(image, task, checkpoint, receipt["artifact"], artifact_id),
+                         **kwargs, check=True)
+    log_path.write_text(run.stderr, encoding="utf-8")
+    summary, = [row for row in stderr_events(log_path) if row["event"] == "prediction_worker_summary"]
+    assert summary["artifact_id"] == artifact_id
+    assert summary["rows"] == len(run.stdout.splitlines()) == len(validation.read_bytes().splitlines())
+    return summary
+
+
+def run_task(task, baseline, scratch, output, image, rounds, *, verify_fixes=False):
     root = scratch / task
     package = baseline / PACKAGES[task]
     parent_id, artifacts = initial_artifact(package, root, task)
     initial = artifacts[parent_id][1]["files"][0]["sha256"].removeprefix("sha256:")
     train_path, validation = root / "train.jsonl", root / "validation.jsonl"
-    fixture(package / "public/train.jsonl", train_path, 2048)
-    fixture(package / "public/validation.jsonl", validation, 1200)
+    fixture(package / "public/train.jsonl", train_path, 2048, without_meta=verify_fixes)
+    fixture(package / "public/validation.jsonl", validation, 1200, without_meta=verify_fixes)
     state = None, ""
+    inherited_hgb = False
     history, decisions = [], []
     for index in range(1, rounds + 1):
         work = root / f"round-{index}"
         work.mkdir()
+        stderr_path = output / f"{task}-{index:02}.stderr.jsonl"
         observed, state = round_trip(
             image, task, index, 512, validation, train_path, work, parent_id, artifacts,
-            history, state, '{"action":"PROMOTE"}', None, None,
-            output / f"{task}-{index:02}.stderr.jsonl", score_via_prediction=True,
-            observe_selection=True, sdk104=True, wall_seconds=60)
+            history, state, '{"action":"PROMOTE"}', None, None, stderr_path,
+            score_via_prediction=True, observe_selection=True, sdk104=True, wall_seconds=60)
+        if verify_fixes:
+            events = stderr_events(stderr_path)
+            verify_fixed_round(task, index, observed, events)
+            if task == "C" and "aux_r28_hgb.joblib" in artifacts[parent_id][1]["artifact"]["code_paths"]:
+                files = {row["file"] for row in events if row["event"] == "parent_aux_verified"}
+                assert {"aux_r28_hgb.joblib", "aux_r28_hgb.json"} <= files
+                inherited_hgb = True
         parent_id = observed["effective_artifact_id"]
         decisions.append(observed)
     chain = verify_lineage_chain(task, decisions, initial, expected_rounds=rounds)
     if not chain["passed"] or any(not row["prediction_rows"] for row in decisions):
         raise ValueError(f"SDK round chain failed: {task} {chain}")
-    return task, {"rounds": decisions, "lineage": chain,
-                  "selected_artifact_id": parent_id}
+    result = {"rounds": decisions, "lineage": chain, "selected_artifact_id": parent_id}
+    if verify_fixes:
+        if task == "C":
+            assert inherited_hgb, "no promoted HGB auxiliary was verified on the next round"
+        result["final_public_prediction"] = verify_final_prediction(
+            image, task, validation, parent_id, artifacts[parent_id], output / f"{task}-final-predict.stderr.jsonl")
+    return task, result
 
 
 def verify_rollback_wait(baseline, root, output, image):
@@ -133,6 +187,8 @@ def main():
     scenario = parser.add_mutually_exclusive_group()
     scenario.add_argument("--actions-only", action="store_true")
     scenario.add_argument("--selection-retry", action="store_true")
+    scenario.add_argument("--verify-trial-fixes", action="store_true",
+                          help="check metadata-free projections, timing, and promoted C auxiliary inheritance")
     parser.add_argument("--rounds", type=int, default=10, choices=range(1, 11))
     args = parser.parse_args()
     args.output.mkdir(parents=True)
@@ -149,9 +205,11 @@ def main():
         else:
             with ThreadPoolExecutor(max_workers=3) as pool:
                 jobs = [pool.submit(run_task, task, args.baseline, Path(directory), args.output,
-                                    args.image, args.rounds) for task in PACKAGES]
+                                    args.image, args.rounds, verify_fixes=args.verify_trial_fixes)
+                        for task in PACKAGES]
                 tasks = dict(job.result() for job in jobs)
-            scope = "offline SDK JSONL and chunked protocol fixtures"
+            scope = ("offline SDK 1.0.4 metadata-free public fixtures"
+                     if args.verify_trial_fixes else "offline SDK JSONL and chunked protocol fixtures")
     (args.output / "sdk-rounds.json").write_text(json.dumps(
         {"scope": scope, "real_qwen_calls": 0,
          "describe": describe, "tasks": tasks}, ensure_ascii=False, indent=2), encoding="utf-8")

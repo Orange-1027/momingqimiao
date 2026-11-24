@@ -93,10 +93,12 @@ def previous_score(previous, parent_sha, primary):
     return None, None
 
 
-def public_evidence(rnd, parent_path, previous):
-    model = Model.load(parent_path)
-    task, classes = model.meta["task"], model.meta["classes"]
-    validation = read_dataset(rnd.data.validation_path, task, classes, model.meta["paths"])
+def public_evidence(rnd, parent_path, previous, *, parent_model=None, validation=None):
+    model = Model.load(parent_path) if parent_model is None else parent_model
+    if validation is None:
+        validation = read_dataset(rnd.data.validation_path, model.meta["task"],
+                                  model.meta["classes"], model.meta["paths"])
+    classes = model.meta["classes"]
     normalized = model.normalized(validation["x"])
     feature_means = normalized.mean(axis=0)
     feature_scale = hashlib.sha256(np.asarray([model.mean, model.scale], dtype="<f8").tobytes()).hexdigest()

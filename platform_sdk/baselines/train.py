@@ -362,6 +362,19 @@ def replay_fit_indices(by_class, policy):
     return out[:total]
 
 
+def source_batch_numbers(groups, rows):
+    """Parse the batch metadata shared by recipe preflight and resampling."""
+    if groups is None or len(groups) != rows:
+        raise ValueError("history balance requires per-row source batches")
+    numbers = []
+    for group in groups:
+        text = str(group if group is not None else "").strip().removeprefix("batch")
+        if not text.isdecimal() or len(text) > 19 or int(text) > np.iinfo(np.int64).max:
+            raise ValueError("history balance requires batch-number source groups")
+        numbers.append(int(text))
+    return np.asarray(numbers, dtype=np.int64)
+
+
 def _history_balance_weights(weights, labels, groups, balance):
     """Scale boundary-hard weights so old FIT batches cannot be starved.
 
@@ -371,17 +384,7 @@ def _history_balance_weights(weights, labels, groups, balance):
     mass each already-authorized historical batch gets; no extra row, label or
     external file enters the FIT pool.
     """
-    if groups is None or len(groups) != len(weights):
-        raise ValueError("history balance requires per-row source batches")
-    numbers = []
-    for group in groups:
-        text = str(group or "").strip()
-        if text.startswith("batch"):
-            text = text[5:]
-        if not text.isdigit():
-            raise ValueError("history balance requires batch-number source groups")
-        numbers.append(int(text))
-    numbers = np.asarray(numbers, dtype=np.int64)
+    numbers = source_batch_numbers(groups, len(weights))
     batches = sorted(set(int(value) for value in numbers))
     counts = {batch: int(np.sum(numbers == batch)) for batch in batches}
     newest = max(batches)

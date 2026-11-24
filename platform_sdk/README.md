@@ -1,6 +1,34 @@
 # 平台 SDK 入口与离线验收
 
-`platform_sdk/` 的原版 SDK 固定为 1.0.2，以首轮源码包为来源。当前本地 R18 候选沿用这一版本；第二次官方试运行曾使用 1.0.4。核对候选、规则与回执请查[当前交付事实](../docs/current-evidence.md)。镜像继续用 `/app/harness.py` 作为入口，由 SDK 处理 `describe`、`train` 和 `predict`。本地统一 Harness 的入口仍在 `scripts/run_unified_harness.py`。
+## 官方 SDK 1.0.4 与平台配额
+
+官方试运行镜像使用 [Dockerfile.r28](Dockerfile.r28) 和官方 SDK **1.0.4**，入口是 `/app/harness.py`，支持 `describe`、`train` 和 `predict`。赛事平台「Harness SDK 与使用文档」页面公布的 SDK 压缩包 SHA-256 为 `7afd282d6b5fd889d64d0515a67d169806970e36200689b18d2040026167a4af`，与已核对的官方 1.0.4 下载包一致。以下资源和排查口径来自平台页面。
+
+| 场景 | CPU | 内存 | 临时磁盘 |
+|---|---|---|---|
+| 完整试运行 | 优先 16 核（最多 4 个 Pod），满后 8 核（最多 6 个 Pod） | 每个 Pod 32 GiB | 每个 Pod 共 30 GiB，含 `/workspace` 的 22 GiB |
+| 正式评测 | 2 核 | 4 GiB | 共 10 GiB |
+
+一场完整试运行可能同时占用训练、预测和评测三个 Pod。两种规格合计的 10 个 Pod 槽位是资源池容量，单场实际分配和并发以平台诊断为准。排查退出码 137 时，同时查看平台的资源和运行诊断。
+
+每轮结束前须通过 `rnd.model()` 或 SDK 传输层获得真实调用回执，并在 `rnd.finish(...)` 中引用本轮实际返回的 `model_call_ids`。保留父模型的轮次也适用。完整试运行如果因空调用列表报 `MODEL_CALL_REQUIRED`，在平台「评测运行」中打开「运行失败」查看修复建议。有可核实的进度时，页面会显示最后上报的数据集和轮次。并行运行时，应分别核对各数据集进度。
+
+## 试运行日志与漂移观测
+
+修复版镜像启用 `CONTEST_OBSERVE_ROUNDS=1`。固定配方照常运行。漂移观测用相邻两轮公开验证投影和已确认的模型继承关系，只记录统计信号，不触发训练、等待、晋升或额外模型请求。
+
+| 日志事件 | 含义 |
+|---|---|
+| `round_worker_resources` / `round_worker_resources_at_finish` | 容器可见的 CPU 配额、内存上限及可用的内存峰值字段 |
+| `round_stage_duration` | 各阶段墙钟和进程 CPU 秒数，含主干训练、辅助拟合、候选上传与宿主评分、Qwen 请求、状态上传、结束确认等 |
+| `drift_observation` | 输入、标签和可比模型的性能变化。无可比上一轮时记录证据不足 |
+| `prediction_worker_summary` | 预测进程的产物 ID、输出行数、处理耗时和进程存续时间。用平台记录区分候选评分和最终预测 |
+
+事件写入 stderr。候选上传到评分回执是一段合并计时。进程启动前的排队时间以及宿主内部评分细节以平台记录为准。
+
+## 历史 SDK 1.0.2 离线验收
+
+以下本地命令使用仓库默认 `Dockerfile`。它装载首轮源码包固定的 `platform_sdk/sdk` 1.0.2，用于历史离线回归。官方 1.0.4 镜像的构建和验收见 [R28 交付手册](../deploy/R28_TRIAL_DELIVERY.md)。历史候选和回执见[当前交付事实](../docs/current-evidence.md)。本地统一 Harness 的入口仍在 `scripts/run_unified_harness.py`。
 
 在 PowerShell 中从仓库根目录运行。将 `$baseline` 指向三个官方公开基线包的父目录，将 `$experiment` 指向一个新的实验目录。
 
@@ -60,9 +88,31 @@ docker build --network none --pull=false --provenance=false --sbom=false --platf
 & $py platform_sdk/offline_smoke.py --image zhixun-r11-sdk:strategy-local --strategy --baseline $baseline --output (Join-Path $experiment 'strategy-smoke.json')
 ```
 
+## 按需训练（R30 `CONTEST_ON_DEMAND`）
+
+`CONTEST_ON_DEMAND=1` 把 R29 三套实验（A／B 的“已有正常拒绝”、C 的“稳定父模型”）合并成一个开关。开启后每轮先在本轮公开验证投影上复评当前父模型，再决定是否续训；只有**同一组合已由本提交正常训练、门控按实测性能拒绝、且当前父模型表现仍然稳定**时才跳过训练。关闭（未设置／`0`）时行为与 R28 固定训练完全一致。仓库代码默认关闭，R30 候选镜像 [Dockerfile.r30](Dockerfile.r30) 设 `CONTEST_ON_DEMAND=1`。
+
+策略按任务分组，均为纯函数（[on_demand.py](on_demand.py)），输入只有本提交已确认的决策记录和本轮实测证据，不看轮次号：
+
+| 任务 | 规则 | 跳过条件 |
+|---|---|---|
+| A | `prior_normal_rejection` | 最近一次产生候选的训练来自同一完整父产物（文件与检查点摘要）、同一 FIT 投影、同一验证投影和同一有效配方；该候选被门控按实测性能正常拒绝；其后轮次都是干净的 WAIT；当前父模型的 Macro-F1／Accuracy／六类召回都没有变差，且无漂移信号 |
+| B | `prior_normal_rejection` | 同上；配方指纹含 R27 辅助模型是否启用、家族与融合空间，所以“数据相同但换了父模型”或“辅助模型刚启用”都会重新训练 |
+| C | `stable_parent` | 上一轮选中的就是当前父模型，训练集与验证集投影、配方都与本轮相同，父模型自身已测指标没有变差，且无漂移信号（复现已验收的 C 稳定父模型策略） |
+
+“正常拒绝”只认实测性能原因（`public_guard_rejected`、`gas_performance_risk`、`regression_performance_risk`、`per_device_degradation` 等并按数据集映射）。`*_evidence_insufficient`、`gate_legality_failed` 不算：证据不足不能证明再训练无用。以下情况一律重新训练：首轮、父模型继承或优化器状态未核验、父产物变化（含刚晋升）、训练集／验证集投影变化（含新增数据）、配方变化、上轮辅助模型未按配方训练、上轮训练中止或异常等待、父模型指标或类别召回退步、出现漂移信号。
+
+WAIT 轮仍是一次完整合法回合：用 `rnd.model` 取本轮模型调用回执（`max_tokens<=32`、`temperature=0`、关闭思考；本地由仓库模拟宿主返回，真实网关回执待平台核验），经 `finish_wait` 保留父产物与状态，并在 `finish` 的 `model_call_ids` 中引用该回执。开关注入到每轮 `round_policy`（`on_demand`／`on_demand_source`），每轮另记 `on_demand_plan` 与 `on_demand_assessment`（动作、原因、参考轮次、父模型与参考指标、配方指纹）。
+
+“保留父模型”不等于“可以继续跳过”。干净 WAIT 必须是本策略自己做出的 WAIT：决策记录 `on_demand.action="WAIT"`、无候选、`experiment.training_action="WAIT"` 且没有 `training_attempt`、父检查点摘要等于当前父产物。训练中止（`TRAIN_ABORTED`）或历史降级等异常回退虽然同样保留父模型，但本轮记为 `previous_round_training_aborted` 或 `previous_round_not_clean_wait` 并重新训练；C 的“上一轮训练并保留父模型”仍属正常回合。
+
+`CONTEST_ON_DEMAND` 只作用于 `CONTEST_TRAINING_POLICY=legacy`、`CONTEST_R25_MODE=fixed`、使用冻结默认臂且本轮没有历史回放的回合；Qwen 分析、R25 `rule`、注入实验臂和 `CONTEST_GAS_HISTORY=state` 都不受影响。
+
+本地十轮验收（A／B／C 各 2 核 4 GiB，与固定训练对照，另跑关闭开关的同一镜像）见 [R30 交付手册](../deploy/R30_ON_DEMAND_DELIVERY.md) 与 [R30 验收记录](../docs/r30-on-demand-admission.md)，命令为 `python deploy/run_r30_acceptance.py --baseline <三个公开包的父目录>`。
+
 ## 本轮新增验收命令
 
-唯一正式入口与身份口径见同目录 `DELIVERY.md`；身份清单 `delivery-identity.json` 由 `delivery_identity.py` 生成，不得手改。改版（有意变更 runtime 源文件/官方 SDK 期望）时才运行 `--write`，日常核对只运行 `--check`。
+默认 Dockerfile 的身份口径见同目录 `DELIVERY.md`。身份清单 `delivery-identity.json` 由 `delivery_identity.py` 生成，不得手改。改版（有意变更 runtime 源文件/官方 SDK 期望）时才运行 `--write`，日常核对只运行 `--check`。
 
 ```powershell
 $py = (Resolve-Path '.venv/Scripts/python.exe').Path
@@ -80,7 +130,7 @@ docker build --network none --provenance=false --sbom=false --platform linux/amd
 & $py platform_sdk/offline_smoke.py --image zhixun-r11-sdk:delivery-local --baseline $baseline --output (Join-Path $experiment 'image-smoke.json')
 ```
 
-构建前保证 `platform_sdk` 的 COPY 目录无手工残留的 `__pycache__`/字节码；现役清单覆盖 39 个 runtime 源文件及 18 个 pristine SDK 文件（R28 新增嵌套家族后端 `aux_family.py`、`r28_bearing_family.py`）。`platform_sdk/.dockerignore` 已排除解释器缓存与主机侧工具（`delivery_identity.py`、`offline_smoke.py` 等），它们不属于 runtime 交付身份。
+构建前保证 `platform_sdk` 的 COPY 目录无手工残留的 `__pycache__`/字节码；现役清单覆盖 40 个 runtime 源文件及 18 个 pristine SDK 文件（R28 新增嵌套家族后端 `aux_family.py`、`r28_bearing_family.py`，R30 新增按需训练策略 `on_demand.py`）。`platform_sdk/.dockerignore` 已排除解释器缓存与主机侧工具（`delivery_identity.py`、`offline_smoke.py` 等），它们不属于 runtime 交付身份。
 
 ## 历史第二轮 R6 配方与回放勘误
 

@@ -123,6 +123,51 @@ def test_missing_groups_stay_aligned_and_scope_is_visible(task, groups):
     assert (known["parent"]["n"] if known else 0) == groups.count("known")
 
 
+@pytest.mark.parametrize("task,key", [("B", "bearing"), ("C", "source_subset")])
+def test_prepared_regression_projection_uses_the_task_metadata_key(task, key):
+    expected = np.arange(1200, dtype=float)
+    metadata = [{key: "declared"} if index >= 100 else {} for index in range(1200)]
+    data = {"y": expected, "groups": ["generic"] * len(expected), "meta": metadata,
+            "x": expected[:, None], "sha256": "fixture"}
+    risk = trial2_policy.regression_risk(SimpleNamespace(dataset_key=task),
+        FixedRegressor(expected + 8, 1), FixedRegressor(expected + 3, 2), prepared=data)
+    assert risk["layer2_adequacy"]["metadata_coverage"]["missing"] == 100
+    assert set(risk["layer3_performance"]["strata"]) == {"declared"}
+
+
+@pytest.mark.parametrize("increase,nasa_direction,allowed", [
+    (0.10, "improve", True), (0.31, "improve", False), (0.10, "worsen", False),
+])
+def test_c_mae_tradeoff_consistent_between_selection_and_promotion(increase, nasa_direction, allowed):
+    from round_decision import candidate_guard
+    from r27_aux import _select_weight
+
+    expected = np.arange(1200, dtype=float) + 50
+    parent = expected + np.tile([-40.0, -10.0], len(expected) // 2)
+    # The same absolute errors give the same MAE/RMSE but overestimating costs more.
+    direction = -1 if nasa_direction == "improve" else 1
+    candidate = expected + direction * (25.0 + increase)
+    groups = [None] * len(expected)
+    data = {"y": expected, "groups": groups, "x": expected[:, None], "sha256": "fixture"}
+    rnd = SimpleNamespace(dataset_key="C")
+    rule = trial2_policy.load_rule()
+    c_rule = trial2_policy.regression_rule_for("C", rule)
+    risk = trial2_policy.regression_risk(
+        rnd, FixedRegressor(parent, 1), FixedRegressor(candidate, 2), rule=rule, prepared=data)
+    perf = risk["layer3_performance"]
+    host = perf["candidate"]
+    assert candidate_guard("C", perf["parent"], host, host,
+                           mae_tradeoff=c_rule["mae_tradeoff"])[0] is allowed
+    assert risk["passed"] is allowed
+    assert perf["mae_tradeoff"]["applied"] is allowed
+    if allowed:
+        assert risk["decision_reason"] == "supported_c_mae_tradeoff"
+    # The main and family agree here, so all weights propose the same tradeoff.
+    selection = _select_weight("C", candidate, candidate, expected, groups, [],
+                               parent_predictions=parent, regression_rule=c_rule)
+    assert (selection["selected_weight"] > 0) is allowed
+
+
 def test_short_lifetime_collapse_blocks_bearing_tradeoff():
     expected = np.arange(1200, dtype=float) + 200
     candidate_error = np.repeat([-150., 0., 0.], 400)

@@ -9,7 +9,7 @@
 
 - 未发起官方试运行、未进行正式提交、**未消耗任何平台额度**；未调用 PyTRiO（预检中的模型接口均为离线 stub）。
 - 未打开锁定终测、未修改 R20 数据协议、未修改 R28 算法/训练配方；仅做**交付打包与兼容性修复**（见 §6）。
-- 官方平台合同以实际提供的 SDK 1.0.4 文档为准（`outputs/deliveries/trial2-20261118/sdk-original/HARNESS_SDK.md`，第二次官方试运行使用的同版本包），不再以仓库内遗留的 SDK 1.0.2 文档作为当前宿主口径。
+- 接入协议使用官方 SDK 1.0.4（`outputs/deliveries/trial2-20261118/sdk-original/HARNESS_SDK.md`）。完整试运行的资源分配、正式评测配额与失败排查以平台页面为准，见 [SDK 接入说明](../platform_sdk/README.md)。下文的 2 核 / 4 GiB 是本次本地验收配置，与正式评测的 CPU、内存配额一致。
 
 ## 1. 冻结核验
 
@@ -60,7 +60,7 @@
 
 ## 4. 十轮继承、晋升与回滚的实际验证（在最终镜像内）
 
-验证器：`deploy/verify_r19_container.py`（SDK 1.0.4 正式预检工具），容器均按官方 2 核 / 4GiB、`--network none`、只读根文件系统运行。
+验证器：`deploy/verify_r19_container.py`（SDK 1.0.4 正式预检工具），本地容器均按 2 核 / 4 GiB、`--network none`、只读根文件系统运行。
 
 | 场景 | 镜像 | 结果 |
 |---|---|---|
@@ -70,7 +70,7 @@
 | 选择回复截断后重试（truncated → retry） | candidate | **PASS**（2×PASS，链通过） |
 | R27 基线复现（R28 验收时） | 本地 | 4/4 PASS（E1-A `0ef89ec6`、E1-B `b31786fb`、E2-B `44c90413`、E1-C `77d9f162`），与本交付模型身份一致 |
 
-## 5. 正式环境资源与依赖核验（2 核 / 4 GiB 官方沙箱）
+## 5. 本地资源与依赖核验（2 核 / 4 GiB）
 
 | 工作负载（镜像内实测） | 墙钟 | cgroup 峰值内存 | 4 GiB 余量 |
 |---|---:|---:|---:|
@@ -91,7 +91,7 @@
 2. **镜像构建上下文卫生**：`platform_sdk/.dockerignore` 增加 `**/__pycache__/`、`**/*.py[cod]`；正式镜像 `/app` 为 28 个纯净源文件、0 个 `.pyc`、0 个宿主路径。
 3. **官方发布环境变量隔离**：最终镜像从 `python:3.11-slim` 干净组装（仅复制官方 `/opt/official` 与官方 entry 模板），不继承 trial2 镜像的 `CONTEST_TRAINING_POLICY=qwen`、`CONTEST_GAS_HISTORY=state`、`CONTEST_STRATEGY_THINKING=0` 等发布变量；R28 交付默认与 R28 十轮模拟一致。
 4. **官方环境补 sklearn 运行时栈**：官方 `/opt/official` 仅含 numpy；C 的 HGB 需要 sklearn。已按固定依赖镜像把 sklearn 1.5.2 / scipy 1.17.1 / joblib 1.6.0 / cloudpickle / threadpoolctl 复制进官方环境，容器内实测 import/fit/predict/joblib 往返、以及官方 predict 入口均正常。
-5. **预检工具**：`platform_sdk/offline_smoke.py` 的容器资源上限改为可由 `CONTEST_SMOKE_CPUS`/`CONTEST_SMOKE_MEMORY` 覆盖（默认 4C/8G 不变），用于在 2C/4GiB 官方口径下重放十轮/回滚链。
+5. **预检工具**：`platform_sdk/offline_smoke.py` 的容器资源上限改为可由 `CONTEST_SMOKE_CPUS`/`CONTEST_SMOKE_MEMORY` 覆盖（默认 4C/8G 不变），用于在本地按正式评测的 2 核 / 4 GiB 资源口径重放十轮和回滚链。
 
 修复后的回归验证：受影响单测 43 项通过（`test_r28_sklearn_hgb.py` 新增可移植性断言）；R28 C 十轮配对重跑（修复后代码、同配方/种子）结果见 §7 附注；A/B 与 R28 其它指标未受影响（不经该序列化路径）。
 
@@ -123,7 +123,7 @@ python deploy/build_r28.py
 docker save -o outputs/deliveries/r28-trial-20261123/harness-r28-trial-candidate.tar zhixun-r28-sdk:trial-candidate
 # 3) 交付验收（镜像身份/环境/文件哈希/卫生/HGB/evidence/TAR 加载）
 python deploy/run_r28_acceptance.py
-# 4) 十轮 / 回滚 / 选择重试（2C/4GiB 官方口径）
+# 4) 十轮 / 回滚 / 选择重试（本地按正式评测的 2 核 / 4 GiB 验收）
 $env:CONTEST_SMOKE_CPUS='2'; $env:CONTEST_SMOKE_MEMORY='4g'
 python deploy/verify_r19_container.py --image zhixun-r28-sdk:trial-candidate --baseline 'D:\Users\1713810750\北京市“人工智能+”创新赛\baseline' --output outputs/experiments/r28-preflight/reference/sdk-candidate-10-official-envelope --rounds 10
 python deploy/verify_r19_container.py --image zhixun-r28-sdk:trial-candidate --baseline 'D:\Users\1713810750\北京市“人工智能+”创新赛\baseline' --output outputs/experiments/r28-preflight/reference/sdk-candidate-actions-v2 --actions-only

@@ -67,6 +67,9 @@ def image_inspect(tag):
 
 
 def main(args):
+    candidate_tag, parity_tag = args.candidate_tag, args.parity_tag
+    if candidate_tag == parity_tag:
+        raise ValueError("candidate and parity tags must differ")
     bases = {"base": image_inspect(BASE_IMAGE), "deps": image_inspect(DEPS_IMAGE),
              "python": image_inspect(PYTHON_IMAGE)}
     if bases["base"]["id"] != BASE_ID:
@@ -79,26 +82,26 @@ def main(args):
     build, build_seconds = run([
         "docker", "build", "--network", "none", "--provenance=false", "--sbom=false",
         "--platform", "linux/amd64", "--file", str(DOCKERFILE),
-        "--tag", CANDIDATE_TAG, str(PLATFORM)])
+        "--tag", candidate_tag, str(PLATFORM)])
     if build.returncode != 0:
         raise SystemExit("candidate build failed:\n%s\n%s"
                          % (build.stdout[-4000:], build.stderr[-4000:]))
-    candidate = image_inspect(CANDIDATE_TAG)
+    candidate = image_inspect(candidate_tag)
 
     parity_context = Path(args.cache_dir) if args.cache_dir else ROOT / "outputs/experiments/r28-preflight/build"
     parity_context.mkdir(parents=True, exist_ok=True)
     parity_dockerfile = parity_context / "Dockerfile.parity"
     parity_dockerfile.write_text(
         "ARG CANDIDATE=%s\nFROM ${CANDIDATE}\n"
-        "ENV CONTEST_R27_MODE=off \\\n    CONTEST_B_TEMPER=off\n" % CANDIDATE_TAG,
+        "ENV CONTEST_R27_MODE=off \\\n    CONTEST_B_TEMPER=off\n" % candidate_tag,
         encoding="utf-8")
     parity_build, parity_seconds = run([
         "docker", "build", "--network", "none", "--provenance=false", "--sbom=false",
         "--platform", "linux/amd64", "--file", str(parity_dockerfile),
-        "--tag", PARITY_TAG, str(parity_context)])
+        "--tag", parity_tag, str(parity_context)])
     if parity_build.returncode != 0:
         raise SystemExit("parity build failed:\n%s" % parity_build.stderr[-4000:])
-    parity = image_inspect(PARITY_TAG)
+    parity = image_inspect(parity_tag)
 
     record = {
         "schema": "zhixun.r28-trial-candidate-build/1",
@@ -110,7 +113,7 @@ def main(args):
                        "sha256": sha256_file(DOCKERFILE)},
         "build_command": ["docker", "build", "--network", "none", "--provenance=false",
                           "--sbom=false", "--platform", "linux/amd64", "--file",
-                          "platform_sdk/Dockerfile.r28", "-t", CANDIDATE_TAG, "platform_sdk"],
+                          "platform_sdk/Dockerfile.r28", "-t", candidate_tag, "platform_sdk"],
         "build_seconds": build_seconds,
         "parity_build_seconds": parity_seconds,
         "inputs": {
@@ -141,4 +144,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", default="deploy/r28-candidate-build.json")
     parser.add_argument("--cache-dir", default=None)
+    parser.add_argument("--candidate-tag", default=CANDIDATE_TAG)
+    parser.add_argument("--parity-tag", default=PARITY_TAG)
     main(parser.parse_args())

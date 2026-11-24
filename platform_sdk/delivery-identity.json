@@ -41,7 +41,7 @@
     },
     "image": {
       "dockerfile": "platform_sdk/Dockerfile",
-      "dockerfile_sha256": "f2e7e4e770033feabd6f39f882fe468f9f246d66bd4ce690615c2a053343cee7",
+      "dockerfile_sha256": "8df4d0dbb47a9187e4bde9363190889bc4f729ad649fcdc788c4e8f12a2f7ef2",
       "build_context": "platform_sdk",
       "build_command": "docker build --network none --provenance=false --sbom=false --platform linux/amd64 -t <local-tag> platform_sdk",
       "base_image": {
@@ -277,6 +277,7 @@
   "source_files": {
     "platform_sdk/aux/README.md": "0575b0503ac33bd5500977f44df8d0016771f7cfbcf4c55cb35ea7d4b7bbc98a",
     "platform_sdk/aux/manifest.json": "c9ec71a4cb7bbe10736391055fe1592c99240bbbd9e89df0b7cecd3b521b0c29",
+    "platform_sdk/aux_family.py": "2f60d8a5f49374e34fa423547c241d706a8834136dba62db9a5d37327a4d72bc",
     "platform_sdk/aux_models.py": "dcb9ec9a1ceb62a9c63cb06ed05945ca5d9dedf576ae88f8f2a1d623cca14311",
     "platform_sdk/baselines/__init__.py": "3363d6112a78e5b4de3508da13e543708fc6a9019c65f3c8bcecb5178a321d7a",
     "platform_sdk/baselines/configs/A.json": "dbe9d23dfe5eefc1716acc9a1af1e3ad540b711f1e7fcf6b0764cf99aa8b928a",
@@ -286,17 +287,19 @@
     "platform_sdk/baselines/history.py": "d488122c46d0fb00f9ca09c11b207ea23f1b6b2e39582169b9c5a49868e44543",
     "platform_sdk/baselines/model.py": "d3e114b96053add871477dfb3c742090d86ca55bdda697fa5a03ec3cf6a091dd",
     "platform_sdk/baselines/predict.py": "80e6787cd862dfefd85cd6bfcd73b5577dd90e202dd3d5bb9f18a52761807452",
-    "platform_sdk/baselines/train.py": "803d75e7a7b406327fb10648da4fd56c97f15e73a45512fb93ddf69b8e6936fd",
-    "platform_sdk/contest_submission.py": "939c30c4bf85271bf2a7033b178ba2164fa52e2c3ff05b9acad038a01f7262b0",
-    "platform_sdk/eval_adequacy.py": "f490e3a3cb92eb8f63992f4a7f8bf405de41b383443fbe85b5331dd15fbf0492",
+    "platform_sdk/baselines/train.py": "c3cac590dd3dc35d15ef5104eb482e5972be3c7c37ffbcca40f84c005e60d971",
+    "platform_sdk/contest_submission.py": "2cd0cae64b927781e766eb0798b5278a15f7b59285cf652dc42bf773a5beb111",
+    "platform_sdk/eval_adequacy.py": "7a2bdf6e9e2c19d6db440a7c5044d1801231830c2bb650dd44f30e1b09bab477",
     "platform_sdk/lineage.py": "d9c750d9d65144c2d192a31ce9cc0187b488cde9c045185d0d1959aa3f19ebd3",
     "platform_sdk/numpy_family.py": "56a269cad283600d9670ba0583f5c93bdaa8130bfe40bbe449c400d5fd0ede85",
+    "platform_sdk/on_demand.py": "3e44f5d03e954bb07053978b0ab64580473b5aa808f90004dddb26e4d50786d7",
     "platform_sdk/r17_budget.py": "5be9265bfdce569f92309ac816567b30f3852551f4ab4dd76655f372654408eb",
     "platform_sdk/r25-risk.json": "a217e4ade76699ee18b899b6e9908ef51888dfd570ca28bab13bc816a142e72d",
     "platform_sdk/r25_strategy.py": "1d08f9cc9db153410ada0628677d30c452f6255d8338836f606eb8f60e533359",
-    "platform_sdk/r27_aux.py": "e0bfdfb1a6be2b5eab35847fbf3ac38c0b9b935c5c9b57404d58643f79ce257a",
+    "platform_sdk/r27_aux.py": "eb3469738f5d20a679775431a69d64d18bd3f1d0ad00ac908e93bd6d5bc9e75b",
+    "platform_sdk/r28_bearing_family.py": "23d03c684b3f11a25daa3cc28db3e17d51a52d48bd14362a7edd5d7d68346113",
     "platform_sdk/r3_history_guard.py": "b31c7b8cc1662783ac8aa5e4de9653c0857a2b82a850a8d6ed8f875beaa98c60",
-    "platform_sdk/round_decision.py": "528912c1f528ae0bd34f1ea4d24488b91cffc46c48ab472198d0b5268eb56a6e",
+    "platform_sdk/round_decision.py": "f9aa99e990937664c977f779299028863d5fa18cd1b9278955c581c8d545fab4",
     "platform_sdk/sdk/README.md": "6b575e9236d11119ed3b5bddfe4c210f1475534d93fe380e558c06dd1338c73c",
     "platform_sdk/sdk/contest_harness/__init__.py": "eb610b6a10989bb099b5d8ff17f6fa21fbe0ec74d1755fdd49c8334b7b69d390",
     "platform_sdk/sdk/contest_harness/__main__.py": "f7823547b47bbcd01220fb07ed71a2f0555e5ad5f5f3862cf2fbd149e3002f3a",
@@ -309,9 +312,9 @@
     "platform_sdk/sdk/contest_harness/transport.py": "ad44a367c6b75b2b0ea067dcdd9432834cb5dd3c739d994a62ec86dcb19888f8",
     "platform_sdk/sdk/pyproject.toml": "9759ac66ce9e47cb6d6ae7ade793b132709c7ae0452d4723aedbcb9f2af1ab9f",
     "platform_sdk/sdk/template/harness.py": "6ef17e7dfd73558daf8464f7be8b1e963ccf103c76638c623911ec5c334c93f5",
-    "platform_sdk/training_strategy.py": "c736bb52198d9c05d4b9f1b85901a1b8f28bf985285f25e66fbb1974a01fee83",
-    "platform_sdk/trial2-gas-risk.json": "a872a911474fab74afeeaf46413bb6e72d7a1f6d72e28063dfca27ed1d3ed630",
-    "platform_sdk/trial2_policy.py": "e946fccfac34721591b268b8eb5975c554c39504d6372dac66f53f424ead963b"
+    "platform_sdk/training_strategy.py": "4f9d228804a31bf9ae991e5694fb54ae231c2a0554960ed4f42a908d4b9bed59",
+    "platform_sdk/trial2-gas-risk.json": "8a9aa0318d246742da4b6e90b3acc73297545f787cc94d773e60b081f3dfcb14",
+    "platform_sdk/trial2_policy.py": "9b555002af2fa43f1e88d7c312d4eea4a2060a7ac4bac8df550c825c3cf1c3a7"
   },
   "sdk_pristine": {
     "expected_version": "1.0.2",
@@ -351,8 +354,8 @@
   },
   "git": {
     "status": "tracked",
-    "commit": "2799e70192c011159084c327b7ea3e6366bcbe90",
-    "tracked_file_count": 624,
+    "commit": "48ff95ddc97f87ef706992be1e4ebcef5d539ba8",
+    "tracked_file_count": 661,
     "note": "HEAD commit recorded verbatim; the manifest is committed with it"
   },
   "exclusions": {

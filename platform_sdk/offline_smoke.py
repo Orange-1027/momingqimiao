@@ -606,7 +606,7 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
         start.update(state_path="/state", state_sha256=parent_state_digest)
     started = time.perf_counter()
     events, restored = [], []
-    request_options = {"analysis": None, "selection": None}
+    request_options = {"analysis": None, "selection": None, "wait": None}
     reasoning_present = False
     with stderr_path.open("x", encoding="utf-8") as stderr, subprocess.Popen(
         BASE_RUN + args + [image, "train"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -716,6 +716,11 @@ def round_trip(image, dataset, index, limits, validation, train_path, root, pare
                     safety_wait = (trial2 and not save_state) or budget_wait
                     if safety_wait:
                         assert not history_call_ids and request["max_tokens"] <= 32 and not request["enable_thinking"]
+                        # Record the receipt-only WAIT request too: the R30
+                        # on-demand rounds finish without a candidate, so the
+                        # observed request is the evidence that the round asked
+                        # the gateway for a real, bounded WAIT receipt.
+                        request_options["wait"] = request
                         response = model_reply('{"action":"WAIT"}', frame["max_tokens"])
                         history_call_ids.append(call_id)
                         send({**answer, "type":"model_response","call_id":call_id,"response":response})

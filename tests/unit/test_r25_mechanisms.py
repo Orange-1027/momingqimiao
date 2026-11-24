@@ -233,6 +233,17 @@ def test_bearing_device_guard_ignores_small_or_below_support_devices(tmp_path):
     assert [row["device"] for row in guard["unmeasurable_devices"]] == ["Bearing2_4"]
 
 
+def test_bearing_device_guard_distinguishes_missing_metadata_from_degradation(tmp_path):
+    path = tmp_path / "validation.jsonl"
+    rows = [{"id": str(index), "inputs": {"f": [0.0]}, "answer": 100.0,
+             "meta": {"source_subset": "not-a-device"}} for index in range(40)]
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    guard = trial2_policy.bearing_device_guard(
+        _Rnd(path), _Regression([101.0] * 40), _Regression([103.0] * 40))
+    assert guard["status"] == "INSUFFICIENT_EVIDENCE"
+    assert guard["passed"] is None and guard["violations"] == []
+
+
 def test_r25_mode_and_arm_resolution(monkeypatch):
     monkeypatch.delenv("CONTEST_R25_MODE", raising=False)
     assert r25_strategy.mode()["r25_mode"] == "off"
