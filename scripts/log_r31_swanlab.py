@@ -14,6 +14,7 @@ def main():
     parser.add_argument("--mode", choices=("online", "offline"), default="online")
     parser.add_argument("--replay-dir", type=Path, action="append", default=[])
     parser.add_argument("--opportunity", type=Path, action="append", default=[])
+    parser.add_argument("--rul-audit", type=Path)
     parser.add_argument("--group", default="R31-phase-1")
     parser.add_argument("--job-type", default="paired-pilot")
     args = parser.parse_args()
@@ -22,7 +23,10 @@ def main():
     replays = [json.loads(path.read_bytes()) for root in args.replay_dir
                for path in sorted(root.glob("r*/result.json"))]
     opportunities = [json.loads(path.read_bytes()) for path in args.opportunity]
-    if not rows and not replays and not opportunities:
+    rul_audit = json.loads(args.rul_audit.read_bytes()) if args.rul_audit else {}
+    rul_metrics = rul_audit.get("metrics", {})
+    rul_counterfactuals = rul_audit.get("counterfactuals", [])
+    if not rows and not replays and not opportunities and not rul_metrics:
         parser.error("no completed run records found")
     run_id, out = new_experiment("system", "system")
     def emit(sdk):
@@ -35,7 +39,8 @@ def main():
             if row.get("promoted") is not None:
                 record["promoted"] = int(row["promoted"])
             candidates = (row.get("r31_experiment") or {}).get("candidates", [])
-            record["candidate_cpu_seconds"] = sum(item.get("cpu_seconds", 0) for item in candidates)
+            if row.get("model_receipt_kind") != "frozen_r30_archive":
+                record["candidate_cpu_seconds"] = sum(item.get("cpu_seconds", 0) for item in candidates)
             if row.get("lifetime_peak_rss_bytes") is not None:
                 record["worker_lifetime_peak_rss_bytes"] = row["lifetime_peak_rss_bytes"]
             for role in ("local_public_parent", "local_public_candidate", "selected_metrics"):
@@ -60,10 +65,22 @@ def main():
                      "A/stop_counterfactual/candidate_gain": outcome["macro_f1_gain"],
                      "A/stop_counterfactual/industrial_cpu_seconds": outcome["cpu_seconds"],
                      "A/stop_counterfactual/work_units": item["work_units"]}, step=step)
+        next_step = len(rows) + len(replays) + len(opportunities)
+        for group, aggregates in rul_metrics.items():
+            for arm, aggregate in aggregates.items():
+                sdk.log({f"rul/{group}/{arm}/{key}": value for key, value in aggregate.items()
+                         if isinstance(value, (int, float))}, step=next_step)
+                next_step += 1
+        for item in rul_counterfactuals:
+            key = f"{item['task']}/stop_counterfactual/{item['stop_arm']}"
+            sdk.log({f"{key}/{metric}": value for metric, value in item.items()
+                     if isinstance(value, (int, float))}, step=next_step)
+            next_step += 1
     status = log_new(run_id, out, mode=args.mode, tags=["r31", "A_SIMULATED"],
                      config={"group": args.group, "job_type": args.job_type,
                              "model_receipt_types": sorted({row.get("model_receipt_kind", "pytrio") for row in rows}),
-                             "count": len(rows), "replay_count": len(replays), "opportunity_count": len(opportunities), "terminal_data": "excluded",
+                             "count": len(rows), "replay_count": len(replays), "opportunity_count": len(opportunities),
+                             "rul_counterfactual_count": len(rul_counterfactuals), "terminal_data": "excluded",
                              "gateway_failures": sum(row["error"] is not None for row in rows)},
                      description="R31 paired experiments on legal public development projections.",
                      emit=emit)
