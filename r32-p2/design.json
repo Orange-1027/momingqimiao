@@ -1,0 +1,118 @@
+{
+  "model": "Qwen/Qwen3.8-27B",
+  "scope": "A_SIMULATED",
+  "training_tasks": [
+    "A",
+    "B"
+  ],
+  "heldout_tasks": [
+    "C"
+  ],
+  "stages": {
+    "A": [
+      2,
+      6
+    ],
+    "B": [
+      5,
+      8
+    ],
+    "C": [
+      4,
+      7
+    ]
+  },
+  "bounds": {
+    "industrial_slots": 2,
+    "industrial_work": 10,
+    "per_candidate": 5,
+    "cores": 2,
+    "memory_gib": 4,
+    "wall_seconds": 360,
+    "sft_max_tokens": 24000,
+    "max_optimizer_steps": 4,
+    "rank": 8,
+    "seed": 42
+  },
+  "expert": {
+    "A": {
+      "diagnosis": "Fixed-six macro performance can hide a supported class-recall deficit. Inspect incumbent support and errors before choosing sampling.",
+      "hypothesis": "At equal update strength, targeted fit-only quota may improve supported minority recall without materially harming ethanol. Score the retained SDK predictor and inspect paired risk.",
+      "first": [
+        "mlp",
+        "boundary_quota",
+        5,
+        0.001
+      ],
+      "alternative": [
+        "mlp",
+        "natural",
+        5,
+        0.001
+      ],
+      "revision": [
+        "mlp",
+        "batch_replay",
+        5,
+        0.003
+      ]
+    },
+    "B": {
+      "diagnosis": "Pooled RMSE can hide the long-life and device-specific error. Balance only authorized FIT and retain device risk guards.",
+      "hypothesis": "With fixed candidate work, equal device draw mass can improve the supported worst group while limiting signed-error deterioration. Judge same-row paired RMSE and device veto.",
+      "first": [
+        "mlp",
+        "device_balanced",
+        5,
+        0.0002
+      ],
+      "alternative": [
+        "mlp",
+        "natural",
+        5,
+        0.0002
+      ],
+      "revision": [
+        "mlp_sqrt_ens3",
+        "device_balanced",
+        1,
+        0.0002
+      ]
+    },
+    "C": {
+      "diagnosis": "Pooled RUL error must be read alongside FD-specific risk, NASA loss and severe overestimate. Settings are available under the frozen contract.",
+      "hypothesis": "A condition-aware tree blend under the fixed work envelope may improve paired RMSE while meeting each risk limit.",
+      "first": [
+        "hgb",
+        "fd_balanced",
+        1,
+        0.0002
+      ],
+      "alternative": [
+        "mlp",
+        "natural",
+        5,
+        0.0002
+      ],
+      "revision": [
+        "mlp",
+        "overestimate_penalty",
+        2,
+        0.0002
+      ]
+    }
+  },
+  "heldout_policy": "All C experimental records and source groups exclude SFT. Historical benchmark stays development-only and receives no post-training score. Original P1 records retain disposition. Only newly reviewed task-scoped A/B methodological summaries with no raw record, identifier or historical result in pre-action inputs can be reused.",
+  "matrix": {
+    "E": "pre-registered expert first and fixed distinct investigative revision",
+    "X": "equal initial opportunity and budget, alternative mechanism, no second candidate",
+    "S": "expert-first stop counterfactual with no second candidate",
+    "R": "existing strong rule, same envelope",
+    "Q0": "base sequence without retrieval",
+    "QK": "base sequence with R32 retrieval",
+    "QL": "adapter sequence without retrieval",
+    "F": "revision as isolated alternative, same parent"
+  },
+  "locked_terminal": false,
+  "official_trial": false
+}

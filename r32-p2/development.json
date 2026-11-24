@@ -1,0 +1,1 @@
+{"scope":"A_SIMULATED","state":{"task":"A","round":6},"arms":["Q0","QK","QL","R"],"role":"development_seen_by_sft","comparison":"Fixed R32-P2 tool menu, parent, release and budget. R is the existing same-state run. No effects on the frozen C holdout."}
