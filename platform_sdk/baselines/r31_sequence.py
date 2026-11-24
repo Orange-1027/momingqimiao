@@ -4,7 +4,7 @@ import json
 import time
 
 from contest_harness.errors import HarnessError
-from baselines import r31_experiment as pilot
+from baselines import r31_experiment as pilot, r31_rul
 
 MODES = ("history", "sequence_blind", "sequence_full")
 RETRIEVALS = ("none", "structured", "similar")
@@ -39,13 +39,17 @@ def execution_key(spec):
 
 def compact_outcome(candidate):
     risk = candidate.get("risk") or {}
-    failure = risk.get("decision_failed", [])
+    regression = candidate.get("primary_metric") == "rmse"
+    detail = candidate.get("regression_feedback") or {}
+    failure = detail.get("failed_checks", []) if regression else risk.get("decision_failed", [])
     return {
         "slot": candidate["slot"], "status": candidate["status"], "planned": candidate["spec"],
         "executed": {key: candidate["configuration"][key] for key in ("epochs", "learning_rate", "steps")}
                     if "configuration" in candidate else None,
         "scores": (candidate.get("component") or {}).get("deployed"),
-        "macro_f1_gain": candidate.get("macro_f1_gain"),
+        **({"rmse_reduction": candidate.get("gain"), "regression": detail,
+            "cpu_seconds": candidate.get("cpu_seconds"), "wall_seconds": candidate.get("wall_seconds")}
+           if regression else {"macro_f1_gain": candidate.get("macro_f1_gain")}),
         "expected_gain_met": candidate.get("expected_gain_met"),
         "eligible": candidate.get("eligible_locally", False), "gate": candidate.get("guard_reason"),
         "failed_checks": failure, "execution_failure": candidate.get("error_type"),
@@ -101,7 +105,9 @@ def retrieve(records, cap, evidence, mode, limit=3):
     current = cap["round"]
     target = cap["dataset"]
     task = cap["checkpoint"]["identity"]["task"]
-    focus = deficits(evidence["incumbent"]["per_class"])
+    regression = target in ("B", "C")
+    focus = (list((evidence["incumbent"].get("rul") or {}).get("validation_groups_absent_from_fit", []))
+             if regression else deficits(evidence["incumbent"]["per_class"]))
     target_rows = cap["fit"]["rows"]
     target_drift = evidence["drift"].get("category") or evidence["drift"].get("status")
     entries = []
@@ -115,7 +121,7 @@ def retrieve(records, cap, evidence, mode, limit=3):
             continue
         trial = row.get("r31_experiment") or {}
         items = trial.get("candidates") or []
-        risk = row.get("gas_key_class_risk") or {}
+        risk = row.get("regression_layer_risk" if regression else "gas_key_class_risk") or {}
         if not items and not risk:
             continue
         training = row.get("training_recipe") or {}
@@ -124,7 +130,9 @@ def retrieve(records, cap, evidence, mode, limit=3):
         previous_fit = trial.get("capability", {}).get("fit", {})
         scope = row.get("projection") or {}
         row_count = previous_fit.get("rows") or scope.get("train_rows")
-        previous_focus = deficits(risk.get("parent", {}))
+        previous_focus = (list(((row.get("r31_experiment") or {}).get("capability") or {})
+                               .get("validation", {}).get("groups", {})) if regression else
+                          deficits(risk.get("parent", {})))
         score = (3 * len(set(previous_focus) & set(focus)) + int(bool(prev_drift and prev_drift == target_drift))
                  + (min(row_count, target_rows) / max(row_count, target_rows) if row_count and target_rows else 0))
         selected = row.get("selected_artifact_id")
@@ -148,7 +156,9 @@ def retrieve(records, cap, evidence, mode, limit=3):
                 "family": ((row.get("predictors") or {}).get("candidate") or {}).get("main", {}).get("family", "mlp"),
                 "configuration": {"recipe": training.get("recipe_id"), "epochs": row.get("epochs"),
                                   "learning_rate": (training.get("budget") or {}).get("learning_rate")},
-                "scores": row.get("local_public_candidate"), "failed_checks": risk.get("decision_failed", []),
+                "scores": row.get("local_public_candidate"),
+                "failed_checks": (risk.get("layer3_performance") or {}).get("failed", []) if regression else
+                                 risk.get("decision_failed", []),
                 "decision_reason": row.get("candidate_guard_reason"), "promoted": selected == row.get("candidate_artifact_id"),
             }],
             "revision": ((trial.get("sequence") or {}).get("stages") or [{}, {}])[-1].get("revision"),
@@ -167,7 +177,8 @@ def stage_cap(cap, remaining):
 
 def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_window, records, *,
         deadline, mode, retrieval, grounded=False, initial_plan=None, followup="model",
-        rule_followup=None, extra_attempts=(), forbidden=(), inspect_fact=False):
+        rule_followup=None, extra_attempts=(), forbidden=(), inspect_fact=False,
+        expose_opportunity=False, protect_opportunity=False):
     """Run at most two stages, then send the existing host only the ranked candidate."""
     state_path = root / "r31-planning.json"
     if retrieval != "none":
@@ -175,6 +186,7 @@ def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_windo
                                   "matches": retrieve(records, cap, evidence, retrieval)}
     pilot.json_file(root / "r31-evidence.json", evidence)
     history_only = mode == "history"
+    is_rul = bool(cap.get("planning"))
     first_cap = deepcopy(cap) if history_only else stage_cap(cap, WORK)
     if history_only:
         first_cap["limits"].update(slots=2, work_units=WORK, candidate_work_units=STAGE_WORK)
@@ -209,7 +221,7 @@ def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_windo
         if initial["candidates"][0]["family"] != "mlp":
             second_cap["limits"]["aux_candidates"] = 0
             second_cap["unavailable"].update({family: "round auxiliary budget consumed"
-                                             for family in pilot.GAS_FAMILIES if family != "mlp"})
+                                             for family in cap["registry"]["planner"] if family != "mlp"})
         second_input = {**evidence, "capability": public_capability(second_cap),
                         "previous_experiment": {"hypothesis": initial["hypothesis"],
                                                 "spec": initial["candidates"][0],
@@ -219,8 +231,14 @@ def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_windo
         if with_result:
             second_input["experiment_feedback"] = (review_feedback(outcomes[0], cap["round"])
                                                     if grounded else stages[0]["outcome"])
-        if followup == "rule":
-            decision = rule_decision(rule_followup, second_cap, second_input)
+        opportunity = (r31_rul.opportunity(cap, evidence, outcomes[0], remaining, rule_followup)
+                       if is_rul and rule_followup and outcomes else None)
+        if opportunity and expose_opportunity:
+            second_input["experiment_opportunity"] = opportunity
+        if followup in ("rule", "protect"):
+            chosen = rule_followup if followup == "rule" or opportunity["protected"] else None
+            decision = rule_decision(chosen, second_cap, second_input) if chosen else {
+                "origin": "deterministic_opportunity_stop", "plan": None, "attempts": []}
         else:
             first_key = execution_key(initial["candidates"][0])
             review = grounded and followup != "competition"
@@ -239,7 +257,15 @@ def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_windo
                                     " This is a pre-training challenger. The fixed experiment has no result yet. "
                                     "Propose a materially distinct legal candidate or WAIT.")
             if review:
-                instruction += REVIEW
+                instruction += (REVIEW if not is_rul else
+                                " Review the just-executed CURRENT round candidate, not a past candidate. "
+                                "Copy the actual feedback_review outcome, failed_checks and hypothesis_signal. "
+                                "Cite experiment_feedback. Positive signed error is overestimation; lower RMSE is better. "
+                                "Eligibility is not promotion. Rejection does not prohibit a different legal experiment.")
+            if opportunity and expose_opportunity:
+                instruction += (" Weigh experiment_opportunity, actual first experiment cost and distinct legal options. "
+                                "Continue only with a measurable proposal or give evidence for stopping. "
+                                "There is no measured outcome for an unexecuted alternative.")
             if fact_check:
                 allowed_facts = sorted(key for key in second_input["verified_facts"] if key != "remaining_budget")
                 instruction += (" In decision_basis.fact_id use exactly one key from "
@@ -255,7 +281,14 @@ def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_windo
                                                  review=review, fact_check=fact_check)
             except HarnessError:
                 decision = json.loads(second_path.read_bytes())
-        return second_cap, second_input, decision
+        if (protect_opportunity and opportunity and opportunity["protected"] and decision["plan"] is not None
+                and decision["plan"]["action"] == "WAIT"
+                and not novel(rule_followup, execution_key(initial["candidates"][0]))):
+            protected = rule_decision(rule_followup, second_cap, second_input)
+            if protected["plan"] is not None:
+                decision = {**protected, "attempts": decision["attempts"], "model_stop": decision["plan"],
+                            "origin": "deterministic_opportunity_protection"}
+        return second_cap, second_input, decision, opportunity
 
     second = None
     if initial_train:
@@ -270,15 +303,18 @@ def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_windo
     reason = ("history_single" if history_only else "first_stage_no_training" if not outcomes
               else "single_policy" if followup == "off" else "wall_budget" if not enough_time(deadline) else None)
     if second is not None or reason is None:
-        second_cap, second_input, decision = second if second is not None else next_decision()
+        second_cap, second_input, decision, opportunity = second if second is not None else next_decision()
         revised = decision["plan"]
         attempts.extend(decision["attempts"])
         stage = {"stage": 2, "planning": decision, "evidence_ids": list(second_input), "outcome": None,
                  "revision": ({key: revised[key] for key in ("diagnosis", "hypothesis", "evidence_ids", "action",
                                                             "feedback_review", "decision_basis") if key in revised}
                               if revised is not None else None)}
+        if opportunity is not None:
+            stage["opportunity"] = opportunity
         stages.append(stage)
-        reason = ("followup_rpc_failure" if any("error" in reply for reply in decision["attempts"])
+        reason = ("deterministic_opportunity_stop" if decision.get("origin") == "deterministic_opportunity_stop"
+                  else "followup_rpc_failure" if any("error" in reply for reply in decision["attempts"])
                   else "invalid_revision" if revised is None else "model_stop" if revised["action"] == "WAIT"
                   else "stage_limit")
         if revised is not None and revised["action"] == "TRAIN":
@@ -296,8 +332,9 @@ def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_windo
               "stop_reason": reason, "stages": stages}
     if reason == "model_stop":
         record["stop_decision"] = {"remaining_work": remaining, "first_eligible": outcomes[0]["eligible_locally"],
-                                   "first_gain": outcomes[0].get("macro_f1_gain"),
-                                   "legal_mechanisms": [key for key in pilot.SAMPLING if key not in cap["unavailable"]],
+                                   "first_gain": outcomes[0].get("gain", outcomes[0].get("macro_f1_gain")),
+                                   "legal_mechanisms": [key for key in (cap.get("planning") or {}).get("sampling", pilot.SAMPLING)
+                                                        if key not in cap["unavailable"]],
                                    "legal_families": [key for key in cap["registry"]["planner"]
                                                       if key not in cap["unavailable"]],
                                    "offline_missed_gain": None}
@@ -329,6 +366,14 @@ def rule_decision(plan, cap, evidence):
 
 
 def fact_catalog(feedback, remaining):
+    if "rmse_reduction" in feedback:
+        return {"candidate_gate": {"current_round": feedback["round"], "outcome": feedback["outcome"],
+                                   "failed_checks": feedback["failed_checks"]},
+                "gain_target": {"positive_rmse_reduction": feedback["rmse_reduction"],
+                                "status": feedback["hypothesis_signal"]},
+                "stratum_risk": {"metric": "regression RMSE / signed bias / severe overestimation",
+                                 "failed_checks": feedback["failed_checks"]},
+                "remaining_budget": remaining}
     return {
         "candidate_gate": {"current_round": feedback["round"], "outcome": feedback["outcome"],
                            "failed_checks": feedback["failed_checks"]},

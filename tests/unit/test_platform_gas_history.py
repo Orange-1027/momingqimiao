@@ -1744,7 +1744,8 @@ class DeliveryPolicyTests(unittest.TestCase):
         self.assertIn("platform_sdk/baselines/r31_experiment.py", files)
         self.assertIn("platform_sdk/baselines/r31_sequence.py", files)
         self.assertIn("platform_sdk/baselines/r31_hybrid.py", files)
-        self.assertEqual(43, len(files))
+        self.assertIn("platform_sdk/baselines/r31_rul.py", files)
+        self.assertEqual(44, len(files))
         self.assertIn("platform_sdk/r3_history_guard.py", files)
         self.assertIn("platform_sdk/contest_submission.py", files)
 

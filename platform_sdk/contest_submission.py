@@ -24,7 +24,7 @@ import tempfile
 import time
 from contextlib import contextmanager, nullcontext
 
-from baselines import history as gas_history, r31_experiment, r31_hybrid, r31_sequence
+from baselines import history as gas_history, r31_experiment, r31_hybrid, r31_rul, r31_sequence
 from baselines.model import (Model, REGRESSION_CALIBRATION_FORMAT,
                              REGRESSION_CALIBRATION_KIND)
 from baselines.data import flatten, read_dataset
@@ -942,7 +942,7 @@ def trial2_wait(rnd, reason, history_ids, policy, parent_block, *, strategy=None
                 observed_drift=observed_drift)
 
 
-def check_rollback(rnd, prior_records, root, before):
+def check_rollback(rnd, prior_records, root, before, *, deployed_parent=None):
     """Consider only the actual predecessor of the current promoted parent."""
     parent_id = rnd.parent.artifact_id
     parent_sha = rnd.parent.checkpoint_sha256.removeprefix("sha256:")
@@ -992,6 +992,8 @@ def check_rollback(rnd, prior_records, root, before):
     if (predictor["aux"] or {}).get("prediction_fallback"):
         return {**rollback, "reason": "predecessor_auxiliary_prediction_degraded", "predictor": predictor}
     passed = public_gate(rnd.dataset_key, before, scores)
+    if deployed_parent is not None:
+        _, passed, _ = r31_rul.assess(rnd, deployed_parent, model, validation, before, scores)
     return {**rollback, "eligible": passed, "local_public_metrics": scores,
             "predictor": predictor,
             "reason": None if passed else "rollback_guard_rejected"}
@@ -1107,7 +1109,8 @@ def train(rnd):
         log_event("round_worker_resources", rnd, **worker_resources())
     reuse_projection = (dataset in ("B", "C") and r25["r25_applied"]
                         and policy["r25_mode"] == "fixed" and policy["training_policy"] == "legacy")
-    r31_enabled = dataset == "A" and trial2 and os.environ.get("CONTEST_R31_PLANNER") == "1"
+    r31_rul_enabled = dataset in ("B", "C") and os.environ.get("CONTEST_R31_RUL") == "1"
+    r31_enabled = (dataset == "A" or r31_rul_enabled) and trial2 and os.environ.get("CONTEST_R31_PLANNER") == "1"
     on_demand_plan = on_demand.plan(dataset, policy, r25, arm, plan)
     if on_demand_plan["on_demand"]:
         policy["on_demand_policy"] = on_demand_plan["on_demand_policy"]
@@ -1175,10 +1178,13 @@ def train(rnd):
             remaining_seconds=None if deadline is None else deadline - time.monotonic())
         incumbent = r31_experiment.score_components(parent_model, validation, parent)
         state_path = root / "r31-planning.json"
+        details = ({"rul": r31_rul.diagnostics(dataset, parent_model, fit, validation)} if r31_rul_enabled else
+                   {"per_class": classification_detail(parent_model, validation)["classes"]})
         evidence = {
-            "capability": cap, "incumbent": {**incumbent, "per_class": classification_detail(parent_model, validation)["classes"]},
+            "capability": cap, "incumbent": {**incumbent, **details},
             "round_goal": {"host_prompt_version": getattr(rnd, "prompt_version", None),
-                           "goal": "Improve fixed-six Macro-F1 against the deployed predictor while preserving all gates."},
+                           "goal": (cap["planning"]["target"] if r31_rul_enabled else
+                                    "Improve fixed-six Macro-F1 against the deployed predictor while preserving all gates.")},
             "drift": observed_drift.get("observed_drift") or {"status": "UNAVAILABLE"},
             "history": {"legacy": [{key: row[key] for key in
                                      ("round", "recipe", "public_parent", "public_candidate", "reason")}
@@ -1189,10 +1195,12 @@ def train(rnd):
         # adapter mirrors that behavior in its system message.
         mode = os.environ.get("CONTEST_R31_MODE", "parallel")
         retrieval = os.environ.get("CONTEST_R31_RETRIEVAL", "none")
-        if mode not in ("parallel", *r31_sequence.MODES, *r31_hybrid.MODES) or retrieval not in r31_sequence.RETRIEVALS:
+        methods = (("hybrid_route", "rules_budget", *r31_hybrid.RUL_MODES) if r31_rul_enabled else r31_hybrid.MODES)
+        if mode not in ("parallel", *r31_sequence.MODES, *methods) or retrieval not in r31_sequence.RETRIEVALS:
             raise ValueError("invalid R31 planning or retrieval mode")
-        if mode in r31_hybrid.MODES:
-            summary, r31_pick = r31_hybrid.run(
+        if mode in methods:
+            scheduler = r31_hybrid.run_rul if r31_rul_enabled else r31_hybrid.run
+            summary, r31_pick = scheduler(
                 rnd, parent, parent_model, cap, evidence, root, (fit, validation),
                 lambda: trial2_policy.training_window(rnd, started), prior_records,
                 deadline=deadline, mode=mode)
@@ -1334,9 +1342,12 @@ def train(rnd):
     if r31_enabled:
         picked, output, report, r31_built = r31_pick
         hypothesis = r31_run["summary"]["plan"]["hypothesis"]
-        recipe_name = report["training_recipe"]["identity"]["recipe_id"]
         steps = {"applied": False}
-        recipe = {"applied": True, "selected": recipe_name, "recipe_id": recipe_name}
+        if r31_rul_enabled:
+            recipe_name = f"R31-{dataset}-{picked['spec']['sampling']}"
+        else:
+            recipe_name = report["training_recipe"]["identity"]["recipe_id"]
+            recipe = {"applied": True, "selected": recipe_name, "recipe_id": recipe_name}
     else:
         try:
             window = trial2_policy.training_window(rnd, started) if trial2 else nullcontext()
@@ -1434,7 +1445,8 @@ def train(rnd):
             r27_family_model = r31_built["family_model"]
             r27_declaration = r31_built["declaration"]
             report["validation_after"] = picked["component"]["deployed"]
-            report["validation_detail_after"] = classification_detail(candidate_model, read_round_validation())
+            if task == "classification":
+                report["validation_detail_after"] = classification_detail(candidate_model, read_round_validation())
     elif not r31_enabled and r27_mode["r27_mode"] != "off":
         try:
             r27_plan = r27_aux.round_plan(dataset, prior_records)
@@ -1664,7 +1676,7 @@ def train(rnd):
                 elif tradeoff["emergency_group_veto"]:
                     layered_risk.update(passed=False, decision="PERFORMANCE_REJECT",
                                         decision_reason="bearing_group_rmse_emergency_veto")
-            if dataset == "B" and policy.get("r25_mode") in ("fixed", "rule"):
+            if dataset == "B" and (r31_rul_enabled or policy.get("r25_mode") in ("fixed", "rule")):
                 # R25 additive veto: a pooled gain may not hide a large per-device
                 # regression (R24 Bearing1_4 +47.02%).  Frozen 10% relative
                 # threshold, current public validation rows only.
@@ -1699,7 +1711,8 @@ def train(rnd):
     else:
         gate_reason = candidate_guard_reason
         if gate_reason in ROLLBACK_ELIGIBLE_REASONS:
-            rollback = check_rollback(rnd, prior_records, root, before)
+            rollback = check_rollback(rnd, prior_records, root, before,
+                                      **({"deployed_parent": parent_model} if r31_rul_enabled else {}))
         else:
             rollback = {"eligible": False, "reason": "validation_projection_unverified"}
     evidence = {"dataset": dataset, "round": rnd.round_index,

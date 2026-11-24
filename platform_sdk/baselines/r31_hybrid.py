@@ -134,3 +134,84 @@ def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_windo
                                      inspect_fact=os.environ.get("CONTEST_R31_FACTS", "1") == "1")
     summary["hybrid"] = {"mode": mode, "route": route}
     return summary, pick
+
+
+RUL_MODES = ("rul_noqwen", "rul_opp_original", "rul_opp_evidence", "rul_opp_protect", "rul_opp_mixed", "rul_compat")
+
+
+def rul_plan(cap, *, challenger=False):
+    from baselines import r31_rul
+    dataset = cap["dataset"]
+    alternate = "device_balanced" if dataset == "B" else "fd_balanced"
+    family = r31_rul.FAMILY[dataset] if challenger and r31_rul.FAMILY[dataset] in cap["registry"]["planner"] else "mlp"
+    sampling = (alternate if alternate not in cap["unavailable"] else "overestimate_penalty") if challenger else "natural"
+    epochs = 1 if family != "mlp" else 2
+    cost = epochs + cap["registry"]["planner"][family]["aux_cost"]
+    action = "TRAIN" if "all" not in cap["unavailable"] else "WAIT"
+    spec = {"family": family, "features": cap["features"]["id"], "fit": r31_rul.TRAIN_SCOPE,
+            "sampling": sampling, "epochs": epochs, "learning_rate": .0002, "history_share": None,
+            r31_rul.GAIN: 1.0 if dataset == "B" else .1,
+            "risk": "Evaluate the full deployed predictor and all supported risks."}
+    return {"schema": pilot.SCHEMA, "action": action, "diagnosis": "Predeclared compatible RUL rule.",
+            "hypothesis": "Reduce paired in-service RMSE at the current public projection and pass all gates.",
+            "evidence_ids": ["capability", "state_route"], "candidate_count": int(action == "TRAIN"),
+            "estimated_work_units": cost if action == "TRAIN" else 0, "candidates": [spec] if action == "TRAIN" else []}
+
+
+def rul_route(cap, evidence, records):
+    diagnostic = evidence["incumbent"]["rul"]
+    drift = evidence["drift"]
+    severe = diagnostic["overall"].get("severe_overestimate_rate", 0)
+    group_rate = diagnostic["validation_coverage"]["missing_group_rows"] / diagnostic["validation_coverage"]["rows"]
+    approvals = [row["round"] for row in records if 0 < row.get("round", 0) < cap["round"]
+                 and row.get("deterministic_guard_passed") and row.get("candidate_artifact_id")]
+    condition_gap = diagnostic.get("validation_conditions_absent_from_fit", [])
+    if "all" in cap["unavailable"]:
+        action, reason = "WAIT", "no_legal_candidate"
+    elif group_rate < .2 and (condition_gap or severe >= .08):
+        action, reason = "EXPLORE", "supported_domain_or_overestimation_opportunity"
+    elif approvals:
+        action, reason = "EXPLOIT", "prior_guarded_candidate_in_same_task"
+    elif (drift.get("relative_performance_deterioration") or 0) >= .02:
+        action, reason = "EXPLORE", "degraded_incumbent"
+    else:
+        action, reason = "EXPLOIT", "registered_rule_while_transfer_evidence_is_sparse"
+    return {"action": action, "reason": reason, "prior_eligible_rounds": approvals,
+            "severe_overestimation": severe, "validation_missing_group_rate": group_rate,
+            "unseen_conditions": condition_gap}
+
+
+def run_rul(rnd, parent, parent_model, cap, evidence, root, prepared, training_window, records, *, deadline, mode):
+    route = rul_route(cap, evidence, records)
+    evidence["state_route"] = route
+    primary, alternate = rul_plan(cap), rul_plan(cap, challenger=True)
+    followup, expose, protect = "model", True, False
+    action = route["action"]
+    if mode == "rules_budget":
+        action, followup = "EXPLOIT", "rule"
+    elif mode == "rul_compat":
+        action, followup, primary = "EXPLOIT", "off", alternate
+    elif mode == "rul_noqwen":
+        followup = "protect"
+        if action == "EXPLORE":
+            primary, alternate = alternate, primary
+    elif mode.startswith("rul_opp_"):
+        action = "EXPLOIT"
+        expose = mode != "rul_opp_original"
+        if mode == "rul_opp_protect":
+            followup = "protect"
+        protect = mode == "rul_opp_mixed"
+    else:
+        protect = True
+    if route["action"] == "WAIT":
+        action, followup = "WAIT", "off"
+    route["applied_action"] = action
+    start = None if mode == "hybrid_route" and action == "EXPLORE" else primary
+    receipts = [] if start is None else [_ack(rnd, action)]
+    summary, pick = sequence.run(rnd, parent, parent_model, cap, evidence, root, prepared, training_window, records,
+                                 deadline=deadline, mode="sequence_full", retrieval="similar", grounded=True,
+                                 initial_plan=start, followup=followup, rule_followup=alternate,
+                                 extra_attempts=receipts, inspect_fact=expose,
+                                 expose_opportunity=expose, protect_opportunity=protect)
+    summary["hybrid"] = {"mode": mode, "route": route}
+    return summary, pick

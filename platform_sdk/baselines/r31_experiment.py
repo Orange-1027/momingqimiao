@@ -9,6 +9,8 @@ import time
 from types import SimpleNamespace
 
 from baselines.model import Model
+from baselines import r31_rul
+import numpy as np
 from baselines.train import metrics, select_recipe, source_batch_numbers, train_run
 from contest_harness.errors import HarnessError
 import lineage
@@ -101,7 +103,7 @@ def capability(rnd, fit, validation, parent, checkpoint, *, inherited, history_p
     overlap = set(fit["ids"]).intersection(validation["ids"])
     if overlap:
         raise ValueError("FIT and validation projections overlap")
-    registry = family_registry(dataset)
+    registry = family_registry(dataset) if dataset == "A" else r31_rul.registry(dataset)
     meta = parent.meta
     reasons = {}
     try:
@@ -119,11 +121,14 @@ def capability(rnd, fit, validation, parent, checkpoint, *, inherited, history_p
         if (actual != expected or len(meta["paths"]) != 128 or meta.get("profile") != "A"
                 or meta["paths"] != fit["paths"] or meta["paths"] != validation["paths"]):
             reasons["all"] = "incompatible A checkpoint, feature schema, or optimizer contract"
-    if not inherited or history_pool or len(fit["ids"]) > MAX_ROWS:
+    row_limit = MAX_ROWS if dataset == "A" else r31_rul.BOUNDS[dataset]
+    contract = None if dataset == "A" else r31_rul.planning(dataset, fit, meta, validation, reasons)
+    if dataset != "A":
+        reasons.update(registry["unavailable"])
+        reasons.pop("batch_replay", None)
+    if not inherited or history_pool or len(fit["ids"]) > row_limit:
         reasons["all"] = ("parent lineage mismatch" if not inherited else "separate history pool is disabled for planning"
                           if history_pool else "FIT exceeds R31 pilot row budget")
-    if dataset != "A":
-        reasons["all"] = registry["planner_disabled_reason"]
     if candidate_byte_limit < Path(checkpoint).stat().st_size:
         reasons["all"] = "candidate byte budget smaller than the parent checkpoint"
     if remaining_seconds is not None and remaining_seconds <= 10:
@@ -137,6 +142,7 @@ def capability(rnd, fit, validation, parent, checkpoint, *, inherited, history_p
     feature_hash = hashlib.sha256(canonical(meta["paths"]).encode()).hexdigest()
     return {"dataset": dataset, "round": rnd.round_index, "fit": fit_info,
             "validation": _coverage(validation), "registry": registry, "unavailable": reasons,
+            **({"planning": contract} if contract else {}),
             "features": {"id": FEATURES, "count": len(meta["paths"]), "schema_sha256": feature_hash,
                          "normalization": "inherit_checkpoint", "inputs": sorted(
                              {json.loads(path)[0][1] for path in meta["paths"]})},
@@ -144,7 +150,7 @@ def capability(rnd, fit, validation, parent, checkpoint, *, inherited, history_p
                            "steps": meta["steps"], "seed": meta["seed"], "batch_size": meta["batch_size"],
                            "optimizer_sha256": lineage.optimizer_sha256(parent),
                            "identity": lineage.model_identity(parent), "aux": meta.get("r27_aux")},
-            "limits": {"slots": slots, "work_units": work_units, "fit_rows": MAX_ROWS, "mlp_steps_per_epoch": (len(fit["ids"]) + meta["batch_size"] - 1) // meta["batch_size"],
+            "limits": {"slots": slots, "work_units": work_units, "fit_rows": row_limit, "mlp_steps_per_epoch": (len(fit["ids"]) + meta["batch_size"] - 1) // meta["batch_size"],
                        "epochs": [1, 5], "learning_rate": [0.0001, 0.003],
                        "history_share": [0.25, 0.65], "aux_candidates": 1,
                        "candidate_bytes": candidate_byte_limit, "remaining_wall_seconds": remaining_seconds},
@@ -194,29 +200,32 @@ def validate_plan(plan, cap, evidence_ids):
         return "action_count_or_cost"
     if candidates and "all" in cap["unavailable"]:
         return cap["unavailable"]["all"]
+    contract = cap.get("planning") or {}
+    gain_key = contract.get("gain_field", "expected_macro_f1_gain")
+    fields = (CANDIDATE_FIELDS - {"expected_macro_f1_gain"}) | {gain_key}
     work = aux_count = 0
     options = set()
     for item in candidates:
-        if not isinstance(item, dict) or set(item) != CANDIDATE_FIELDS:
+        if not isinstance(item, dict) or set(item) != fields:
             return "candidate_schema"
         family, sampling = item["family"], item["sampling"]
         tools = cap["registry"]["planner"]
         if not isinstance(family, str) or family not in tools or family in cap["unavailable"]:
             return "family_unavailable"
-        if item["features"] != FEATURES or item["fit"] != "authorized_cumulative_fit":
+        if item["features"] != FEATURES or item["fit"] not in contract.get("fit_scopes", ["authorized_cumulative_fit"]):
             return "feature_or_data_scope"
-        if not isinstance(sampling, str) or sampling not in SAMPLING or sampling in cap["unavailable"]:
+        if not isinstance(sampling, str) or sampling not in contract.get("sampling", SAMPLING) or sampling in cap["unavailable"]:
             return "sampling_unavailable"
         limits = cap["limits"]
         if (type(item["epochs"]) is not int or not _number(item["epochs"], *limits["epochs"])
                 or not _number(item["learning_rate"], *limits["learning_rate"])
-                or not _number(item["expected_macro_f1_gain"], -1, 1)
+                or not _number(item[gain_key], *contract.get("gain_range", [-1, 1]))
                 or not _text(item["risk"], 500)):
             return "parameters_or_validation_target"
         share = item["history_share"]
         if (not _number(share, *limits["history_share"]) if sampling == "batch_replay" else share is not None):
             return "history_share"
-        signature = (family, sampling, item["epochs"], item["learning_rate"], share)
+        signature = (family, item["fit"], sampling, item["epochs"], item["learning_rate"], share)
         if signature in options:
             return "duplicate_candidate"
         options.add(signature)
@@ -247,6 +256,9 @@ def planner_request(rnd, cap, evidence, state_path, *, deadline=None, instructio
               "for batch_replay). expected_macro_f1_gain applies to fixed-six Macro-F1 against the "
               "deployed predictor. The risk and promotion gates are immutable. Cite the exact evidence IDs. "
               "Use the keys from this example, with your own choices: " + canonical(examples))
+    contract = cap.get("planning")
+    if contract:
+        neutral = True
     if neutral:
         template = {
             "schema": SCHEMA, "diagnosis": "<one short sentence>", "evidence_ids": ["<top-level ID>"],
@@ -258,6 +270,11 @@ def planner_request(rnd, cap, evidence, state_path, *, deadline=None, instructio
                             "history_share": "<number for batch_replay or null>", "expected_macro_f1_gain": "<number>",
                             "risk": "<one short sentence>"}],
         }
+        if contract:
+            candidate = template["candidates"][0]
+            candidate.pop("expected_macro_f1_gain")
+            candidate.update(history_share=None, fit="<one capability.planning.fit_scopes enum>",
+                             expected_rmse_reduction="<finite number in target units>")
         if review:
             template["feedback_review"] = {"round": "<current integer round>",
                                            "outcome": "<eligible|rejected|failed|unobserved>",
@@ -272,6 +289,13 @@ def planner_request(rnd, cap, evidence, state_path, *, deadline=None, instructio
             "Use uppercase TRAIN or WAIT. Copy the literal fit value authorized_cumulative_fit, never a digest. "
             "Copy the literal features value. Never use null for learning_rate. For WAIT, use zero counts "
             "and an empty list.")
+    if contract:
+        prompt = (prompt.split("Sampling choices are natural", 1)[0] +
+                  "Regression target: positive parent RMSE minus candidate RMSE in " + contract["unit"] +
+                  ". Compare the full deployed predictor. Fit and sampling are exact capability.planning enums. "
+                  "Choose only available tools. Risk gates are immutable. " + "Exact JSON shape:" + prompt.split("Exact JSON shape:", 1)[-1].replace(
+                      "Copy the literal fit value authorized_cumulative_fit, never a digest. ",
+                      "Keep the chosen FIT scope enum exactly; never put a digest in fit. "))
     if instruction:
         prompt += instruction + (" evidence_ids must contain 1–6 distinct strings, chosen only from these "
                                  "top-level input keys: " + canonical(sorted(evidence)) +
@@ -336,11 +360,13 @@ def feedback(prior_records):
 
 def ranking(pick):
     candidate = pick[0]
-    return candidate["eligible_locally"], candidate["macro_f1_gain"], -candidate["slot"]
+    return candidate["eligible_locally"], candidate.get("gain", candidate.get("macro_f1_gain")), -candidate["slot"]
 
 
 def run_candidates(rnd, parent, deployed_parent, cap, planned, prepared, root, training_window, *, start_slot=1):
     fit, validation = prepared
+    dataset = cap.get("dataset", "A")
+    is_rul = dataset != "A"
     before = summary_metrics(metrics(deployed_parent, validation))
     outcomes, choices = [], []
     for index, spec in enumerate(planned["candidates"], start_slot):
@@ -349,6 +375,8 @@ def run_candidates(rnd, parent, deployed_parent, cap, planned, prepared, root, t
                   "parent_optimizer_sha256": cap["checkpoint"]["optimizer_sha256"],
                   "parent_artifact_id": cap["checkpoint"]["artifact_id"],
                   "fit_sha256": fit["sha256"], "validation_sha256": validation["sha256"]}
+        if is_rul:
+            result.update(dataset=dataset, primary_metric="rmse")
         outcomes.append(result)
         output = root / ("training-%d" % index)
         path = output / "checkpoint.npz"
@@ -359,11 +387,13 @@ def run_candidates(rnd, parent, deployed_parent, cap, planned, prepared, root, t
                     raise ValueError("parent_changed_before_candidate")
                 # Training loads its own weights and Adam state. Both projections
                 # are copied, including metadata, so even a mutating trainer is isolated.
-                options = {"recipe_id": SAMPLING[spec["sampling"]],
-                           "gas_plan_parameters": {key: spec[key] for key in ("epochs", "learning_rate", "history_share")}}
-                report = train_run("A", rnd.data.train_path, rnd.data.validation_path, output,
-                                   resume=parent, stage_id=f"r31-A-r{rnd.round_index}-c{index}",
-                                   prepared=copy.deepcopy(prepared), **options)
+                legal_fit = r31_rul.selected_fit(fit, spec["fit"]) if is_rul else fit
+                options = (r31_rul.training_options(dataset, spec) if is_rul else
+                           {"recipe_id": SAMPLING[spec["sampling"]],
+                            "gas_plan_parameters": {key: spec[key] for key in ("epochs", "learning_rate", "history_share")}})
+                report = train_run(dataset, rnd.data.train_path, rnd.data.validation_path, output,
+                                   resume=parent, stage_id=f"r31-{dataset}-r{rnd.round_index}-c{index}",
+                                   prepared=copy.deepcopy((legal_fit, validation)), **options)
                 main = Model.load(path)
                 ok, reason = lineage.continuation_check(report, cap["checkpoint"]["sha256"], digest(path))
                 if not ok:
@@ -371,9 +401,10 @@ def run_candidates(rnd, parent, deployed_parent, cap, planned, prepared, root, t
                 built = None
                 model = main
                 if spec["family"] != "mlp":
-                    built = r27_aux.build_candidate("A", "classification", fit, validation, main,
+                    built = r27_aux.build_candidate(dataset, main.meta["task"], legal_fit, validation, main,
                                 family_name=spec["family"], seed=main.meta["seed"], round_index=rnd.round_index,
-                                plan={"enabled": True, "reason": "r31_experiment"}, parent_model=deployed_parent)
+                                plan={"enabled": True, "reason": "r31_experiment"}, parent_model=deployed_parent,
+                                **({"regression_rule": r31_rul.regression_rule(dataset)} if dataset == "C" else {}))
                     result["auxiliary_trial"] = {"attached": built["attached"], "weight": built["weight"],
                                                   "reason": built["reason"], "parameters": built["family_params"],
                                                   "selection": built["selection"]}
@@ -382,6 +413,9 @@ def run_candidates(rnd, parent, deployed_parent, cap, planned, prepared, root, t
                         model = r27_aux.load_checkpoint_predictor(path)
                         if not isinstance(model, r27_aux.AuxBlendedModel):
                             raise ValueError("auxiliary_roundtrip_failed")
+                        if is_rul and not np.allclose(model.predict(validation["x"]), built["model"].predict(validation["x"]),
+                                                      rtol=1e-10, atol=1e-10):
+                            raise ValueError("auxiliary_roundtrip_prediction_mismatch")
                 artifacts = r27_aux.aux_inventory(output)
                 artifact_bytes = path.stat().st_size + sum(item["bytes"] for item in artifacts.values())
                 result["artifact_bytes"] = artifact_bytes
@@ -391,17 +425,30 @@ def run_candidates(rnd, parent, deployed_parent, cap, planned, prepared, root, t
                 if (component.get("aux") or {}).get("prediction_fallback"):
                     raise ValueError("auxiliary_inference_degraded")
                 after = component["deployed"]
-                risk = trial2_policy.gas_risk(rnd, deployed_parent, model, prepared=validation)
-                passed, reason = candidate_guard("A", before, after, after)
-                gain = after["macro_f1_fixed6"] - before["macro_f1_fixed6"]
-                result.update(status="validated", component=component, eligible_locally=passed and risk["passed"],
-                              guard_reason=reason or risk.get("decision_reason"), risk=risk,
-                              configuration={"epochs": report["final_epochs"] - report["initial_epochs"],
+                if is_rul:
+                    risk, passed, reason = r31_rul.assess(rnd, deployed_parent, model, validation, before, after)
+                    gain = before["rmse"] - after["rmse"]
+                    target = spec[r31_rul.GAIN]
+                    configuration = {"fit_scope": spec["fit"], "fit_rows": len(legal_fit["ids"]),
+                                     "fit_ids_sha256": hashlib.sha256(canonical(legal_fit["ids"]).encode()).hexdigest(),
+                                     "sampling": report.get("sampling"), "overestimate_weight": report.get("overestimate_weight", 1)}
+                    result.update(gain=gain, regression_feedback=r31_rul.compact_risk(risk))
+                else:
+                    risk = trial2_policy.gas_risk(rnd, deployed_parent, model, prepared=validation)
+                    passed, reason = candidate_guard("A", before, after, after)
+                    passed = passed and risk["passed"]
+                    gain = after["macro_f1_fixed6"] - before["macro_f1_fixed6"]
+                    target = spec["expected_macro_f1_gain"]
+                    configuration = {"recipe": report["training_recipe"]["identity"], "fit": report["training_recipe"]["fit"]}
+                    result["macro_f1_gain"] = gain
+                result.update(status="validated", component=component, eligible_locally=passed,
+                              guard_reason=(None if passed else reason or risk.get("decision_reason")) if is_rul
+                                           else reason or risk.get("decision_reason"), risk=risk,
+                              configuration={**configuration,
+                                             "epochs": report["final_epochs"] - report["initial_epochs"],
                                              "learning_rate": report["learning_rate"],
-                                             "steps": report["final_steps"] - report["initial_steps"],
-                                             "recipe": report["training_recipe"]["identity"],
-                                             "fit": report["training_recipe"]["fit"]},
-                              macro_f1_gain=gain, expected_gain_met=gain >= spec["expected_macro_f1_gain"])
+                                             "steps": report["final_steps"] - report["initial_steps"]},
+                              expected_gain_met=gain >= target)
                 choices.append((result, output, report, built))
         except (ValueError, ArithmeticError, OSError, MemoryError, RuntimeError) as exc:
             result.update(status="failed", error_type=type(exc).__name__, error=str(exc)[:300])
