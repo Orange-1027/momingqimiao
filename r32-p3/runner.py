@@ -56,6 +56,7 @@ def prepare_context(directory, cap, evidence):
     if not path.exists():
         context = {key: evidence[key] for key in ("incumbent", "round_goal", "drift")}
         # This part is written on entry to the sequence, before any candidate is fitted.
+        context["captured_at"] = l.stamp()
         context["capability"] = cap
         l.write_new(path, context)
 
@@ -85,7 +86,7 @@ def run(args):
     l.write_new(directory / "intent.json", {"registration_sha256": l.digest(directory / "registration.json"),
                                           "attempt_started_at": l.stamp()})
     spec = plan["intervention"]
-    base_mode = "R" if spec["kind"] == "frozen_rules" else "S"
+    base_mode = "R" if spec["kind"] == "frozen_rules" else "E" if spec.get("followup") else "S"
     prior, prior_plan = p2.p1.sequence.run, p2.expert_plan
 
     def guarded_sequence(rnd, parent, model, cap, evidence, *rest, **kw):
@@ -93,12 +94,15 @@ def run(args):
         return prior(rnd, parent, model, cap, evidence, *rest, **kw)
 
     def registered_candidate(cap, key):
-        family, sampling, epochs, rate = (spec[k] for k in ("family", "sampling", "epochs", "learning_rate"))
+        selected = spec.get("followup") if key == "revision" else spec
+        if not selected:
+            return None
+        family, sampling, epochs, rate = (selected[k] for k in ("family", "sampling", "epochs", "learning_rate"))
         # Reuse the P2 candidate builder for exact SDK plan schema and work accounting.
         target = p2.DESIGN["expert"][args.task]
         saved = dict(target)
         try:
-            target.update(first=[family, sampling, epochs, rate], diagnosis=plan["diagnosis"],
+            target.update({key: [family, sampling, epochs, rate]}, diagnosis=plan["diagnosis"],
                           hypothesis=plan["hypothesis"])
             return prior_plan(cap, key)
         finally:

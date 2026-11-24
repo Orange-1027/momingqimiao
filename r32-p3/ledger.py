@@ -198,6 +198,28 @@ def finish(directory, receipt, conditions, review, swanlab=None):
     return bundle
 
 
+def chronology(bundle):
+    reg = datetime.fromisoformat(bundle["registration"]["registered_at"])
+    seal = datetime.fromisoformat(bundle["sealed_at"])
+    context = bundle.get("pre_execution") or {}
+    captured = datetime.fromisoformat(context.get("captured_at", bundle["registration"]["registered_at"]))
+    require(reg <= captured <= seal, "Invalid evidence chronology")
+    trial = bundle["receipt"].get("r31_experiment") or {}
+    candidates = trial.get("candidates") or []
+    checked = 0
+    for candidate in candidates:
+        started, ended = candidate.get("started_at"), candidate.get("finished_at")
+        if not started:
+            continue
+        start = datetime.fromisoformat(started)
+        require(captured <= start <= seal, "Registration or context follows candidate fitting")
+        if ended:
+            require(start <= datetime.fromisoformat(ended) <= seal, "Candidate end is outside the seal")
+        checked += 1
+    return {"dated_candidates": checked, "all_candidates_dated": bool(candidates) and checked == len(candidates),
+            "context_clock_recorded": bool(context.get("captured_at"))}
+
+
 def verify_bundle(path):
     bundle = load(path)
     reg = bundle["registration"]
@@ -208,6 +230,7 @@ def verify_bundle(path):
     require(datetime.fromisoformat(reg["registered_at"]) <= datetime.fromisoformat(bundle["sealed_at"]),
             "Registration time follows result")
     # Source groups are bound to task and frozen release. Reports containing absolute paths travel separately.
+    chronology(bundle)
     expected = validate_result(reg, bundle["receipt"], bundle["conditions"])
     require(canonical(expected) == canonical(bundle["outcome"]), "Bundle-derived result mismatch")
     return bundle, digest(path)

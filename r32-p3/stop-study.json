@@ -1,0 +1,24 @@
+{
+  "scope": "A_SIMULATED",
+  "states": {
+    "A:6": {
+      "partition": "development",
+      "research_key": "A-stop-after-eligible-quota",
+      "state": "Frozen R30 parent and R20 A event 6. Same first candidate and same ten-unit opportunity.",
+      "diagnosis": "A strong first candidate may warrant stopping when a distinct unused mechanism has little expected incremental benefit.",
+      "arms": {
+        "stop": {
+          "hypothesis": "A five-epoch quota candidate suffices for this state.",
+          "rationale": "Measure the selected predictor when stopping immediately after the registered first candidate.",
+          "intervention": {"kind":"fixed_candidate","family":"mlp","sampling":"boundary_quota","epochs":5,"learning_rate":0.001}
+        },
+        "continue": {
+          "hypothesis": "A replay candidate may reduce remaining supported gas-class deficits after the first candidate has been scored.",
+          "rationale": "Compare the recorded additional work and retained predictor against the exact first-only opportunity.",
+          "intervention": {"kind":"fixed_candidate","family":"mlp","sampling":"boundary_quota","epochs":5,"learning_rate":0.001,
+            "followup":{"family":"mlp","sampling":"batch_replay","epochs":5,"learning_rate":0.003}}
+        }
+      }
+    }
+  }
+}
