@@ -60,7 +60,7 @@ def indexed(con, historical, pattern):
              WHERE root='engine_outputs' AND lower(replace(path,char(92),'/')) LIKE ?
              ORDER BY path"""
     for (raw,) in con.execute(sql, (pattern,)):
-        path = Path(raw)
+        path = Path(raw.replace("\\", "/"))
         pieces = tuple(part.lower() for part in path.parts)
         if "experiments" not in pieces:
             continue
