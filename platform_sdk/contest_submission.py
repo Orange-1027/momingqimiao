@@ -24,7 +24,7 @@ import tempfile
 import time
 from contextlib import contextmanager, nullcontext
 
-from baselines import history as gas_history, r31_experiment, r31_sequence
+from baselines import history as gas_history, r31_experiment, r31_hybrid, r31_sequence
 from baselines.model import (Model, REGRESSION_CALIBRATION_FORMAT,
                              REGRESSION_CALIBRATION_KIND)
 from baselines.data import flatten, read_dataset
@@ -1189,9 +1189,15 @@ def train(rnd):
         # adapter mirrors that behavior in its system message.
         mode = os.environ.get("CONTEST_R31_MODE", "parallel")
         retrieval = os.environ.get("CONTEST_R31_RETRIEVAL", "none")
-        if mode not in ("parallel", *r31_sequence.MODES) or retrieval not in r31_sequence.RETRIEVALS:
+        if mode not in ("parallel", *r31_sequence.MODES, *r31_hybrid.MODES) or retrieval not in r31_sequence.RETRIEVALS:
             raise ValueError("invalid R31 planning or retrieval mode")
-        if mode != "parallel":
+        if mode in r31_hybrid.MODES:
+            summary, r31_pick = r31_hybrid.run(
+                rnd, parent, parent_model, cap, evidence, root, (fit, validation),
+                lambda: trial2_policy.training_window(rnd, started), prior_records,
+                deadline=deadline, mode=mode)
+            chosen_plan, call_ids = summary["plan"], summary["call_ids"]
+        elif mode != "parallel":
             summary, r31_pick = r31_sequence.run(
                 rnd, parent, parent_model, cap, evidence, root, (fit, validation),
                 lambda: trial2_policy.training_window(rnd, started), prior_records,

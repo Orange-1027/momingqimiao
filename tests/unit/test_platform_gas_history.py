@@ -1743,7 +1743,8 @@ class DeliveryPolicyTests(unittest.TestCase):
         # + r28_bearing_family.py (-> 39); R30 adds on_demand.py (-> 40).
         self.assertIn("platform_sdk/baselines/r31_experiment.py", files)
         self.assertIn("platform_sdk/baselines/r31_sequence.py", files)
-        self.assertEqual(42, len(files))
+        self.assertIn("platform_sdk/baselines/r31_hybrid.py", files)
+        self.assertEqual(43, len(files))
         self.assertIn("platform_sdk/r3_history_guard.py", files)
         self.assertIn("platform_sdk/contest_submission.py", files)
 

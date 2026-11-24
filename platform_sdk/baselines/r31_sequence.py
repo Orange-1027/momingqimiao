@@ -165,7 +165,9 @@ def stage_cap(cap, remaining):
     return current
 
 
-def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_window, records, *, deadline, mode, retrieval, grounded=False):
+def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_window, records, *,
+        deadline, mode, retrieval, grounded=False, initial_plan=None, followup="model",
+        rule_followup=None, extra_attempts=(), forbidden=(), inspect_fact=False):
     """Run at most two stages, then send the existing host only the ranked candidate."""
     state_path = root / "r31-planning.json"
     if retrieval != "none":
@@ -176,67 +178,103 @@ def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_windo
     first_cap = deepcopy(cap) if history_only else stage_cap(cap, WORK)
     if history_only:
         first_cap["limits"].update(slots=2, work_units=WORK, candidate_work_units=STAGE_WORK)
-    public_cap = deepcopy(first_cap)
-    public_cap["limits"].pop("remaining_wall_seconds", None)
-    first_input = {**evidence, "capability": public_cap}
+    first_input = {**evidence, "capability": public_capability(first_cap)}
     first_instruction = FORMAT if history_only else FORMAT + FIRST
-    first = pilot.planner_request(rnd, first_cap, first_input, state_path, deadline=deadline,
-                                  instruction=first_instruction, neutral=not history_only)
+    avoided = {execution_key(spec) for spec in forbidden}
+
+    def novel(plan, first_key=None):
+        for spec in plan["candidates"]:
+            key = execution_key(spec)
+            if key == first_key:
+                return "duplicate_of_first_stage"
+            if key in avoided:
+                return "repeat_of_same_state_failed_candidate"
+        return None
+
+    if initial_plan is None:
+        first = pilot.planner_request(rnd, first_cap, first_input, state_path, deadline=deadline,
+                                      instruction=first_instruction, neutral=not history_only,
+                                      extra_check=novel if avoided else None)
+    else:
+        first = rule_decision(initial_plan, first_cap, first_input)
     initial = first["plan"]
-    attempts = list(first["attempts"])
+    attempts = [*extra_attempts, *first["attempts"]]
     stages = [{"stage": 1, "planning": first, "evidence_ids": list(first_input), "outcome": None}]
     outcomes, choices = [], []
     remaining = WORK
-    if initial is not None and initial["action"] == "TRAIN":
-        outcomes, best = pilot.run_candidates(rnd, parent, parent_model, first_cap, initial,
-                                               prepared, root, training_window)
-        remaining -= initial["estimated_work_units"]
-        if best:
-            choices.append(best)
-        stages[0]["outcome"] = ([compact_outcome(item) for item in outcomes] if history_only else compact_outcome(outcomes[0]))
-    reason = ("history_single" if history_only else "first_stage_no_training" if not outcomes
-              else "wall_budget" if deadline is not None and time.monotonic() + 25 >= deadline else None)
-    if reason is None:
+    initial_train = initial is not None and initial["action"] == "TRAIN"
+
+    def next_decision():
         second_cap = stage_cap(cap, remaining)
         if initial["candidates"][0]["family"] != "mlp":
             second_cap["limits"]["aux_candidates"] = 0
             second_cap["unavailable"].update({family: "round auxiliary budget consumed"
                                              for family in pilot.GAS_FAMILIES if family != "mlp"})
-        public_second_cap = deepcopy(second_cap)
-        public_second_cap["limits"].pop("remaining_wall_seconds", None)
-        second_input = {**evidence, "capability": public_second_cap,
+        second_input = {**evidence, "capability": public_capability(second_cap),
                         "previous_experiment": {"hypothesis": initial["hypothesis"],
                                                 "spec": initial["candidates"][0],
                                                 "budget_charged": initial["estimated_work_units"],
                                                 "inheritance": INHERITANCE}}
-        if mode == "sequence_full":
+        with_result = mode == "sequence_full" and bool(outcomes) and followup == "model"
+        if with_result:
             second_input["experiment_feedback"] = (review_feedback(outcomes[0], cap["round"])
                                                     if grounded else stages[0]["outcome"])
-        first_key = execution_key(initial["candidates"][0])
+        if followup == "rule":
+            decision = rule_decision(rule_followup, second_cap, second_input)
+        else:
+            first_key = execution_key(initial["candidates"][0])
+            review = grounded and followup != "competition"
+            fact_check = inspect_fact and with_result
+            if fact_check:
+                second_input["verified_facts"] = fact_catalog(second_input["experiment_feedback"], remaining)
 
-        def different(plan):
-            if grounded and (problem := check_review(plan, second_input)):
-                return problem
-            if plan["candidates"] and execution_key(plan["candidates"][0]) == first_key:
-                return "duplicate_of_first_stage"
-            return None
+            def check(revised):
+                if review and (problem := check_review(revised, second_input)):
+                    return problem
+                if fact_check and (problem := check_fact(revised, second_input["verified_facts"], remaining)):
+                    return problem
+                return novel(revised, first_key)
 
-        second_path = root / "r31-stage-2.json"
-        try:
-            second = pilot.planner_request(rnd, second_cap, second_input, second_path, deadline=deadline,
-                                           instruction=FORMAT + FOLLOWUP + (REVIEW if grounded else ""),
-                                           neutral=True, extra_check=different, review=grounded)
-        except HarnessError:
-            # Preserve the RPC failure and finish using only the valid first-stage call ID.
-            second = json.loads(second_path.read_bytes())
-        revised = second["plan"]
-        attempts.extend(second["attempts"])
-        stage = {"stage": 2, "planning": second, "evidence_ids": list(second_input), "outcome": None,
-                 "revision": ({key: revised[key] for key in
-                               ("diagnosis", "hypothesis", "evidence_ids", "action", "feedback_review") if key in revised}
+            instruction = FORMAT + (FOLLOWUP if followup != "competition" else
+                                    " This is a pre-training challenger. The fixed experiment has no result yet. "
+                                    "Propose a materially distinct legal candidate or WAIT.")
+            if review:
+                instruction += REVIEW
+            if fact_check:
+                instruction += (" Select one verified_facts ID as the primary reason for TRAIN or WAIT. "
+                                "In decision_basis set remaining_work to the shown budget and describe the chosen "
+                                "mechanism or none. An eligible candidate has not yet been promoted.")
+            second_path = root / "r31-stage-2.json"
+            try:
+                decision = pilot.planner_request(rnd, second_cap, second_input, second_path, deadline=deadline,
+                                                 instruction=instruction, neutral=True, extra_check=check,
+                                                 review=review, fact_check=fact_check)
+            except HarnessError:
+                decision = json.loads(second_path.read_bytes())
+        return second_cap, second_input, decision
+
+    second = None
+    if initial_train:
+        remaining -= initial["estimated_work_units"]
+        if followup == "competition" and enough_time(deadline):
+            second = next_decision()
+        outcomes, best = pilot.run_candidates(rnd, parent, parent_model, first_cap, initial,
+                                               prepared, root, training_window)
+        if best:
+            choices.append(best)
+        stages[0]["outcome"] = ([compact_outcome(item) for item in outcomes] if history_only else compact_outcome(outcomes[0]))
+    reason = ("history_single" if history_only else "first_stage_no_training" if not outcomes
+              else "single_policy" if followup == "off" else "wall_budget" if not enough_time(deadline) else None)
+    if second is not None or reason is None:
+        second_cap, second_input, decision = second if second is not None else next_decision()
+        revised = decision["plan"]
+        attempts.extend(decision["attempts"])
+        stage = {"stage": 2, "planning": decision, "evidence_ids": list(second_input), "outcome": None,
+                 "revision": ({key: revised[key] for key in ("diagnosis", "hypothesis", "evidence_ids", "action",
+                                                            "feedback_review", "decision_basis") if key in revised}
                               if revised is not None else None)}
         stages.append(stage)
-        reason = ("followup_rpc_failure" if any("error" in reply for reply in second["attempts"])
+        reason = ("followup_rpc_failure" if any("error" in reply for reply in decision["attempts"])
                   else "invalid_revision" if revised is None else "model_stop" if revised["action"] == "WAIT"
                   else "stage_limit")
         if revised is not None and revised["action"] == "TRAIN":
@@ -249,13 +287,61 @@ def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_windo
                 choices.append(best)
     pick = max(choices, key=pilot.ranking, default=None)
     selected_plan = first if history_only or pick is None else stages[pick[0]["slot"] - 1]["planning"]
-    sequence = {"mode": mode, "retrieval": retrieval, "inheritance": INHERITANCE,
-                "work_limit": WORK, "work_used": WORK - remaining, "max_candidates": 2, "grounded_review": grounded,
-                "stop_reason": reason, "stages": stages}
-    pilot.json_file(state_path, {"sequence": sequence, "plan": selected_plan["plan"],
+    record = {"mode": mode, "retrieval": retrieval, "inheritance": INHERITANCE, "followup": followup,
+              "work_limit": WORK, "work_used": WORK - remaining, "max_candidates": 2, "grounded_review": grounded,
+              "stop_reason": reason, "stages": stages}
+    if reason == "model_stop":
+        record["stop_decision"] = {"remaining_work": remaining, "first_eligible": outcomes[0]["eligible_locally"],
+                                   "first_gain": outcomes[0].get("macro_f1_gain"),
+                                   "legal_mechanisms": [key for key in pilot.SAMPLING if key not in cap["unavailable"]],
+                                   "legal_families": [key for key in cap["registry"]["planner"]
+                                                      if key not in cap["unavailable"]],
+                                   "offline_missed_gain": None}
+    pilot.json_file(state_path, {"sequence": record, "plan": selected_plan["plan"],
                                 "plan_sha256": selected_plan.get("plan_sha256"), "attempts": attempts})
     summary = {"capability": cap, "plan": selected_plan["plan"], "plan_sha256": selected_plan.get("plan_sha256"),
                "validation_errors": [reply.get("validation_error") or reply.get("error") for reply in attempts],
                "call_ids": [reply["call_id"] for reply in attempts if "call_id" in reply],
-               "candidates": outcomes, "fallback": None, "sequence": sequence}
+               "candidates": outcomes, "fallback": None, "sequence": record}
     return summary, pick
+
+
+def public_capability(cap):
+    public = deepcopy(cap)
+    public["limits"].pop("remaining_wall_seconds", None)
+    return public
+
+
+def enough_time(deadline):
+    return deadline is None or time.monotonic() + 25 < deadline
+
+
+def rule_decision(plan, cap, evidence):
+    import hashlib
+    problem = pilot.validate_plan(plan, cap, evidence)
+    return {"origin": "deterministic_rule", "plan": plan if problem is None else None,
+            "plan_sha256": hashlib.sha256(pilot.canonical(plan).encode()).hexdigest() if problem is None else None,
+            "attempts": [{"validation_error": problem}] if problem else []}
+
+
+def fact_catalog(feedback, remaining):
+    return {
+        "candidate_gate": {"current_round": feedback["round"], "outcome": feedback["outcome"],
+                           "failed_checks": feedback["failed_checks"]},
+        "gain_target": {"value": feedback["macro_f1_gain"], "status": feedback["hypothesis_signal"]},
+        "supported_recall_degradation": {"classes": feedback["significant_recall_degradation"],
+                                         "metric": "recall, proportion of true class recovered"},
+        "remaining_budget": remaining,
+    }
+
+
+def check_fact(plan, facts, remaining):
+    value = plan.get("decision_basis")
+    if not isinstance(value, dict) or set(value) != {"fact_id", "remaining_work", "mechanism"}:
+        return "decision_basis_schema"
+    key, units, mechanism = value["fact_id"], value["remaining_work"], value["mechanism"]
+    expected = "none" if plan["action"] == "WAIT" else plan["candidates"][0]["sampling"]
+    if (not isinstance(key, str) or key not in facts or type(units) is not int or units != remaining
+            or mechanism != expected):
+        return "decision_basis_mismatch"
+    return None

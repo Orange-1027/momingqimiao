@@ -231,7 +231,7 @@ def validate_plan(plan, cap, evidence_ids):
     return None
 
 
-def planner_request(rnd, cap, evidence, state_path, *, deadline=None, instruction="", neutral=False, extra_check=None, review=False):
+def planner_request(rnd, cap, evidence, state_path, *, deadline=None, instruction="", neutral=False, extra_check=None, review=False, fact_check=False):
     cfg = {**DEFAULT_CONFIG, **getattr(rnd, "r31_planner_config", {})}
     limit = min(cfg["tokens"], rnd.max_output_tokens)
     examples = {"schema": SCHEMA, "diagnosis": "...", "evidence_ids": ["capability", "incumbent"],
@@ -263,6 +263,10 @@ def planner_request(rnd, cap, evidence, state_path, *, deadline=None, instructio
                                            "outcome": "<eligible|rejected|failed|unobserved>",
                                            "failed_checks": ["<actual failed check ID, or empty list>"],
                                            "hypothesis_signal": "<met_target|below_target|no_measurement>"}
+        if fact_check:
+            template["decision_basis"] = {"fact_id": "<one verified_facts ID>",
+                                          "remaining_work": "<integer>",
+                                          "mechanism": "<chosen sampling enum, or none for WAIT>"}
         prompt = prompt.split("Use the keys from this example", 1)[0] + (
             "Exact JSON shape: " + canonical(template) + ". Replace placeholders with the specified JSON types. "
             "Use uppercase TRAIN or WAIT. Copy the literal fit value authorized_cumulative_fit, never a digest. "
@@ -290,8 +294,9 @@ def planner_request(rnd, cap, evidence, state_path, *, deadline=None, instructio
             raise
         diagnostic = receipt_diagnostic(receipt, limit, parser=parse_plan)
         parsed = diagnostic["parsed_action"]
-        core = ({key: value for key, value in parsed.items() if key != "feedback_review"}
-                if review and isinstance(parsed, dict) else parsed)
+        derived = ({"feedback_review"} if review else set()) | ({"decision_basis"} if fact_check else set())
+        core = ({key: value for key, value in parsed.items() if key not in derived}
+                if derived and isinstance(parsed, dict) else parsed)
         error = diagnostic["parse_error"] or validate_plan(core, cap, evidence)
         if error is None and extra_check is not None:
             error = extra_check(parsed)
