@@ -1,0 +1,116 @@
+{
+  "scope": "A_SIMULATED",
+  "states": {
+    "A:6": {
+      "partition": "development",
+      "research_key": "team311-A",
+      "state": "Frozen R20 release and R30 parent.",
+      "diagnosis": "Fixed-six macro performance can hide a supported class-recall deficit. Inspect incumbent support and errors before choosing sampling.",
+      "arms": {
+        "expert": {
+          "hypothesis": "At equal update strength, targeted fit-only quota may improve supported minority recall without materially harming ethanol. Score the retained SDK predictor and inspect paired risk.",
+          "rationale": "Matched family and sampling feasibility on the frozen release.",
+          "intervention": {
+            "kind": "fixed_candidate",
+            "family": "mlp",
+            "sampling": "boundary_quota",
+            "epochs": 5,
+            "learning_rate": 0.001
+          }
+        },
+        "control": {
+          "hypothesis": "At equal update strength, targeted fit-only quota may improve supported minority recall without materially harming ethanol. Score the retained SDK predictor and inspect paired risk.",
+          "rationale": "Matched family and sampling feasibility on the frozen release.",
+          "intervention": {
+            "kind": "fixed_candidate",
+            "family": "mlp",
+            "sampling": "natural",
+            "epochs": 5,
+            "learning_rate": 0.001
+          }
+        },
+        "rule": {
+          "hypothesis": "Retain the strongest legal frozen reference.",
+          "rationale": "Measure the same round under the established rule.",
+          "intervention": {
+            "kind": "frozen_rules"
+          }
+        }
+      }
+    },
+    "B:8": {
+      "partition": "development",
+      "research_key": "team311-B",
+      "state": "Frozen R20 release and R30 parent.",
+      "diagnosis": "Pooled RMSE can hide the long-life and device-specific error. Balance only authorized FIT and retain device risk guards.",
+      "arms": {
+        "expert": {
+          "hypothesis": "With fixed candidate work, equal device draw mass can improve the supported worst group while limiting signed-error deterioration. Judge same-row paired RMSE and device veto.",
+          "rationale": "Matched family and sampling feasibility on the frozen release.",
+          "intervention": {
+            "kind": "fixed_candidate",
+            "family": "mlp",
+            "sampling": "device_balanced",
+            "epochs": 5,
+            "learning_rate": 0.0002
+          }
+        },
+        "control": {
+          "hypothesis": "With fixed candidate work, equal device draw mass can improve the supported worst group while limiting signed-error deterioration. Judge same-row paired RMSE and device veto.",
+          "rationale": "Matched family and sampling feasibility on the frozen release.",
+          "intervention": {
+            "kind": "fixed_candidate",
+            "family": "mlp",
+            "sampling": "natural",
+            "epochs": 5,
+            "learning_rate": 0.0002
+          }
+        },
+        "rule": {
+          "hypothesis": "Retain the strongest legal frozen reference.",
+          "rationale": "Measure the same round under the established rule.",
+          "intervention": {
+            "kind": "frozen_rules"
+          }
+        }
+      }
+    },
+    "C:7": {
+      "partition": "development",
+      "research_key": "team311-C",
+      "state": "Frozen R20 release and R30 parent.",
+      "diagnosis": "Pooled RUL error must be read alongside FD-specific risk, NASA loss and severe overestimate. Settings are available under the frozen contract.",
+      "arms": {
+        "expert": {
+          "hypothesis": "A condition-aware tree blend under the fixed work envelope may improve paired RMSE while meeting each risk limit.",
+          "rationale": "Matched family and sampling feasibility on the frozen release.",
+          "intervention": {
+            "kind": "fixed_candidate",
+            "family": "hgb",
+            "sampling": "fd_balanced",
+            "epochs": 1,
+            "learning_rate": 0.0002
+          }
+        },
+        "control": {
+          "hypothesis": "A condition-aware tree blend under the fixed work envelope may improve paired RMSE while meeting each risk limit.",
+          "rationale": "Matched family and sampling feasibility on the frozen release.",
+          "intervention": {
+            "kind": "fixed_candidate",
+            "family": "mlp",
+            "sampling": "natural",
+            "epochs": 5,
+            "learning_rate": 0.0002
+          }
+        },
+        "rule": {
+          "hypothesis": "Retain the strongest legal frozen reference.",
+          "rationale": "Measure the same round under the established rule.",
+          "intervention": {
+            "kind": "frozen_rules"
+          }
+        }
+      }
+    }
+  }
+}
