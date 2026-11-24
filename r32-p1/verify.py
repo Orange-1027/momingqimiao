@@ -104,7 +104,7 @@ def write_specialty(root, outcomes):
                           "sha256": digest(root / ref), "use": "development_eval",
                           "expected_in_service": row["in_service"]})
     corrections = [
-        {"id": "r32-p1:correct:" + q["id"].split(":")[2], "record_ref": q["record_ref"],
+        {"id": "r32-p1:correct:" + q["id"].split(":", 1)[1], "record_ref": q["record_ref"],
          "source_sha256": q["sha256"], "phase": "post_execution_review", "task": q["task"],
          "disposition": "eval_only", "messages": [
              {"role": "user", "content": q["question"] + " 在役指标为 " + str(q["expected_in_service"]) + "。"},
