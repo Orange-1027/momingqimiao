@@ -314,6 +314,9 @@ def planner_request(rnd, cap, evidence, state_path, *, deadline=None, instructio
             repair = ("Correct the formatting while keeping your intended action if it remains feasible. "
                       "Use uppercase TRAIN or WAIT, the literal authorized_cumulative_fit for fit, "
                       "checkpoint_features_v1 for features and a legal numeric learning_rate.")
+        if error in ("decision_basis_schema", "decision_basis_mismatch"):
+            repair = ("Correct only the decision_basis fields using the allowed fact key, the literal available "
+                      "remaining_work and the sampling enum or none. Keep your intended action if it is still legal.")
         if error == "feedback_review_mismatch":
             repair = ("Correct feedback_review using the measured CURRENT round and experiment_feedback fields. "
                       "If feedback is absent, use unobserved, no_measurement and empty failed_checks. "

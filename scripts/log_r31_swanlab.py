@@ -13,6 +13,7 @@ def main():
     parser.add_argument("runs", type=Path, nargs="+")
     parser.add_argument("--mode", choices=("online", "offline"), default="online")
     parser.add_argument("--replay-dir", type=Path, action="append", default=[])
+    parser.add_argument("--opportunity", type=Path, action="append", default=[])
     parser.add_argument("--group", default="R31-phase-1")
     parser.add_argument("--job-type", default="paired-pilot")
     args = parser.parse_args()
@@ -20,7 +21,8 @@ def main():
             for path in sorted(root.glob("*/round-*.json"))]
     replays = [json.loads(path.read_bytes()) for root in args.replay_dir
                for path in sorted(root.glob("r*/result.json"))]
-    if not rows and not replays:
+    opportunities = [json.loads(path.read_bytes()) for path in args.opportunity]
+    if not rows and not replays and not opportunities:
         parser.error("no completed run records found")
     run_id, out = new_experiment("system", "system")
     def emit(sdk):
@@ -29,6 +31,9 @@ def main():
             record = {"cpu_seconds": row["cpu_seconds"], "wall_seconds": row["wall_seconds"],
                       "completed": int(row["completed"]), "model_calls": len(row["calls"])}
             record["gateway_tokens"] = sum((call.get("usage") or {}).get("total_tokens", 0) for call in row["calls"])
+            record["gateway_latency_s"] = sum(call.get("latency_ms") or 0 for call in row["calls"]) / 1000
+            if row.get("promoted") is not None:
+                record["promoted"] = int(row["promoted"])
             candidates = (row.get("r31_experiment") or {}).get("candidates", [])
             record["candidate_cpu_seconds"] = sum(item.get("cpu_seconds", 0) for item in candidates)
             if row.get("lifetime_peak_rss_bytes") is not None:
@@ -36,7 +41,8 @@ def main():
             for role in ("local_public_parent", "local_public_candidate", "selected_metrics"):
                 record.update({f"{role}/{metric}": value for metric, value in (row.get(role) or {}).items()
                                if isinstance(value, (int, float))})
-            sdk.log({f"{prefix}/{metric}": value for metric, value in record.items()}, step=step)
+            sdk.log({f"{prefix}/{metric}": value for metric, value in record.items()
+                     if isinstance(value, (int, float))}, step=step)
         for step, row in enumerate(replays, len(rows)):
             treatment = row.get("treatment", "no_feedback")
             plan = row.get("replay_revision", row.get("blind_revision"))
@@ -48,10 +54,16 @@ def main():
                       "gateway_latency_ms": sum(call["latency_ms"] or 0 for call in row["calls"]),
                       "candidate_cpu_seconds": sum(item.get("cpu_seconds", 0) for item in candidates)}
             sdk.log({f"{prefix}/{metric}": value for metric, value in record.items()}, step=step)
+        for step, item in enumerate(opportunities, len(rows) + len(replays)):
+            outcome = item["outcome"]
+            sdk.log({"A/stop_counterfactual/eligible": int(outcome["eligible_locally"]),
+                     "A/stop_counterfactual/candidate_gain": outcome["macro_f1_gain"],
+                     "A/stop_counterfactual/industrial_cpu_seconds": outcome["cpu_seconds"],
+                     "A/stop_counterfactual/work_units": item["work_units"]}, step=step)
     status = log_new(run_id, out, mode=args.mode, tags=["r31", "A_SIMULATED"],
                      config={"group": args.group, "job_type": args.job_type,
                              "model_receipt_types": sorted({row.get("model_receipt_kind", "pytrio") for row in rows}),
-                             "count": len(rows), "replay_count": len(replays), "terminal_data": "excluded",
+                             "count": len(rows), "replay_count": len(replays), "opportunity_count": len(opportunities), "terminal_data": "excluded",
                              "gateway_failures": sum(row["error"] is not None for row in rows)},
                      description="R31 paired experiments on legal public development projections.",
                      emit=emit)

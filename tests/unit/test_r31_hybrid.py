@@ -53,3 +53,14 @@ def test_competition_plans_before_training_without_first_score(tmp_path, monkeyp
     assert trace == ["plan", ("train", 1), ("train", 2)]
     assert summary["sequence"]["work_used"] == 2
     assert chosen[0]["slot"] == 1
+
+
+def test_fact_reference_uses_specific_fact_and_available_work():
+    facts = {"candidate_gate": {"outcome": "eligible"}, "remaining_budget": 5}
+    decision = {"action": "WAIT", "candidates": [],
+                "decision_basis": {"fact_id": "candidate_gate", "remaining_work": 5, "mechanism": "none"}}
+    assert sequence.check_fact(decision, facts, 5) is None
+    decision["decision_basis"]["fact_id"] = "verified_facts"
+    assert sequence.check_fact(decision, facts, 5) == "decision_basis_mismatch"
+    decision["decision_basis"]["fact_id"] = "remaining_budget"
+    assert sequence.check_fact(decision, facts, 5) == "decision_basis_mismatch"

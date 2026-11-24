@@ -49,6 +49,30 @@ def row_metrics(path):
                "candidate_count": len(candidates) if trial else int(bool(row.get("candidate_artifact_id"))),
                "eligible_count": sum(c.get("eligible_locally", False) for c in candidates) if trial else
                                  int(bool(row.get("candidate_artifact_id") and row.get("deterministic_guard_passed")))}
+    if source := row.get("measurement_source"):
+        training = Path(source) / "state" / f"A-r{row['round']:02d}" / "training.json"
+        if training.is_file():
+            fit = load(training)
+            summary["work"] = fit["final_epochs"] - fit["initial_epochs"]
+        else:
+            summary["work"] = 0
+        reference = path.parent / "reference-verification.json"
+        if reference.is_file():
+            verified = load(reference)["cases"][row["round"] - 1]
+            summary["candidate_cpu_s"] = verified["archived_training_cpu_seconds"]
+            summary["candidate_wall_s"] = verified["archived_training_wall_seconds"]
+            summary["peak_rss_bytes"] = max((r["memory_peak_bytes"] for r in verified["archived_resources"]
+                                              if r.get("memory_peak_bytes") is not None), default=None)
+            summary["memory_source"] = "archived cgroup peak, not Windows worker RSS"
+    if row["arm"] in ("H2", "H3", "H3-old") and len(record.get("stages", [])) == 2 and candidates:
+        planning = record["stages"][1]["planning"]
+        first = candidates[0]
+        if row["arm"] == "H2":
+            assert "experiment_feedback" not in record["stages"][1]["evidence_ids"]
+            assert planning["requested_at"] <= first["started_at"]
+        else:
+            assert "experiment_feedback" in record["stages"][1]["evidence_ids"]
+            assert first["finished_at"] <= planning["requested_at"]
     return row, summary
 
 
@@ -133,6 +157,7 @@ def p2_review_set(root):
          "The fixed parent and measured first result support stopping. The complete paired SDK arms selected equal scores with 5 versus 10 work units."),
     )
     return [{"ability": ability, "record": path, "sha256": pilot.digest(root / path), "rubric": rubric,
+             "question": "Using the linked real request, reply and measured result, justify the correct interpretation from the evidence.",
              "provenance": "P2 real Gateway and industrial evidence", "use": "human-reviewed development evaluation only"}
             for ability, path, rubric in examples]
 
@@ -145,6 +170,7 @@ def main():
     root = args.root
     matched = [row_metrics(p) for p in sorted(root.glob("matched/r*/*/round-*.json"))]
     chains = [row_metrics(p) for p in sorted(root.glob("chain/*/round-*.json"))]
+    reliability = [row_metrics(p) for p in sorted(root.glob("reliability/r*/*/round-*.json"))]
     index = {(row["round"], row["arm"]): row for row, _ in matched}
     for n in sorted({row["round"] for row, _ in matched}):
         state = [row for row, _ in matched if row["round"] == n]
@@ -158,11 +184,13 @@ def main():
             assert (prev.get("selected_checkpoint_sha256") or prev["selected_metrics"]["checkpoint_sha256"]) == cur["parent_checkpoint_sha256"]
     counterfactuals = []
     for n in (2, 5, 6):
-        if (n, "H3") in index and (n, "R2rules") in index:
-            if result := counterfactual(index[n, "H3"], index[n, "R2rules"]):
-                counterfactuals.append(result)
+        if (n, "R2rules") in index:
+            for arm in ("H3", "H3-old"):
+                if (n, arm) in index and (result := counterfactual(index[n, arm], index[n, "R2rules"])):
+                    counterfactuals.append({"stop_arm": arm, **result})
     audit = {"matched": aggregate([m for _, m in matched]), "chains": aggregate([m for _, m in chains]),
              "matched_rounds": [m for _, m in matched], "chain_rounds": [m for _, m in chains],
+             "reliability_rounds": [m for _, m in reliability],
              "stop_counterfactuals": counterfactuals, "terminal_rows": 0}
     pilot.json_file(root / "aggregate-audit.json", audit)
     with (root / "specialty-eval.jsonl").open("w", encoding="utf8") as out:

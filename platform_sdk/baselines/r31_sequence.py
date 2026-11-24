@@ -241,9 +241,13 @@ def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_windo
             if review:
                 instruction += REVIEW
             if fact_check:
-                instruction += (" Select one verified_facts ID as the primary reason for TRAIN or WAIT. "
-                                "In decision_basis set remaining_work to the shown budget and describe the chosen "
-                                "mechanism or none. An eligible candidate has not yet been promoted.")
+                allowed_facts = sorted(key for key in second_input["verified_facts"] if key != "remaining_budget")
+                instruction += (" In decision_basis.fact_id use exactly one key from "
+                                + pilot.canonical(allowed_facts) + ", not the container name. "
+                                + f"Copy decision_basis.remaining_work={remaining} before your action. "
+                                "It is available for a different legal candidate and is not exhausted. "
+                                "Set mechanism to your candidate's sampling enum or none for WAIT. "
+                                "An eligible candidate has not yet been promoted.")
             second_path = root / "r31-stage-2.json"
             try:
                 decision = pilot.planner_request(rnd, second_cap, second_input, second_path, deadline=deadline,
@@ -341,7 +345,8 @@ def check_fact(plan, facts, remaining):
         return "decision_basis_schema"
     key, units, mechanism = value["fact_id"], value["remaining_work"], value["mechanism"]
     expected = "none" if plan["action"] == "WAIT" else plan["candidates"][0]["sampling"]
-    if (not isinstance(key, str) or key not in facts or type(units) is not int or units != remaining
+    if (not isinstance(key, str) or key not in facts or key == "remaining_budget"
+            or type(units) is not int or units != remaining
             or mechanism != expected):
         return "decision_basis_mismatch"
     return None
