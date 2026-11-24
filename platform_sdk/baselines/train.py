@@ -960,11 +960,31 @@ def continuation_sample(profile, model, targets, sampling, *, groups=None, split
                       "extra_copies": repeats}
 
 
+def _planned_gas_recipe(template, parameters):
+    """Apply bounded R31 overrides to a private copy of an existing gas recipe."""
+    if not isinstance(parameters, dict) or set(parameters) != {"epochs", "learning_rate", "history_share"}:
+        raise ValueError("invalid gas plan training parameters")
+    epochs, rate, share = (parameters[k] for k in ("epochs", "learning_rate", "history_share"))
+    if type(epochs) is not int or not 1 <= epochs <= 5 or type(rate) not in (int, float) or not 0.0001 <= rate <= 0.003:
+        raise ValueError("gas plan epochs or learning rate outside the pilot range")
+    recipe = copy.deepcopy(template)
+    recipe["budget"].update(epochs=epochs, learning_rate=rate)
+    balance = recipe["mechanisms"].get("history_balance")
+    if balance is not None:
+        if type(share) not in (int, float) or not 0.25 <= share <= 0.65:
+            raise ValueError("gas plan history share outside the pilot range")
+        balance["history_share"] = share
+    elif share is not None:
+        raise ValueError("history share requires batch replay")
+    return recipe
+
+
 def train_run(profile, train_path, validation_path, output, *, resume=None, epochs=None,
               learning_rate=None, batch_size=None, seed=None, stage_id="baseline",
               label_provenance=None, recipe_id=None, history_pool=None, canonical_history=None,
               prepared=None, sampling=None, final_validation_only=False,
-              overestimate_weight=1.0, regression_calibration=None, fit_filter=None):
+              overestimate_weight=1.0, regression_calibration=None, fit_filter=None,
+              gas_plan_parameters=None):
     output = Path(output)
     if output.exists() or output.is_symlink():
         raise ValueError("output must be a new directory; previous rounds are never overwritten")
@@ -987,6 +1007,8 @@ def train_run(profile, train_path, validation_path, output, *, resume=None, epoc
             raise ValueError("history replay is only registered for profile A classification")
         history_config = gas_history.pool_config(config)
         gas_history.validate_pool(history_pool)
+    if gas_plan_parameters is not None and recipe_id is None:
+        raise ValueError("gas plan parameters require a gas recipe")
     recipe = None
     if recipe_id is not None:
         # A frozen gas recipe is opt-in and never replaces the legacy default.
@@ -995,6 +1017,8 @@ def train_run(profile, train_path, validation_path, output, *, resume=None, epoc
             raise ValueError("gas recipes are only registered for profile A classification")
         if not resume:
             raise ValueError("a gas recipe must continue from the platform parent checkpoint")
+        if gas_plan_parameters is not None:
+            recipe = _planned_gas_recipe(recipe, gas_plan_parameters)
         budget = recipe["budget"]
         if epochs is not None and epochs != budget["epochs"]:
             raise ValueError("recipe epochs are frozen; do not override them")

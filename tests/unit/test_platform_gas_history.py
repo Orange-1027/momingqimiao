@@ -1741,7 +1741,8 @@ class DeliveryPolicyTests(unittest.TestCase):
         # R25 adds the frozen strategy module and its risk table (33 -> 35);
         # R27 adds r27_aux.py + numpy_family.py (-> 37); R28 adds aux_family.py
         # + r28_bearing_family.py (-> 39); R30 adds on_demand.py (-> 40).
-        self.assertEqual(40, len(files))
+        self.assertIn("platform_sdk/baselines/r31_experiment.py", files)
+        self.assertEqual(41, len(files))
         self.assertIn("platform_sdk/r3_history_guard.py", files)
         self.assertIn("platform_sdk/contest_submission.py", files)
 

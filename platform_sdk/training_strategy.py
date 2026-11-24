@@ -419,8 +419,11 @@ def strategy_model_name(rnd):
     return str(os.environ.get("CONTEST_STRATEGY_MODEL") or "")
 
 
-def recommend_training(rnd, parent_path, previous, learning_rate, *, recent_outcomes=(), fit_summary=None):
-    evidence, allowed, snapshot, seed = public_evidence(rnd, parent_path, previous)
+def recommend_training(rnd, parent_path, previous, learning_rate, *, recent_outcomes=(), fit_summary=None,
+                       parent_model=None, validation=None):
+    evidence, allowed, snapshot, seed = public_evidence(
+        rnd, parent_path, previous, **({"parent_model": parent_model, "validation": validation}
+                                      if parent_model is not None or validation is not None else {}))
     if recent_outcomes:
         evidence["history"] = {"observations": list(recent_outcomes), "paired_counterfactual": False}
     if fit_summary is not None:

@@ -24,7 +24,7 @@ import tempfile
 import time
 from contextlib import contextmanager, nullcontext
 
-from baselines import history as gas_history
+from baselines import history as gas_history, r31_experiment
 from baselines.model import (Model, REGRESSION_CALIBRATION_FORMAT,
                              REGRESSION_CALIBRATION_KIND)
 from baselines.data import flatten, read_dataset
@@ -849,7 +849,8 @@ def _check_guarded_state(rnd, state, evidence):
 
 
 def finish_wait(rnd, state, strategy, snapshot, seed, history_ids, *, policy, parent_block, inheritance,
-                plan=None, history_evidence=None, attempt=None, timing=None, observed_drift=None):
+                plan=None, history_evidence=None, attempt=None, timing=None, observed_drift=None,
+                planning=None):
     parent_id = rnd.parent.artifact_id
     reason = training_reason(strategy)
     config = {"epochs": 0, "training_decision": strategy,
@@ -892,6 +893,10 @@ def finish_wait(rnd, state, strategy, snapshot, seed, history_ids, *, policy, pa
     if state is not None:
         record = state / f"{rnd.dataset_key}-r{rnd.round_index:02d}"
         record.mkdir()
+        if planning is not None:
+            decision["r31_experiment"] = planning["summary"]
+            shutil.copyfile(planning["path"].with_name("r31-evidence.json"), record / "r31-evidence.json")
+            shutil.copyfile(planning["path"], record / "r31-planning.json")
         write_json(record / "decision.json", decision)
     finish_config = {**config, "policy": policy, "lineage": compact_lineage(lineage_block)}
     if observed_drift:
@@ -910,7 +915,8 @@ def finish_wait(rnd, state, strategy, snapshot, seed, history_ids, *, policy, pa
     finish_round(rnd, selected=selected,
                  hypothesis=hypothesis, change_summary=changed, reason=reason,
                  configuration=finish_config, seed=seed, history_ids=history_ids,
-                 model_call_ids=[str(strategy["receipt"]["model_call_id"])],
+                 model_call_ids=(planning["call_ids"] if planning is not None
+                                 else [str(strategy["receipt"]["model_call_id"])]),
                  expected_next_parent=expected_next, training_action="WAIT",
                  extra={"parent_artifact_id": parent_id, "candidate_artifact_id": None})
 
@@ -965,6 +971,11 @@ def check_rollback(rnd, prior_records, root, before):
                    "steps": model.meta["steps"],
                    "optimizer_sha256": lineage.optimizer_sha256(model),
                    "identity": lineage.model_identity(model)}
+    previous_aux = ((promotion.get("predictors") or {}).get("incumbent") or {}).get("aux")
+    if previous_aux and r27_aux.aux_inventory(restored) != previous_aux["files"]:
+        return {"eligible": False, "reason": "predecessor_auxiliary_digest_mismatch"}
+    if previous_aux and not isinstance(model, r27_aux.AuxBlendedModel):
+        return {"eligible": False, "reason": "predecessor_auxiliary_load_failed"}
     verification = lineage.verify_predecessor(
         model, promotion, artifact_id=previous_id, checkpoint_sha256=previous_sha,
     )
@@ -976,9 +987,13 @@ def check_rollback(rnd, prior_records, root, before):
         return {**rollback, "reason": "predecessor_task_mismatch"}
     validation = read_dataset(rnd.data.validation_path, model.meta["task"],
                               model.meta["classes"], model.meta["paths"])
-    scores = summary_metrics(metrics(model, validation))
+    predictor = r31_experiment.score_components(model, validation, checkpoint)
+    scores = predictor["deployed"]
+    if (predictor["aux"] or {}).get("prediction_fallback"):
+        return {**rollback, "reason": "predecessor_auxiliary_prediction_degraded", "predictor": predictor}
     passed = public_gate(rnd.dataset_key, before, scores)
     return {**rollback, "eligible": passed, "local_public_metrics": scores,
+            "predictor": predictor,
             "reason": None if passed else "rollback_guard_rejected"}
 
 
@@ -1092,6 +1107,7 @@ def train(rnd):
         log_event("round_worker_resources", rnd, **worker_resources())
     reuse_projection = (dataset in ("B", "C") and r25["r25_applied"]
                         and policy["r25_mode"] == "fixed" and policy["training_policy"] == "legacy")
+    r31_enabled = dataset == "A" and trial2 and os.environ.get("CONTEST_R31_PLANNER") == "1"
     on_demand_plan = on_demand.plan(dataset, policy, r25, arm, plan)
     if on_demand_plan["on_demand"]:
         policy["on_demand_policy"] = on_demand_plan["on_demand_policy"]
@@ -1105,7 +1121,7 @@ def train(rnd):
     observed_drift = observe_drift(rnd, parent, parent_model, prior_records, inheritance,
                                   read_validation=(
                                       read_round_validation
-                                      if reuse_projection or on_demand_plan["applicable"] else None))
+                                      if r31_enabled or reuse_projection or on_demand_plan["applicable"] else None))
     used_past = [{
         "round": entry["round"],
         "training_action": (entry.get("training_decision") or {}).get("action", "TRAIN"),
@@ -1145,13 +1161,69 @@ def train(rnd):
                             parent_block, seed=parent_model.meta["seed"], state=state,
                             inheritance=inheritance, timing=timing)
                 return
-    if policy["training_policy"] == "qwen":
+    r31_run, r31_pick = None, None
+    if r31_enabled:
+        validation = read_round_validation()
+        fit = read_dataset(rnd.data.train_path, task, parent_model.meta["classes"], parent_model.meta["paths"])
+        limit = getattr(rnd, "wall_seconds", None)
+        deadline = started + limit if type(limit) in (float, int) and limit > 0 else None
+        byte_cap, _ = candidate_byte_cap(rnd)
+        cap = r31_experiment.capability(
+            rnd, fit, validation, parent_model, parent, inherited=not inheritance_blocked,
+            history_pool=plan is not None, slots=min(2, getattr(rnd, "r31_candidate_slots", 2)),
+            candidate_byte_limit=byte_cap,
+            remaining_seconds=None if deadline is None else deadline - time.monotonic())
+        incumbent = r31_experiment.score_components(parent_model, validation, parent)
+        state_path = root / "r31-planning.json"
+        evidence = {
+            "capability": cap, "incumbent": {**incumbent, "per_class": classification_detail(parent_model, validation)["classes"]},
+            "round_goal": {"host_prompt_version": getattr(rnd, "prompt_version", None),
+                           "goal": "Improve fixed-six Macro-F1 against the deployed predictor while preserving all gates."},
+            "drift": observed_drift.get("observed_drift") or {"status": "UNAVAILABLE"},
+            "history": {"legacy": [{key: row[key] for key in
+                                     ("round", "recipe", "public_parent", "public_candidate", "reason")}
+                                    for row in used_past[-3:]],
+                        "planning_feedback": r31_experiment.feedback(prior_records)},
+        }
+        # Official Round.model injects rnd.prompt itself. The local real-gateway
+        # adapter mirrors that behavior in its system message.
+        r31_experiment.json_file(root / "r31-evidence.json", evidence)
+        r31_run = r31_experiment.planner_request(rnd, cap, evidence, state_path, deadline=deadline)
+        chosen_plan = r31_run["plan"]
+        call_ids = [attempt["call_id"] for attempt in r31_run["attempts"]]
+        summary = {"capability": cap, "plan_sha256": r31_run.get("plan_sha256"), "plan": chosen_plan,
+                   "validation_errors": [attempt["validation_error"] for attempt in r31_run["attempts"]],
+                   "call_ids": call_ids, "candidates": [], "fallback": None}
+        if chosen_plan and chosen_plan["action"] == "TRAIN":
+            outcomes, r31_pick = r31_experiment.run_candidates(
+                rnd, parent, parent_model, cap, chosen_plan, (fit, validation), root,
+                lambda: trial2_policy.training_window(rnd, started))
+            summary["candidates"] = outcomes
+        if r31_pick is None:
+            summary["fallback"] = ("invalid_plan" if chosen_plan is None else
+                                   "planned_wait" if chosen_plan["action"] == "WAIT" else "all_candidates_failed")
+            wait = {"action": "WAIT", "reason": summary["fallback"], "drift_type": "INSUFFICIENT_EVIDENCE",
+                    "origin": "r31_planner", "receipt": {"model_call_id": call_ids[-1]}}
+            snapshot = {"parent_metrics": incumbent["deployed"], "validation_rows": len(validation["ids"]),
+                        "projection_sha256": validation["sha256"]}
+            finish_wait(rnd, state, wait, snapshot, parent_model.meta["seed"], history_ids,
+                        policy=policy, parent_block=parent_block, inheritance=inheritance, plan=plan,
+                        history_evidence=history_evidence, timing=timing, observed_drift=observed_drift,
+                        planning={"summary": summary, "path": state_path, "call_ids": call_ids})
+            return
+        r31_run = {"summary": summary, "path": state_path, "call_ids": call_ids}
+        # Planned candidates use the unchanged standard gas gate. No legacy
+        # experimental arm can change the plan or enable a trade-off exception.
+        arm = None
+        policy["r19_arm"] = None
+    if not r31_enabled and policy["training_policy"] == "qwen":
         if plan is not None:
             previous = history_guard.prior_snapshot(incoming_state, plan["commits"].get(rnd.round_index - 1))
         else:
             previous = prior_records[-1].get("drift_snapshot") if prior_records else None
         strategy, snapshot, seed = recommend_training(
             rnd, parent, previous, LEARNING_RATES[dataset], recent_outcomes=used_past,
+            parent_model=parent_model, validation=read_round_validation(),
             **({"fit_summary": {"class_counts": history_training["summary"]["class_counts"],
                                "new_rows": history_training["record"]["n_current_added"],
                                "pool_fingerprint": history_evidence["pool_fingerprint"]}}
@@ -1162,7 +1234,7 @@ def train(rnd):
                         policy=policy, parent_block=parent_block, inheritance=inheritance,
                         plan=plan, history_evidence=history_evidence, timing=timing)
             return
-    if policy.get("r25_mode") == "rule" and arm not in ("static", None):
+    if not r31_enabled and policy.get("r25_mode") == "rule" and arm not in ("static", None):
         # The rule replaces only the WAIT/TRAIN boundary.  Its five-field answer
         # is validated by the unchanged production validator, and the selected
         # recipe must come from the frozen menu; the gates below are untouched.
@@ -1178,7 +1250,7 @@ def train(rnd):
                         "cumulative_rows": history_training["record"].get("n_after")}
         strategy, snapshot, seed = r25_strategy.rule_recommendation(
             rnd, parent, previous, LEARNING_RATES[dataset], recent_outcomes=used_past,
-            fit_summary=coverage,
+            parent_model=parent_model, validation=read_round_validation(), fit_summary=coverage,
             allowed_recipes=r25_strategy.RULE_RECIPE_MENUS[dataset])
         log_event("r25_rule_decision", rnd, action=strategy["action"],
                   drift_type=strategy["drift_type"], reason_code=strategy["rule"]["code"],
@@ -1195,7 +1267,7 @@ def train(rnd):
             policy["r19_arm"] = arm
             log_event("r25_recipe_selected", rnd, arm=arm,
                       reason=strategy["r25_recipe_reason"].get("reason"))
-    if on_demand_plan["applicable"]:
+    if not r31_enabled and on_demand_plan["applicable"]:
         # R30 on-demand continuation: score the current parent on this round's
         # own projection first, then skip only a continuation this submission
         # already measured and that is still valid.  The switch, the arm and the
@@ -1235,73 +1307,81 @@ def train(rnd):
                         policy=policy, parent_block=parent_block, inheritance=inheritance,
                         timing=timing, observed_drift=observed_drift)
             return
-    recipe = training_recipe_for(dataset, policy)
+    recipe = ({"applied": False, "selected": None, "recipe_id": None}
+              if r31_enabled else training_recipe_for(dataset, policy))
     if recipe["applied"] and arm is not None and "recipe_id" not in continuation_options(dataset, arm):
         raise ValueError("R19 arm conflicts with CONTEST_GAS_RECIPE")
     attempt = None
     prepared_fit = None
-    try:
-        window = trial2_policy.training_window(rnd, started) if trial2 else nullcontext()
-        with window, observe_stage(rnd, "main_training"):
-            prepared = {}
-            if reuse_projection:
-                prepared_fit = read_dataset(rnd.data.train_path, task,
-                                            parent_model.meta["classes"], parent_model.meta["paths"])
-                prepared["prepared"] = (prepared_fit, read_round_validation())
-            if r25["r25_applied"] and arm == "r25_a_hist_limited":
-                if plan is None:
-                    classes, paths = parent_model.meta["classes"], parent_model.meta["paths"]
-                    fit = read_dataset(rnd.data.train_path, task, classes, paths)
-                    try:
-                        source_batch_numbers(fit.get("groups"), len(fit["y"]))
-                        batch_issue = None
-                    except ValueError as exc:
-                        batch_issue = str(exc)
-                    validation = read_dataset(rnd.data.validation_path, task, classes, paths)
-                    prepared["prepared"] = (fit, validation)
+    if r31_enabled:
+        picked, output, report, r31_built = r31_pick
+        hypothesis = r31_run["summary"]["plan"]["hypothesis"]
+        recipe_name = report["training_recipe"]["identity"]["recipe_id"]
+        steps = {"applied": False}
+        recipe = {"applied": True, "selected": recipe_name, "recipe_id": recipe_name}
+    else:
+        try:
+            window = trial2_policy.training_window(rnd, started) if trial2 else nullcontext()
+            with window, observe_stage(rnd, "main_training"):
+                prepared = {}
+                if reuse_projection:
+                    prepared_fit = read_dataset(rnd.data.train_path, task,
+                                                parent_model.meta["classes"], parent_model.meta["paths"])
+                    prepared["prepared"] = (prepared_fit, read_round_validation())
+                if r25["r25_applied"] and arm == "r25_a_hist_limited":
+                    if plan is None:
+                        classes, paths = parent_model.meta["classes"], parent_model.meta["paths"]
+                        fit = read_dataset(rnd.data.train_path, task, classes, paths)
+                        try:
+                            source_batch_numbers(fit.get("groups"), len(fit["y"]))
+                            batch_issue = None
+                        except ValueError as exc:
+                            batch_issue = str(exc)
+                        validation = read_dataset(rnd.data.validation_path, task, classes, paths)
+                        prepared["prepared"] = (fit, validation)
+                    else:
+                        batch_issue = "history replay FIT has no aligned source batch metadata"
+                    if batch_issue is not None:
+                        policy["gas_recipe_fallback"] = {"requested_arm": arm,
+                                                         "effective_arm": "r25_a_quota_mild",
+                                                         "reason": batch_issue}
+                        arm = policy["r19_arm"] = "r25_a_quota_mild"
+                        log_event("gas_recipe_fallback", rnd, **policy["gas_recipe_fallback"])
+                if arm is not None:
+                    selected_options = continuation_options(dataset, arm)
+                    if "recipe_id" in selected_options:
+                        recipe.update({"applied": True, "selected": selected_options["recipe_id"],
+                                       "recipe_id": selected_options["recipe_id"]})
+                log_event("round_recipe", rnd, **recipe)
+                steps = step_preset_for(dataset, policy)
+                log_event("round_steps", rnd, **steps)
+                output = root / "training"
+                history_training_kwargs = {"canonical_history": plan} if plan is not None else {}
+                if arm is not None:
+                    fit_options = {**selected_options, "final_validation_only": True}
+                elif recipe["applied"]:
+                    fit_options = {"recipe_id": recipe["recipe_id"]}
+                elif steps["applied"]:
+                    fit_options = {"epochs": steps["epochs"], "learning_rate": steps["learning_rate"]}
                 else:
-                    batch_issue = "history replay FIT has no aligned source batch metadata"
-                if batch_issue is not None:
-                    policy["gas_recipe_fallback"] = {"requested_arm": arm,
-                                                     "effective_arm": "r25_a_quota_mild",
-                                                     "reason": batch_issue}
-                    arm = policy["r19_arm"] = "r25_a_quota_mild"
-                    log_event("gas_recipe_fallback", rnd, **policy["gas_recipe_fallback"])
-            if arm is not None:
-                selected_options = continuation_options(dataset, arm)
-                if "recipe_id" in selected_options:
-                    recipe.update({"applied": True, "selected": selected_options["recipe_id"],
-                                   "recipe_id": selected_options["recipe_id"]})
-            log_event("round_recipe", rnd, **recipe)
-            steps = step_preset_for(dataset, policy)
-            log_event("round_steps", rnd, **steps)
-            output = root / "training"
-            history_training_kwargs = {"canonical_history": plan} if plan is not None else {}
-            if arm is not None:
-                fit_options = {**selected_options, "final_validation_only": True}
-            elif recipe["applied"]:
-                fit_options = {"recipe_id": recipe["recipe_id"]}
-            elif steps["applied"]:
-                fit_options = {"epochs": steps["epochs"], "learning_rate": steps["learning_rate"]}
-            else:
-                fit_options = {"epochs": 1, "learning_rate": LEARNING_RATES[dataset]}
-            recipe_name = recipe.get("recipe_id") or arm or "checkpoint_continuation"
-            hypothesis = experiment_hypothesis(rnd, "TRAIN", strategy, recipe_name, fit_options)
-            attempt = {"hypothesis": hypothesis, "fit_options": fit_options, "recipe": recipe_name}
-            write_json(root / "training_intent.json", {**attempt, "strategy": strategy})
-            log_event("training_intent", rnd, hypothesis=hypothesis, recipe=recipe_name, fit_options=fit_options)
-            report = train_run(dataset, rnd.data.train_path, rnd.data.validation_path, output,
-                               resume=parent, stage_id=f"sdk-{dataset}-r{rnd.round_index}",
-                               **fit_options, **history_training_kwargs, **prepared)
-    except (TimeoutError, ValueError, OSError, FloatingPointError) as exc:
-        if not trial2:
-            raise
-        log_event("trial2_local_training_abandoned", rnd, error=type(exc).__name__, detail=short_text(exc))
-        trial2_wait(rnd, short_text(exc), history_ids, policy, parent_block, strategy=strategy,
-                    snapshot=snapshot, seed=parent_model.meta["seed"], state=state, plan=plan,
-                    history_evidence=history_evidence, inheritance=inheritance, attempt=attempt, timing=timing,
-                    observed_drift=observed_drift)
-        return
+                    fit_options = {"epochs": 1, "learning_rate": LEARNING_RATES[dataset]}
+                recipe_name = recipe.get("recipe_id") or arm or "checkpoint_continuation"
+                hypothesis = experiment_hypothesis(rnd, "TRAIN", strategy, recipe_name, fit_options)
+                attempt = {"hypothesis": hypothesis, "fit_options": fit_options, "recipe": recipe_name}
+                write_json(root / "training_intent.json", {**attempt, "strategy": strategy})
+                log_event("training_intent", rnd, hypothesis=hypothesis, recipe=recipe_name, fit_options=fit_options)
+                report = train_run(dataset, rnd.data.train_path, rnd.data.validation_path, output,
+                                   resume=parent, stage_id=f"sdk-{dataset}-r{rnd.round_index}",
+                                   **fit_options, **history_training_kwargs, **prepared)
+        except (TimeoutError, ValueError, OSError, FloatingPointError) as exc:
+            if not trial2:
+                raise
+            log_event("trial2_local_training_abandoned", rnd, error=type(exc).__name__, detail=short_text(exc))
+            trial2_wait(rnd, short_text(exc), history_ids, policy, parent_block, strategy=strategy,
+                        snapshot=snapshot, seed=parent_model.meta["seed"], state=state, plan=plan,
+                        history_evidence=history_evidence, inheritance=inheritance, attempt=attempt, timing=timing,
+                        observed_drift=observed_drift)
+            return
     b_calibration = None
     if dataset == "B" and arm is None:
         report, b_calibration = attach_b_prediction_calibration(
@@ -1328,7 +1408,16 @@ def train(rnd):
     r27_selection = None
     r27_files = []
     r27_mode = r27_aux.dataset_mode(dataset)
-    if r27_mode["r27_mode"] != "off":
+    if r31_enabled and r31_built is not None:
+        r27_record = {**picked["auxiliary_trial"], "family": picked["spec"]["family"],
+                      "plan": {"enabled": True, "reason": "r31_experiment"}}
+        if r31_built["attached"]:
+            candidate_model = r27_aux.load_checkpoint_predictor(checkpoint)
+            r27_family_model = r31_built["family_model"]
+            r27_declaration = r31_built["declaration"]
+            report["validation_after"] = picked["component"]["deployed"]
+            report["validation_detail_after"] = classification_detail(candidate_model, read_round_validation())
+    elif not r31_enabled and r27_mode["r27_mode"] != "off":
         try:
             r27_plan = r27_aux.round_plan(dataset, prior_records)
             if r27_plan.get("enabled"):
@@ -1406,8 +1495,9 @@ def train(rnd):
             "validation_detail_before": report.get("validation_detail_before"),
             "validation_detail_after": report.get("validation_detail_after"),
         }
-    before = summary_metrics(report["validation_before"])
-    after = summary_metrics(report["validation_after"])
+    incumbent_predictor = (incumbent if r31_enabled else
+                           r31_experiment.score_components(parent_model, read_round_validation(), parent))
+    before = incumbent_predictor["deployed"]
     projection = {"train_sha256": report["train_sha256"],
                   "validation_sha256": report["validation_sha256"],
                   "validation_rows": report["validation_rows"],
@@ -1461,6 +1551,9 @@ def train(rnd):
     byte_cap, byte_cap_source = candidate_byte_cap(rnd)
     if r27_declaration is not None:
         code_paths = [*code_paths, *r27_files]
+    if r31_enabled:
+        config["r31"] = {"plan_sha256": r31_run["summary"]["plan_sha256"], "slot": picked["slot"],
+                         "candidate": picked["spec"], "executed": picked["configuration"]}
     if history_training is not None:
         # The merged pool travels inside the candidate artifact and is declared in
         # code_paths, so the next round can recover it through the parent mount if
@@ -1478,6 +1571,14 @@ def train(rnd):
                              "candidate_byte_cap_source": byte_cap_source,
                              "pool_files": list(code_paths),
                              "host_limits": host_limit_block}
+    serialized_candidate = r27_aux.load_checkpoint_predictor(candidate / "checkpoint.npz")
+    candidate_predictor = r31_experiment.score_components(
+        serialized_candidate, read_round_validation(), candidate / "checkpoint.npz")
+    after = candidate_predictor["deployed"]
+    candidate_model = serialized_candidate
+    artifact_matches_composition = (
+        r27_declaration is None or
+        (candidate_predictor["aux"] is not None and not candidate_predictor["aux"]["prediction_fallback"]))
     log_event("candidate_request_prepared", rnd, hypothesis=hypothesis, change_summary=changed,
               checkpoint_sha256=candidate_sha)
     try:
@@ -1498,6 +1599,8 @@ def train(rnd):
                        "steps": candidate_model.meta["steps"],
                        "optimizer_sha256": candidate_optimizer,
                        "identity": candidate_identity}
+    if r31_enabled:
+        picked["artifact_id"] = candidate_id
     summary = submission.get("summary")
     raw_metrics = summary.get("metrics") if isinstance(summary, dict) else None
     host_metrics = summary_metrics(raw_metrics)
@@ -1506,6 +1609,8 @@ def train(rnd):
     passed, candidate_guard_reason = candidate_guard(
         dataset, before, after, host_metrics,
         **({"mae_tradeoff": c_mae_tradeoff} if c_mae_tradeoff else {}))
+    if not artifact_matches_composition:
+        passed, candidate_guard_reason = False, "candidate_auxiliary_prediction_degraded"
     # R17 layered gate (versioned in trial2-gas-risk.json:gate_version).  Layer 1
     # is legality, Layer 2 is evaluation adequacy (INSUFFICIENT_EVIDENCE is not a
     # performance failure and never promotes by itself), Layer 3 is the paired
@@ -1583,6 +1688,7 @@ def train(rnd):
                 "primary_metric": PRIMARY[dataset], "history_records_read": len(history),
                 "recent_round_outcomes": used_past,
                 "local_public_parent": before, "local_public_candidate": after,
+                "predictors": {"incumbent": incumbent_predictor, "candidate": candidate_predictor},
                 "host_public_candidate": host_metrics, "deterministic_guard_passed": passed,
                 "candidate_guard_reason": gate_reason,
                 "candidate_guard_reason_raw": candidate_guard_reason,
@@ -1654,6 +1760,8 @@ def train(rnd):
     # What we asked the SDK for, kept separately from what the gateway returned.
     request = {**options, "response_format": None}
     recommendation = "PROMOTE" if passed else "KEEP"
+    if r31_enabled and not passed and rollback["eligible"]:
+        recommendation = "ROLLBACK"
     selection_intro = "请选择有证据支持的动作。只回复以下一个 JSON 对象，无需解释。\n"
     selection_evidence = evidence
     if trial2 and arm is not None:
@@ -1676,45 +1784,55 @@ def train(rnd):
             }
             if device_guard is not None:
                 selection_evidence["risk_review"]["device_status"] = device_guard.get("status")
-    try:
-        receipt = observed_call(
-            rnd, "model_selection", rnd.model, [{"role": "user", "content": (
-                selection_intro + " 或 ".join(options_text) + "\n"
-                + json.dumps(selection_evidence, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    if r31_enabled:
+        diagnostic = {**metric_diagnostics, "parsed_action": recommendation,
+                      "parse_error": None, "selection_origin": "deterministic_r31_gate"}
+        selection_call_ids = r31_run["call_ids"]
+        request = None
+    else:
+        try:
+            receipt = observed_call(
+                rnd, "model_selection", rnd.model, [{"role": "user", "content": (
+                    selection_intro + " 或 ".join(options_text) + "\n"
+                    + json.dumps(selection_evidence, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+                )}], **options)
+        except HarnessError as exc:
+            # Without a valid call ID the SDK cannot legally complete the round.
+            log_event("decision_model_rpc_failed", rnd, **identity, error=exc.code,
+                      **model_settings, **metric_diagnostics, sdk_requested=request,
+                      max_output_tokens_requested=token_limit,
+                      fallback_reason="model_receipt_unavailable")
+            raise
+        diagnostic = {**model_settings, **receipt_diagnostic(receipt, token_limit, request=request),
+                      **metric_diagnostics}
+        selection_call_ids = [receipt.call_id]
+        limit = getattr(rnd, "wall_seconds", None)
+        enough_time = type(limit) not in (int, float) or limit <= 0 or limit - (time.monotonic() - started) >= 10
+        if trial2 and arm is not None and passed and diagnostic["parsed_action"] is None and enough_time:
+            first_reply = {key: diagnostic[key] for key in ("model_call_id", "parse_error", "finish_reason")}
+            # Only a returned receipt can lead here. RPC errors propagate without a replay.
+            retry_evidence = {key: evidence[key] for key in (
+                "dataset", "round", "primary_metric", "local_public_parent",
+                "host_public_candidate", "deterministic_guard_passed")}
+            retry_evidence["rule_recommendation"] = recommendation
+            retry = observed_call(rnd, "model_selection_retry", rnd.model, [{"role": "user", "content": (
+                '上次回复不完整或无法解析。候选已通过守卫。只回复 {"action":"PROMOTE"}'
+                ' 或 {"action":"KEEP"}，无需解释。\n'
+                + json.dumps(retry_evidence, ensure_ascii=False, separators=(",", ":"))
             )}], **options)
-    except HarnessError as exc:
-        # Without a valid call ID the SDK cannot legally complete the round.
-        log_event("decision_model_rpc_failed", rnd, **identity, error=exc.code,
-                  **model_settings, **metric_diagnostics, sdk_requested=request,
-                  max_output_tokens_requested=token_limit,
-                  fallback_reason="model_receipt_unavailable")
-        raise
-    diagnostic = {**model_settings, **receipt_diagnostic(receipt, token_limit, request=request),
-                  **metric_diagnostics}
-    selection_call_ids = [receipt.call_id]
-    limit = getattr(rnd, "wall_seconds", None)
-    enough_time = type(limit) not in (int, float) or limit <= 0 or limit - (time.monotonic() - started) >= 10
-    if trial2 and arm is not None and passed and diagnostic["parsed_action"] is None and enough_time:
-        first_reply = {key: diagnostic[key] for key in ("model_call_id", "parse_error", "finish_reason")}
-        # Only a returned receipt can lead here. RPC errors propagate without a replay.
-        retry_evidence = {key: evidence[key] for key in (
-            "dataset", "round", "primary_metric", "local_public_parent",
-            "host_public_candidate", "deterministic_guard_passed")}
-        retry_evidence["rule_recommendation"] = recommendation
-        retry = observed_call(rnd, "model_selection_retry", rnd.model, [{"role": "user", "content": (
-            '上次回复不完整或无法解析。候选已通过守卫。只回复 {"action":"PROMOTE"}'
-            ' 或 {"action":"KEEP"}，无需解释。\n'
-            + json.dumps(retry_evidence, ensure_ascii=False, separators=(",", ":"))
-        )}], **options)
-        selection_call_ids.append(retry.call_id)
-        decision = receipt_diagnostic(retry, token_limit, request=request)
-        if decision["parsed_action"] not in (None, "PROMOTE", "KEEP"):
-            decision.update(parsed_action=None, parse_error="retry_action_not_offered")
-        diagnostic = {**model_settings, **decision, **metric_diagnostics,
-                      "first_selection_reply": first_reply}
+            selection_call_ids.append(retry.call_id)
+            decision = receipt_diagnostic(retry, token_limit, request=request)
+            if decision["parsed_action"] not in (None, "PROMOTE", "KEEP"):
+                decision.update(parsed_action=None, parse_error="retry_action_not_offered")
+            diagnostic = {**model_settings, **decision, **metric_diagnostics,
+                          "first_selection_reply": first_reply}
     action = diagnostic["parsed_action"]
     selected_id, fallback = parent_id, None
-    if action == "PROMOTE" and passed:
+    if r31_enabled:
+        selected_id = {"KEEP": parent_id, "PROMOTE": candidate_id,
+                       "ROLLBACK": rollback.get("artifact_id")}[action]
+        reason = f"R31 deterministic decision: {action}"
+    elif action == "PROMOTE" and passed:
         selected_id = candidate_id
         reason = "候选通过平台公开验证配对守卫，训练师建议采用候选。"
     elif action == "ROLLBACK" and rollback["eligible"]:
@@ -1772,6 +1890,11 @@ def train(rnd):
         # The candidate/finish configuration carries only the bounded summary;
         # decision.json keeps the full merge/training/pool evidence block.
         decision_record["history"] = evidence["history"]
+    if r31_enabled:
+        r31_run["summary"]["host_scored_slot"] = picked["slot"]
+        decision_record["r31_experiment"] = r31_run["summary"]
+        shutil.copyfile(r31_run["path"], record / "r31-planning.json")
+        shutil.copyfile(r31_run["path"].with_name("r31-evidence.json"), record / "r31-evidence.json")
     if recipe_evidence is not None:
         # Full frozen-recipe evidence stays in the per-round record; the bounded
         # summary above is what travels in the finish configuration.

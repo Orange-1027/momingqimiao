@@ -211,9 +211,11 @@ def _drift_for(allowed, evidence):
 
 
 def rule_recommendation(rnd, parent_path, previous, learning_rate, *, recent_outcomes=(),
-                        fit_summary=None, allowed_recipes=None):
+                        fit_summary=None, allowed_recipes=None, parent_model=None, validation=None):
     """Same return shape as ``training_strategy.recommend_training`` (no model call)."""
-    evidence, allowed, snapshot, seed = training_strategy.public_evidence(rnd, parent_path, previous)
+    evidence, allowed, snapshot, seed = training_strategy.public_evidence(
+        rnd, parent_path, previous, **({"parent_model": parent_model, "validation": validation}
+                                      if parent_model is not None or validation is not None else {}))
     if recent_outcomes:
         evidence["history"] = {"observations": list(recent_outcomes), "paired_counterfactual": False}
     if fit_summary is not None:
