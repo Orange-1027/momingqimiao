@@ -1195,7 +1195,8 @@ def train(rnd):
             summary, r31_pick = r31_sequence.run(
                 rnd, parent, parent_model, cap, evidence, root, (fit, validation),
                 lambda: trial2_policy.training_window(rnd, started), prior_records,
-                deadline=deadline, mode=mode, retrieval=retrieval)
+                deadline=deadline, mode=mode, retrieval=retrieval,
+                grounded=os.environ.get("CONTEST_R31_GROUNDED_REVIEW") == "1")
             chosen_plan, call_ids = summary["plan"], summary["call_ids"]
         else:
             r31_experiment.json_file(root / "r31-evidence.json", evidence)

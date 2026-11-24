@@ -64,3 +64,21 @@ def test_retrieval_filters_time_and_task_and_ranks_similarity():
     assert sequence.retrieve(past, cap, evidence, "none") == []
     assert [x["round"] for x in sequence.retrieve(past, cap, evidence, "structured")] == [5, 3]
     assert [x["round"] for x in sequence.retrieve(past, cap, evidence, "similar")] == [3, 5]
+
+
+def test_review_rejects_historical_round_and_invented_result():
+    packet = {"capability": {"round": 6},
+              "experiment_feedback": {"outcome": "eligible", "failed_checks": [], "hypothesis_signal": "met_target"}}
+    response = {"evidence_ids": ["experiment_feedback"],
+                "feedback_review": {"round": 6, "outcome": "eligible", "failed_checks": [],
+                                    "hypothesis_signal": "met_target"}}
+    assert sequence.check_review(response, packet) is None
+    response["feedback_review"]["round"] = 5
+    assert sequence.check_review(response, packet) == "feedback_review_mismatch"
+    response["feedback_review"]["round"] = 6
+    response["feedback_review"]["outcome"] = "rejected"
+    assert sequence.check_review(response, packet) == "feedback_review_mismatch"
+    del packet["experiment_feedback"]
+    response["evidence_ids"] = ["incumbent"]
+    response["feedback_review"].update(outcome="unobserved", hypothesis_signal="no_measurement")
+    assert sequence.check_review(response, packet) is None

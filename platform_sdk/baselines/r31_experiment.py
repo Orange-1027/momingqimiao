@@ -231,7 +231,7 @@ def validate_plan(plan, cap, evidence_ids):
     return None
 
 
-def planner_request(rnd, cap, evidence, state_path, *, deadline=None, instruction="", neutral=False, extra_check=None):
+def planner_request(rnd, cap, evidence, state_path, *, deadline=None, instruction="", neutral=False, extra_check=None, review=False):
     cfg = {**DEFAULT_CONFIG, **getattr(rnd, "r31_planner_config", {})}
     limit = min(cfg["tokens"], rnd.max_output_tokens)
     examples = {"schema": SCHEMA, "diagnosis": "...", "evidence_ids": ["capability", "incumbent"],
@@ -258,6 +258,11 @@ def planner_request(rnd, cap, evidence, state_path, *, deadline=None, instructio
                             "history_share": "<number for batch_replay or null>", "expected_macro_f1_gain": "<number>",
                             "risk": "<one short sentence>"}],
         }
+        if review:
+            template["feedback_review"] = {"round": "<current integer round>",
+                                           "outcome": "<eligible|rejected|failed|unobserved>",
+                                           "failed_checks": ["<actual failed check ID, or empty list>"],
+                                           "hypothesis_signal": "<met_target|below_target|no_measurement>"}
         prompt = prompt.split("Use the keys from this example", 1)[0] + (
             "Exact JSON shape: " + canonical(template) + ". Replace placeholders with the specified JSON types. "
             "Use uppercase TRAIN or WAIT. Copy the literal fit value authorized_cumulative_fit, never a digest. "
@@ -284,9 +289,12 @@ def planner_request(rnd, cap, evidence, state_path, *, deadline=None, instructio
             json_file(state_path, record)
             raise
         diagnostic = receipt_diagnostic(receipt, limit, parser=parse_plan)
-        error = diagnostic["parse_error"] or validate_plan(diagnostic["parsed_action"], cap, evidence)
+        parsed = diagnostic["parsed_action"]
+        core = ({key: value for key, value in parsed.items() if key != "feedback_review"}
+                if review and isinstance(parsed, dict) else parsed)
+        error = diagnostic["parse_error"] or validate_plan(core, cap, evidence)
         if error is None and extra_check is not None:
-            error = extra_check(diagnostic["parsed_action"])
+            error = extra_check(parsed)
         record["attempts"].append({"call_id": receipt.call_id, "sent_at": sent, "received_at": stamp(),
                                    "latency_seconds": time.monotonic() - started,
                                    "response": receipt.response, "validation_error": error})
@@ -301,6 +309,10 @@ def planner_request(rnd, cap, evidence, state_path, *, deadline=None, instructio
             repair = ("Correct the formatting while keeping your intended action if it remains feasible. "
                       "Use uppercase TRAIN or WAIT, the literal authorized_cumulative_fit for fit, "
                       "checkpoint_features_v1 for features and a legal numeric learning_rate.")
+        if error == "feedback_review_mismatch":
+            repair = ("Correct feedback_review using the measured CURRENT round and experiment_feedback fields. "
+                      "If feedback is absent, use unobserved, no_measurement and empty failed_checks. "
+                      "Continue to choose TRAIN or WAIT according to the available evidence.")
         messages = [*messages, {"role": "user", "content": "Previous answer was rejected: " + error + ". " + repair}]
     return record
 

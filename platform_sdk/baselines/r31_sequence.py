@@ -24,6 +24,12 @@ FOLLOWUP = (" This is the final planning stage. Use the observed result if suppl
             "decision follows from the evidence. Propose a materially different configuration "
             "and measurable hypothesis, or WAIT to end experimentation. All candidates restart "
             "from the original parent and Adam. Do not assume that a candidate was promoted.")
+REVIEW = (" Review only the just-executed candidate from capability.round. Match feedback_review "
+          "to the actual fields outcome, failed_checks and hypothesis_signal from experiment_feedback. "
+          "When that block is absent use unobserved, an empty failed_checks array and no_measurement. "
+          "Use experiment_feedback as an evidence ID when provided. Use the class metrics as labeled: "
+          "recall is distinct from precision. Rejection blocks promotion, while another legal experiment "
+          "may still be justified. If a defensible revised hypothesis exists, test it. WAIT is allowed.")
 
 
 def execution_key(spec):
@@ -55,6 +61,33 @@ def compact_outcome(candidate):
                       if "auxiliary_trial" in candidate else None),
     }
 
+
+
+def review_feedback(candidate, round_index):
+    evidence = compact_outcome(candidate)
+    stats = ((candidate.get("risk") or {}).get("layer3_performance", {}).get("statistics", {}))
+    risk = candidate.get("risk") or {}
+    for name, metrics in evidence["classes"].items():
+        metrics.update(parent_precision=risk["parent"][name]["precision"], candidate_precision=risk["candidate"][name]["precision"])
+    return {**evidence, "round": round_index,
+            "outcome": ("failed" if evidence["status"] == "failed"
+                        else "eligible" if evidence["eligible"] else "rejected"),
+            "hypothesis_signal": ("no_measurement" if evidence["expected_gain_met"] is None
+                                  else "met_target" if evidence["expected_gain_met"] else "below_target"),
+            "significant_recall_degradation": stats.get("significant_class_degradation", [])}
+
+
+def check_review(plan, packet):
+    feedback = packet.get("experiment_feedback")
+    rule = feedback if feedback is not None else {"outcome": "unobserved", "failed_checks": [],
+                                                   "hypothesis_signal": "no_measurement"}
+    expected = {key: rule[key] for key in ("outcome", "failed_checks", "hypothesis_signal")}
+    expected["round"] = packet["capability"]["round"]
+    review = plan.get("feedback_review")
+    if (not isinstance(review, dict) or type(review.get("round")) is not int or review != expected
+            or (feedback is not None and "experiment_feedback" not in plan["evidence_ids"])):
+        return "feedback_review_mismatch"
+    return None
 
 def deficits(classes):
     return sorted(name for name, row in classes.items()
@@ -132,7 +165,7 @@ def stage_cap(cap, remaining):
     return current
 
 
-def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_window, records, *, deadline, mode, retrieval):
+def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_window, records, *, deadline, mode, retrieval, grounded=False):
     """Run at most two stages, then send the existing host only the ranked candidate."""
     state_path = root / "r31-planning.json"
     if retrieval != "none":
@@ -177,10 +210,13 @@ def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_windo
                                                 "budget_charged": initial["estimated_work_units"],
                                                 "inheritance": INHERITANCE}}
         if mode == "sequence_full":
-            second_input["experiment_feedback"] = stages[0]["outcome"]
+            second_input["experiment_feedback"] = (review_feedback(outcomes[0], cap["round"])
+                                                    if grounded else stages[0]["outcome"])
         first_key = execution_key(initial["candidates"][0])
 
         def different(plan):
+            if grounded and (problem := check_review(plan, second_input)):
+                return problem
             if plan["candidates"] and execution_key(plan["candidates"][0]) == first_key:
                 return "duplicate_of_first_stage"
             return None
@@ -188,14 +224,16 @@ def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_windo
         second_path = root / "r31-stage-2.json"
         try:
             second = pilot.planner_request(rnd, second_cap, second_input, second_path, deadline=deadline,
-                                           instruction=FORMAT + FOLLOWUP, neutral=True, extra_check=different)
+                                           instruction=FORMAT + FOLLOWUP + (REVIEW if grounded else ""),
+                                           neutral=True, extra_check=different, review=grounded)
         except HarnessError:
             # Preserve the RPC failure and finish using only the valid first-stage call ID.
             second = json.loads(second_path.read_bytes())
         revised = second["plan"]
         attempts.extend(second["attempts"])
         stage = {"stage": 2, "planning": second, "evidence_ids": list(second_input), "outcome": None,
-                 "revision": ({key: revised[key] for key in ("diagnosis", "hypothesis", "evidence_ids", "action")}
+                 "revision": ({key: revised[key] for key in
+                               ("diagnosis", "hypothesis", "evidence_ids", "action", "feedback_review") if key in revised}
                               if revised is not None else None)}
         stages.append(stage)
         reason = ("followup_rpc_failure" if any("error" in reply for reply in second["attempts"])
@@ -212,7 +250,7 @@ def run(rnd, parent, parent_model, cap, evidence, root, prepared, training_windo
     pick = max(choices, key=pilot.ranking, default=None)
     selected_plan = first if history_only or pick is None else stages[pick[0]["slot"] - 1]["planning"]
     sequence = {"mode": mode, "retrieval": retrieval, "inheritance": INHERITANCE,
-                "work_limit": WORK, "work_used": WORK - remaining, "max_candidates": 2,
+                "work_limit": WORK, "work_used": WORK - remaining, "max_candidates": 2, "grounded_review": grounded,
                 "stop_reason": reason, "stages": stages}
     pilot.json_file(state_path, {"sequence": sequence, "plan": selected_plan["plan"],
                                 "plan_sha256": selected_plan.get("plan_sha256"), "attempts": attempts})

@@ -12,12 +12,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runs", type=Path, nargs="+")
     parser.add_argument("--mode", choices=("online", "offline"), default="online")
+    parser.add_argument("--replay-dir", type=Path, action="append", default=[])
     parser.add_argument("--group", default="R31-phase-1")
     parser.add_argument("--job-type", default="paired-pilot")
     args = parser.parse_args()
     rows = [json.loads(path.read_bytes()) for root in args.runs
             for path in sorted(root.glob("*/round-*.json"))]
-    if not rows:
+    replays = [json.loads(path.read_bytes()) for root in args.replay_dir
+               for path in sorted(root.glob("r*/result.json"))]
+    if not rows and not replays:
         parser.error("no completed run records found")
     run_id, out = new_experiment("system", "system")
     def emit(sdk):
@@ -34,10 +37,21 @@ def main():
                 record.update({f"{role}/{metric}": value for metric, value in (row.get(role) or {}).items()
                                if isinstance(value, (int, float))})
             sdk.log({f"{prefix}/{metric}": value for metric, value in record.items()}, step=step)
+        for step, row in enumerate(replays, len(rows)):
+            treatment = row.get("treatment", "no_feedback")
+            plan = row.get("replay_revision", row.get("blind_revision"))
+            candidates = row.get("replay_outcomes", row.get("blind_outcomes", []))
+            prefix = f"A/replay/{treatment}"
+            record = {"round": row["round"], "legal_revision": int(plan is not None),
+                      "candidate_count": len(candidates), "grounded": int(row.get("grounded", False)),
+                      "gateway_tokens": sum(call["usage"]["total_tokens"] for call in row["calls"]),
+                      "gateway_latency_ms": sum(call["latency_ms"] or 0 for call in row["calls"]),
+                      "candidate_cpu_seconds": sum(item.get("cpu_seconds", 0) for item in candidates)}
+            sdk.log({f"{prefix}/{metric}": value for metric, value in record.items()}, step=step)
     status = log_new(run_id, out, mode=args.mode, tags=["r31", "A_SIMULATED"],
                      config={"group": args.group, "job_type": args.job_type,
                              "model_receipt_types": sorted({row.get("model_receipt_kind", "pytrio") for row in rows}),
-                             "count": len(rows), "terminal_data": "excluded",
+                             "count": len(rows), "replay_count": len(replays), "terminal_data": "excluded",
                              "gateway_failures": sum(row["error"] is not None for row in rows)},
                      description="R31 paired experiments on legal public development projections.",
                      emit=emit)
