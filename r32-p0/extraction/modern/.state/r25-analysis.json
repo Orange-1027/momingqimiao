@@ -1,0 +1,20 @@
+{
+  "family": "r25-analysis",
+  "counts": {
+    "containers": 1,
+    "experiments": 6,
+    "steps": 0,
+    "candidates": 0,
+    "lineage": 0,
+    "missing": 3
+  },
+  "roots": [
+    {
+      "root": "r25-analysis",
+      "found": true,
+      "units": 6
+    }
+  ],
+  "derived_at": "2026-11-24T15:21:45+08:00",
+  "derivation": "extract_modern.py:v1"
+}

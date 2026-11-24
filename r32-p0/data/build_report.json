@@ -1,0 +1,400 @@
+{
+  "generated_at": "2026-11-24T15:31:40+08:00",
+  "db": "D:\\zhixun-engine\\outputs\\r32-p0-worktree\\r32-p0\\data\\r32p0_experiments.sqlite",
+  "extraction_records": {
+    "candidate": 9746,
+    "dataset_seed": 643,
+    "experiment": 1337,
+    "report_asset": 1421,
+    "missing_asset": 582,
+    "run_container": 2354,
+    "step": 11889,
+    "eval_item": 34,
+    "qwen_call": 700,
+    "swanlab_run": 99,
+    "lineage": 1020
+  },
+  "validation_errors": [],
+  "n_validation_errors": 0,
+  "merged_experiments": {
+    "input_records": 1337,
+    "unique": 1337,
+    "merged_duplicates": 0
+  },
+  "inserted": {
+    "experiments": {
+      "n": 1337,
+      "kinds": {
+        "eval_run": 1,
+        "mock_run": 75,
+        "industrial_training_run": 1004,
+        "candidate_experiment": 69,
+        "sdk_round": 188
+      },
+      "real_training": 1143
+    },
+    "steps": 11889,
+    "candidates": 9746,
+    "qwen_calls": 700,
+    "swanlab_runs": 99
+  },
+  "n_steps": 11889,
+  "n_candidates": 9746,
+  "n_qwen_calls": 700,
+  "n_swanlab_runs": 99,
+  "n_report_assets": 1421,
+  "n_dataset_assets": 643,
+  "n_eval_items": 34,
+  "n_missing_assets": 582,
+  "n_lineage": 1020,
+  "n_coverage": 0,
+  "n_raw_records": 2354,
+  "n_sources": 165525,
+  "n_identity_links": 37,
+  "n_qwen_experiment_links": 700,
+  "counts": {
+    "experiments": 1491,
+    "real_training": 1143,
+    "experiments_q2q3": 1250,
+    "experiments_with_steps": 1185,
+    "qwen_calls_success": 503,
+    "qwen_calls_total": 700,
+    "swanlab_runs": 99,
+    "report_assets": 1421
+  },
+  "by_round": [
+    {
+      "round": null,
+      "n": 10,
+      "real": 3,
+      "q2q3": 7
+    },
+    {
+      "round": "D0",
+      "n": 17,
+      "real": 17,
+      "q2q3": 17
+    },
+    {
+      "round": "D1",
+      "n": 5,
+      "real": 4,
+      "q2q3": 4
+    },
+    {
+      "round": "D2",
+      "n": 99,
+      "real": 55,
+      "q2q3": 64
+    },
+    {
+      "round": "R2",
+      "n": 48,
+      "real": 47,
+      "q2q3": 48
+    },
+    {
+      "round": "D3",
+      "n": 8,
+      "real": 4,
+      "q2q3": 4
+    },
+    {
+      "round": "D4",
+      "n": 26,
+      "real": 17,
+      "q2q3": 19
+    },
+    {
+      "round": "R4",
+      "n": 166,
+      "real": 166,
+      "q2q3": 166
+    },
+    {
+      "round": "D5",
+      "n": 28,
+      "real": 17,
+      "q2q3": 25
+    },
+    {
+      "round": "D5R5",
+      "n": 2,
+      "real": 0,
+      "q2q3": 0
+    },
+    {
+      "round": "R5",
+      "n": 123,
+      "real": 116,
+      "q2q3": 121
+    },
+    {
+      "round": "D5R6",
+      "n": 1,
+      "real": 0,
+      "q2q3": 0
+    },
+    {
+      "round": "R6",
+      "n": 23,
+      "real": 16,
+      "q2q3": 16
+    },
+    {
+      "round": "D5R7",
+      "n": 1,
+      "real": 0,
+      "q2q3": 0
+    },
+    {
+      "round": "R7",
+      "n": 15,
+      "real": 12,
+      "q2q3": 12
+    },
+    {
+      "round": "R8",
+      "n": 9,
+      "real": 6,
+      "q2q3": 6
+    },
+    {
+      "round": "R9",
+      "n": 30,
+      "real": 25,
+      "q2q3": 26
+    },
+    {
+      "round": "R10",
+      "n": 19,
+      "real": 6,
+      "q2q3": 11
+    },
+    {
+      "round": "R11",
+      "n": 7,
+      "real": 3,
+      "q2q3": 4
+    },
+    {
+      "round": "R12",
+      "n": 4,
+      "real": 2,
+      "q2q3": 2
+    },
+    {
+      "round": "R13",
+      "n": 6,
+      "real": 4,
+      "q2q3": 5
+    },
+    {
+      "round": "R14",
+      "n": 39,
+      "real": 23,
+      "q2q3": 28
+    },
+    {
+      "round": "R15",
+      "n": 18,
+      "real": 16,
+      "q2q3": 18
+    },
+    {
+      "round": "R16",
+      "n": 6,
+      "real": 6,
+      "q2q3": 6
+    },
+    {
+      "round": "R17",
+      "n": 104,
+      "real": 94,
+      "q2q3": 97
+    },
+    {
+      "round": "R18",
+      "n": 103,
+      "real": 99,
+      "q2q3": 101
+    },
+    {
+      "round": "R19",
+      "n": 89,
+      "real": 80,
+      "q2q3": 83
+    },
+    {
+      "round": "R20",
+      "n": 40,
+      "real": 6,
+      "q2q3": 40
+    },
+    {
+      "round": "R22",
+      "n": 3,
+      "real": 0,
+      "q2q3": 3
+    },
+    {
+      "round": "R23",
+      "n": 17,
+      "real": 5,
+      "q2q3": 14
+    },
+    {
+      "round": "R24",
+      "n": 10,
+      "real": 10,
+      "q2q3": 10
+    },
+    {
+      "round": "R25",
+      "n": 48,
+      "real": 35,
+      "q2q3": 36
+    },
+    {
+      "round": "R26",
+      "n": 28,
+      "real": 23,
+      "q2q3": 23
+    },
+    {
+      "round": "R27",
+      "n": 13,
+      "real": 9,
+      "q2q3": 10
+    },
+    {
+      "round": "R28",
+      "n": 32,
+      "real": 29,
+      "q2q3": 30
+    },
+    {
+      "round": "R29",
+      "n": 17,
+      "real": 17,
+      "q2q3": 17
+    },
+    {
+      "round": "R30",
+      "n": 6,
+      "real": 6,
+      "q2q3": 6
+    },
+    {
+      "round": "R31",
+      "n": 171,
+      "real": 165,
+      "q2q3": 171
+    },
+    {
+      "round": "R31-P12",
+      "n": 4,
+      "real": 0,
+      "q2q3": 0
+    },
+    {
+      "round": "R31-P2",
+      "n": 22,
+      "real": 0,
+      "q2q3": 0
+    },
+    {
+      "round": "R31-P3",
+      "n": 45,
+      "real": 0,
+      "q2q3": 0
+    },
+    {
+      "round": "R31-P4",
+      "n": 29,
+      "real": 0,
+      "q2q3": 0
+    }
+  ],
+  "by_task": [
+    {
+      "task": null,
+      "n": 8,
+      "real": 0
+    },
+    {
+      "task": "A",
+      "n": 606,
+      "real": 556
+    },
+    {
+      "task": "B",
+      "n": 168,
+      "real": 127
+    },
+    {
+      "task": "C",
+      "n": 319,
+      "real": 165
+    },
+    {
+      "task": "mixed",
+      "n": 390,
+      "real": 295
+    }
+  ],
+  "by_kind": [
+    {
+      "kind": "candidate_experiment",
+      "n": 69,
+      "real": 0
+    },
+    {
+      "kind": "eval_run",
+      "n": 1,
+      "real": 0
+    },
+    {
+      "kind": "industrial_training_run",
+      "n": 1004,
+      "real": 987
+    },
+    {
+      "kind": "mock_run",
+      "n": 75,
+      "real": 0
+    },
+    {
+      "kind": "qwen_session",
+      "n": 154,
+      "real": 0
+    },
+    {
+      "kind": "sdk_round",
+      "n": 188,
+      "real": 156
+    }
+  ],
+  "by_promotion": [
+    {
+      "promotion": "failed",
+      "n": 5
+    },
+    {
+      "promotion": "held",
+      "n": 87
+    },
+    {
+      "promotion": "promoted",
+      "n": 673
+    },
+    {
+      "promotion": "rejected",
+      "n": 163
+    },
+    {
+      "promotion": "unknown",
+      "n": 563
+    }
+  ]
+}

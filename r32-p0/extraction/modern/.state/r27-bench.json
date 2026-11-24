@@ -1,0 +1,30 @@
+{
+  "family": "r27-bench",
+  "counts": {
+    "containers": 3,
+    "experiments": 2,
+    "steps": 0,
+    "candidates": 0,
+    "lineage": 0,
+    "missing": 1
+  },
+  "roots": [
+    {
+      "root": "r27-family",
+      "found": true,
+      "units": 1
+    },
+    {
+      "root": "r27-screening",
+      "found": true,
+      "units": 1
+    },
+    {
+      "root": "r27-contract",
+      "found": true,
+      "units": 0
+    }
+  ],
+  "derived_at": "2026-11-24T15:21:56+08:00",
+  "derivation": "extract_modern.py:v1"
+}

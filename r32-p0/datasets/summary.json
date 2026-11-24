@@ -1,0 +1,387 @@
+{
+  "schema_version": "r32p0-datasets-v1",
+  "builder": "build_datasets.py:v1",
+  "generated_at": "2026-11-24T15:47:51+08:00",
+  "use": "dev_candidate_only",
+  "not_for_formal_training": true,
+  "sft_samples": 234,
+  "preference_pairs_total": 4,
+  "preference_pairs_valid": 4,
+  "reward_records": 49,
+  "eval_34": 34,
+  "eval_candidates_extra": 14,
+  "sft_total": 234,
+  "sft_high_quality": 233,
+  "sft_trainable_recommended": 188,
+  "sft_trainable_recommended_by_dataset": {
+    "industrial_facts": 74,
+    "diagnosis_planning": 71,
+    "feedback_stop": 43
+  },
+  "sft_overlap_flagged": 46,
+  "sft_known_defect_rows": 1,
+  "sft_by_dataset": {
+    "industrial_facts": 74,
+    "diagnosis_planning": 94,
+    "feedback_stop": 66
+  },
+  "sft_label_kind_distribution": {
+    "raw_fact": 204,
+    "curated_label": 30
+  },
+  "sft_quality_grade_distribution": {
+    "A": 128,
+    "B": 105,
+    "C": 1
+  },
+  "sft_overlap_withheld_recommended": 47,
+  "preference": {
+    "total": 4,
+    "valid": 4,
+    "valid_without_eval_overlap": 0,
+    "valid_with_eval_overlap": 4,
+    "by_pair_kind": {
+      "equal_budget_action_pair": 1,
+      "stop_vs_continue_counterfactual": 2,
+      "feedback_revision_action_pair": 1
+    },
+    "validation_summary": {
+      "validator": "validate_pairs.py:v1",
+      "schema_version": "r32p0-datasets-v1",
+      "total": 4,
+      "valid": 4,
+      "invalid": 0,
+      "valid_without_eval_overlap": 0,
+      "valid_with_eval_overlap": 4,
+      "by_pair_kind": {
+        "equal_budget_action_pair": {
+          "total": 1,
+          "valid": 1
+        },
+        "stop_vs_continue_counterfactual": {
+          "total": 2,
+          "valid": 2
+        },
+        "feedback_revision_action_pair": {
+          "total": 1,
+          "valid": 1
+        }
+      },
+      "failure_counts": {},
+      "invalid_pair_ids": [],
+      "valid_pair_ids": [
+        "B-r01-device_balanced-vs-natural",
+        "B-r05-stop-vs-continue",
+        "C-r04-stop-vs-continue",
+        "C-r04-revision-hgb-vs-overestimate_mlp"
+      ],
+      "policy": {
+        "hard_checks": [
+          "same_parent",
+          "same_projection",
+          "same_opportunity",
+          "same_budget",
+          "real_outcome_chosen",
+          "real_outcome_rejected",
+          "risk_gate_recorded",
+          "outcome_direction_consistent",
+          "no_future_info",
+          "eval_overlap_declared",
+          "independent_locked_terminal"
+        ],
+        "note": "valid 表示通过同父/同投影/同合法机会/同预算（或同预算包）/真实结果/风险门控/方向/时序/锁定终检/重叠声明全部硬校验；overlap_with_specialty_eval 非空的对需在训练前与 34 题隔离。"
+      }
+    },
+    "note": "严格有效对来自同父/同投影/同合法机会/同预算（或同预算包）的真实执行结果，不是按历史分数高低造标签；其中部分对与 34 题来源重叠，训练前必须隔离。"
+  },
+  "reward": {
+    "total": 49,
+    "by_record_type": {
+      "reward_definition": 5,
+      "counterfactual_reward": 4,
+      "opportunity_table": 2,
+      "reproducibility_evidence": 36,
+      "chain_reward_trajectory": 2
+    },
+    "grpo_low_variance_condition_met_records": 2,
+    "formula_id": "r32p0-artifact-reward-v1"
+  },
+  "eval": {
+    "specialty_34": 34,
+    "specialty_34_by_stage": {
+      "P3": 9,
+      "P4": 25
+    },
+    "specialty_34_sha256_verified": 34,
+    "candidates_extra": 14,
+    "candidates_extra_abilities": {
+      "legal_plan": 3,
+      "feedback_revision": 2,
+      "metrics": 2,
+      "schema": 1,
+      "model_selection": 3,
+      "opportunity_cost": 1,
+      "evidence_attribution": 2
+    }
+  },
+  "source_overlap_matrix": {
+    "specialty_34_records": 34,
+    "sft_overlap_rows": 46,
+    "sft_known_defect_rows": 1,
+    "sft_diagnosis_overlap_rows": 23,
+    "sft_feedback_overlap_rows": 23,
+    "preference_pairs_overlap": 4,
+    "preference_pairs_overlap_detail": [
+      "B-r01-device_balanced-vs-natural",
+      "B-r05-stop-vs-continue",
+      "C-r04-stop-vs-continue",
+      "C-r04-revision-hgb-vs-overestimate_mlp"
+    ],
+    "reward_records_overlap": 6,
+    "eval_candidates_extra_overlap_sources": 5,
+    "eval_overlap_detail_file": "checks/eval_overlap_matrix.json",
+    "policy": "训练前必须剔除 overlap_flags 含 overlaps_specialty_eval 或 used_for_training_recommended=false 的记录，或对应评估题不得用于训练后评测；逐条明细见行级 overlap_flags/overlap_hit、checks/leakage_report.json 与 checks/eval_overlap_matrix.json。"
+  },
+  "temporal_leakage_check": {
+    "pass": true,
+    "n_errors": 0,
+    "n_warnings": 6,
+    "checks": {
+      "structure": true,
+      "traceability": true,
+      "temporal_leakage": true,
+      "terminal_isolation": true,
+      "eval_overlap_declared": true,
+      "pair_validation": true,
+      "eval_34_sha256": true
+    },
+    "report": "checks/leakage_report.json"
+  },
+  "label_kind_policy": {
+    "raw_fact": "直接来自冻结配置/协议/原始回执的事实",
+    "curated_label": "事后整理的口径/案例判断（有证据支撑，但含人工归纳）",
+    "hypothesis": "未经验证的假设，不进入高质量集合"
+  },
+  "split_recommendation": {
+    "group_by": [
+      "task",
+      "source_round",
+      "state_group.parent_sha256",
+      "state_group.fit_id_sha256",
+      "state_group.valid_id_sha256"
+    ],
+    "preference_group_by": [
+      "task",
+      "state.round",
+      "state.parent_sha256",
+      "state.fit_id_sha256",
+      "state.valid_id_sha256"
+    ],
+    "state_groups_in_sft": {
+      "n_groups": 26,
+      "by_dataset": {
+        "diagnosis_planning": 26,
+        "feedback_stop": 18
+      },
+      "definition": "state_group = (task, round, parent_sha256, fit_id_sha256, valid_id_sha256)"
+    },
+    "holdout_suggestion": "以 R31-P4 作为最新一轮留出、R31-P2/P3 作为训练；A/B/C 分任务报告，pre_R20_legacy 与 R20_high_utilization 不混算。",
+    "exclude_before_training": [
+      "overlap_flags 含 overlaps_specialty_eval 的 SFT/偏好/奖励记录",
+      "used_for_training_recommended=false 的记录",
+      "known_defect 非空的记录",
+      "任何引用 locked_final / old_domain_audit 的记录（本数据集未收录）"
+    ],
+    "not_blind": "34 题与所有开发状态均非独立盲测；不得用本数据声称盲测成绩。"
+  },
+  "independent_legal_eval_states": {
+    "count": 381,
+    "db_fitval_count": 59,
+    "by_task": {
+      "A": 25,
+      "B": 5,
+      "C": 8,
+      "mixed": 21
+    },
+    "definition": "(task, fit_sha256, validation_sha256, protocol) 去重（DB 视角）",
+    "independent_counter_count": 381,
+    "source": "work/training_evidence.json:distinct_parent_validation_states（与 canonical_counts.py 一致）",
+    "independent_counter_by_task": {
+      "A": 211,
+      "B": 79,
+      "C": 91
+    }
+  },
+  "build_stats": {
+    "industrial_facts": {
+      "total": 74,
+      "label_kind": {
+        "raw_fact": 50,
+        "curated_label": 24
+      },
+      "quality_grade": {
+        "A": 50,
+        "B": 24
+      }
+    },
+    "diagnosis_planning": {
+      "plan_unlinked": 25,
+      "wait_unlinked": 13,
+      "skip_no_json": 2,
+      "skip_not_clean_call": 200,
+      "skip_dup_messages": 22,
+      "stage2_deferred_to_feedback": 64,
+      "executed_plan_with_outcome": 35,
+      "legal_wait": 21,
+      "skip_bad_action": 16,
+      "skip_round": 302,
+      "total": 94,
+      "overlap_flagged": 23
+    },
+    "feedback_stop": {
+      "revision_eligible": 8,
+      "revision_unexecuted": 11,
+      "legal_stop_after_rejection": 10,
+      "revision_gate_rejected": 14,
+      "legal_wait": 17,
+      "curated_cases": 6,
+      "total": 66,
+      "overlap_flagged": 23
+    },
+    "preference_pairs": {
+      "equal_budget_action_pair": 1,
+      "stop_vs_continue_counterfactual": 2,
+      "feedback_revision_action_pair": 1,
+      "total": 4
+    },
+    "reward": {
+      "reward_definition": 5,
+      "counterfactual_reward": 4,
+      "opportunity_table": 2,
+      "reproducibility_evidence": 36,
+      "chain_reward_trajectory": 2,
+      "total": 49
+    },
+    "eval_34": {
+      "sha_verified": 34,
+      "total": 34
+    },
+    "eval_candidates_extra": {
+      "total": 14,
+      "independent_source": 9,
+      "overlap_with_34_sources": 5,
+      "skipped_missing_record": 1
+    }
+  },
+  "build_fingerprint": {
+    "builder": "efeaf7d4b26305446403b5e0d4a9a27ce6235fb6fb616136d5b0259f8601a03e",
+    "inputs": {
+      "D:\\zhixun-engine\\outputs\\r32-p0-worktree\\r32-p0\\data\\r32p0_experiments.sqlite": [
+        138981376,
+        1795505502
+      ],
+      "D:\\zhixun-engine\\outputs\\r32-p0-worktree\\r32-p0\\extraction\\swanlab_qwen\\qwen_calls.jsonl": [
+        2495738,
+        1795504807
+      ],
+      "D:\\zhixun-engine\\outputs\\r32-p0-worktree\\r32-p0\\extraction\\swanlab_qwen\\eval_items.jsonl": [
+        182760,
+        1795504808
+      ],
+      "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\audited-trajectories.json": [
+        6748734,
+        1795500182
+      ],
+      "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\aggregate-audit.json": [
+        50216,
+        1795500182
+      ],
+      "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\preregistered.json": [
+        1062,
+        1795499466
+      ],
+      "D:\\zhixun-engine\\configs\\data_protocol.json": [
+        29159,
+        1794339400
+      ],
+      "D:\\zhixun-engine\\configs\\data_splits\\gas.json": [
+        23018,
+        1794339445
+      ],
+      "D:\\zhixun-engine\\configs\\data_splits\\bearing.json": [
+        23768,
+        1794339445
+      ],
+      "D:\\zhixun-engine\\configs\\data_splits\\rul.json": [
+        35691,
+        1794339445
+      ],
+      "D:\\zhixun-engine\\configs\\data_protocols\\r20-frozen-v2\\r20_data_protocol.json": [
+        231349,
+        1795366210
+      ],
+      "D:\\zhixun-engine\\outputs\\r31-p4-worktree\\platform_sdk\\trial2-gas-risk.json": [
+        9260,
+        1795498824
+      ],
+      "#round_files": [
+        252,
+        "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\round-04.json"
+      ],
+      "D:\\Users\\1713810750\\北京市“人工智能+”创新赛\\配套材料\\项目工作资料\\2026-11-24_R31-P4\\R31-P4-report.md": [
+        17530,
+        1795500264
+      ],
+      "D:\\Users\\1713810750\\北京市“人工智能+”创新赛\\配套材料\\项目工作资料\\2026-11-24_R31-P3\\R31-P3-report.md": [
+        12162,
+        1795489851
+      ]
+    }
+  },
+  "qwen_posttraining_ready": false,
+  "qwen_posttraining_gate": {
+    "ready": false,
+    "reasons": [
+      "所有数据均为 dev_candidate_only，未用于训练；正式准入需 Sol 独立审计",
+      "严格有效偏好对数量少且与 34 题来源重叠，需先做状态/谱系隔离与留出",
+      "多数反事实为单次执行，不满足 GRPO 低方差/可重复条件（仅部分动作有重复执行证据）",
+      "本轮禁止启动 SFT/DPO/GRPO，未做训练准入验证"
+    ]
+  },
+  "selfcheck": {
+    "n_errors": 0,
+    "n_warnings": 0,
+    "n_record_ids": 339,
+    "errors": [],
+    "warnings": []
+  },
+  "independent_legal_eval_states_lead_note": {
+    "canonical_primary": 381,
+    "canonical_definition": "(task, parent_checkpoint_sha256, validation_projection_sha256) 去重；work/training_evidence.json 独立计数器：A211/B79/C91，R20+ 237 / legacy 144",
+    "dataset_own_fitval_definition": {
+      "count": 381,
+      "db_fitval_count": 59,
+      "by_task": {
+        "A": 25,
+        "B": 5,
+        "C": 8,
+        "mixed": 21
+      },
+      "definition": "(task, fit_sha256, validation_sha256, protocol) 去重（DB 视角）",
+      "independent_counter_count": 381,
+      "source": "work/training_evidence.json:distinct_parent_validation_states（与 canonical_counts.py 一致）",
+      "independent_counter_by_task": {
+        "A": 211,
+        "B": 79,
+        "C": 91
+      }
+    },
+    "note": "datasets 构建器使用 (task,fit_sha256,validation_sha256,protocol) 的 DB 口径，覆盖不全，仅下限参考；最终报告以 381 为主口径。"
+  },
+  "lead_patches": [
+    {
+      "at": "2026-11-24T15:48:51+08:00",
+      "change": "add independent_legal_eval_states_lead_note (口径统一)"
+    }
+  ]
+}

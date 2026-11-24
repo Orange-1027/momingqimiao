@@ -1,0 +1,554 @@
+R32-P0 审计自检记录（agent-audit，T5）
+生成时间：2026-11-24T15:49:37+08:00
+审计基准（数据快照）：
+  data/r32p0_experiments.sqlite          mtime=2026-11-24T15:31:42+08:00 bytes=138981376
+  kb/r32p0_kb.sqlite                     mtime=2026-11-24T15:31:14+08:00 bytes=1052672
+  datasets/summary.json                  mtime=2026-11-24T15:48:51+08:00 bytes=12686
+Python：C:\Users\17138\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe
+
+§0 复现命令
+  cd D:\zhixun-engine\outputs\r32-p0-worktree\r32-p0
+  $py = "C:\Users\17138\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe"
+  & $py -X utf8 audit\audit_counts.py            # 独立审计（含独立 training.json 扫描，约 3 分钟）
+  & $py -X utf8 audit\audit_counts.py --reuse-scan  # 复用 scan 缓存（约 1 分钟）
+  & $py -X utf8 audit\datasets_audit.py          # 数据集审计
+  & $py -X utf8 audit\_selfcheck_sql.py          # 7 核心数字 SQL 复算
+
+§1 audit/audit_counts.py --reuse-scan 运行输出（尾部摘要）
+[1/8] coverage/inventory/git/swanlab
+[2/8] independent training.json scan
+   reused cache: 2026-11-24T15:43:44+08:00
+[3/8] extraction contract audit
+[4/8] unified DB audit
+[4b/8] extraction->DB real flag fidelity
+[5/8] steps dedup audit
+[6/8] KB audit
+[7/8] datasets audit
+[8/8] reconcile + core numbers
+{
+  "generated_at": "2026-11-24T15:49:37+08:00",
+  "snapshot": {
+    "db_mtime": "2026-11-24T15:31:42+08:00",
+    "db_bytes": 138981376,
+    "kb_mtime": "2026-11-24T15:31:14+08:00",
+    "kb_bytes": 1052672,
+    "extraction_local_summary_generated_at": "2026-11-24T15:31:12+08:00",
+    "extraction_swan_summary_generated_at": "2026-11-24T15:20:18+08:00",
+    "extraction_modern_summary_generated_at": "2026-11-24T15:23:08+08:00",
+    "datasets": "PRESENT"
+  },
+  "core": {
+    "1_real_industrial_training": {
+      "caliber_A_experiment_units": 1143,
+      "caliber_B_independent_events": 950
+    },
+    "2_recoverable_trajectories": {
+      "q2q3_with_steps": 1009
+    },
+    "3_valid_knowledge_items": {
+      "items": 124
+    },
+    "4_sft_candidates": {
+      "status": "PRESENT",
+      "count": 234
+    },
+    "5_preference_pairs": {
+      "status": "PRESENT",
+      "valid": 4
+    },
+    "6_independent_legal_eval_states": {
+      "decisions_definition_parent_checkpoint": 381,
+      "canonical_as_implemented_fit_data_sha": 59
+    },
+    "7_qwen_posttraining_ready": {
+      "ready": false
+    }
+  },
+  "scan": {
+    "training_json_files": 14451,
+    "distinct_training_events": 950,
+    "distinct_checkpoints": 920,
+    "distinct_parent_validation_states": 381,
+    "distinct_parent_validation_protocol_states": 381,
+    "parent_validation_states_by_protocol": {
+      "pre_R20_legacy": 150,
+      "R20_high_utilization": 231
+    }
+  },
+  "extraction": {
+    "total_rows": 29737,
+    "total_bad_json": 0,
+    "source_ref_paths_checked": 21641,
+    "source_ref_paths_exist": 21640,
+    "source_ref_path_missing": 1
+  },
+  "real_flag_fidelity": {
+    "extraction_flag_true": 1144,
+    "db_real": 1143,
+    "match": 1336,
+    "mismatch_extraction_true_db_false": 1,
+    "mismatch_extraction_false_db_true": 0,
+    "db_rows_not_in_extraction": 154,
+    "extraction_records_missing_from_db": 0
+  },
+  "issues": {
+    "real_with_mock_marker": 0,
+    "protocol_unknown_non_qwen": 0,
+    "real_but_mock_kind": 0,
+    "locked_terminal": {
+      "NEVER_OPEN": 99
+    },
+    "git_commit_rows": 42,
+    "report_assets_total": 1421,
+    "steps_rows": 11889,
+    "steps_distinct": 11765,
+    "steps_collisions": 64,
+    "steps_extra_rows": 124,
+    "steps_conflicting": 0,
+    "db_step_rows": 11889,
+    "orphan_steps_null_exp": 108,
+    "swanlab_linked": 90,
+    "swanlab_linked_invalid": 53,
+    "qwen_request_sha_canon_match": "246/246",
+    "qwen_response_sha_match": "442/442",
+    "kb_crosscheck": {
+      "ok": 45,
+      "mismatch": 0,
+      "error": 0,
+      "failures": []
+    },
+    "kb_evidence_missing": 0,
+    "kb_temporal_violations": 0,
+    "eval_items_sha": "34/34",
+    "eval_items_sha_overlap_with_training": 0,
+    "missing_assets_rows": 582,
+    "missing_assets_still_exists": 15,
+    "candidates_rows": 9746,
+    "candidates_distinct_evidence": 1017,
+    "candidates_unlinked": 7276,
+    "real_units_without_step": 198,
+    "canonical_compare": {
+      "match": 122,
+      "mismatch": 2,
+      "mismatches": {
+        "sft_candidates": {
+          "canonical": 234,
+          "independent": null
+        },
+        "preference_pairs_valid": {
+          "canonical": 4,
+          "independent": null
+        }
+      },
+      "internal_consistency": {
+        "eval_states_main_vs_by_task": {
+          "main": 381,
+          "by_task_sum": 381,
+          "by_task": {
+            "A": 211,
+            "B": 79,
+            "C": 91
+          },
+          "consistent": true,
+          "note": "主口径已切到独立计数器 381，但 by_task 仍为旧 fit_sha 口径 59，二者口径不一致"
+        },
+        "protocol_sum_vs_total": {
+          "protocol_sum": 1491,
+          "total": 1491,
+          "consistent": true
+        },
+        "real_by_task_sum": {
+          "sum": 1143,
+          "canonical_real": 1143
+        },
+        "real_by_round_sum": {
+          "sum": 1143,
+          "canonical_real": 1143
+        },
+        "quality_sum_vs_total": {
+          "sum": 1491,
+          "total": 1491,
+          "consistent": true
+        }
+      }
+    }
+  }
+}
+wrote D:\zhixun-engine\outputs\r32-p0-worktree\r32-p0\audit\independent_counts.json
+
+
+§2 7 个核心数字的独立 SQL 复算（audit/_selfcheck_sql.py）
+== SQL core checks (data/r32p0_experiments.sqlite, mode=ro) ==
+real_industrial_training_units       = 1143
+experiment_units_total               = 1491
+recoverable_q2q3_with_steps          = 1009
+recoverable_q3_with_steps            = 631
+steps                                = 11889
+candidates_rows                      = 9746
+report_assets                        = 1421
+git_commit_rows                      = 42
+missing_assets                       = 582
+sources                              = 165525
+qwen_calls_gateway                   = 547
+qwen_calls_gateway_success           = 500
+qwen_tokens_total                    = 1394842
+locked_terminal_never_open           = 99
+locked_terminal_opened               = 0
+swanlab_runs                         = 99
+eval_items                           = 34
+
+-- real per task --
+   ('A', 556)
+   ('B', 127)
+   ('C', 165)
+   ('mixed', 295)
+-- quality distribution --
+   ('Q0', 6)
+   ('Q1', 235)
+   ('Q2', 399)
+   ('Q3', 851)
+-- protocol distribution --
+   ('R20_high_utilization', 368)
+   ('pre_R20_legacy', 969)
+   ('unknown', 154)
+-- candidates dedup --
+  rows: 9746 | unlinked: 7276 | distinct artifact sha: 883 | distinct sha|metrics: 1017
+-- lineage granularity --
+   ('epoch_paired_control', 4)
+   ('next_step', 1011)
+   ('retry_of', 5)
+  experiment-level usable edges: 4
+
+== KB checks (kb/r32p0_kb.sqlite, mode=ro) ==
+knowledge_items = 124
+evidence_links  = 322
+evidence_found  = 322
+items_no_evidence = 0
+crosscheck match = 45 / 45
+available_at null = 0
+
+== datasets/summary.json (snapshot) ==
+generated_at                 = 2026-11-24T15:47:51+08:00
+sft_samples                  = 234
+sft_high_quality             = 233
+preference_pairs_total       = 4
+preference_pairs_valid       = 4
+reward_records               = 49
+eval_34                      = 34
+eval_candidates_extra        = 14
+qwen_posttraining_ready      = False
+temporal_leakage_check.pass = True n_errors = 0
+preference.valid = 4 valid_with_eval_overlap = 4 valid_without_eval_overlap = 0
+
+
+§3 audit/datasets_audit.py 运行输出（尾部）
+{
+ "summary_generated_at": "2026-11-24T15:47:51+08:00",
+ "summary_headline": {
+  "sft_samples": 234,
+  "sft_high_quality": 233,
+  "preference_pairs_total": 4,
+  "preference_pairs_valid": 4,
+  "reward_records": 49,
+  "eval_34": 34,
+  "eval_candidates_extra": 14,
+  "sft_label_kind_distribution": {
+   "raw_fact": 204,
+   "curated_label": 30
+  },
+  "sft_quality_grade_distribution": {
+   "A": 128,
+   "B": 105,
+   "C": 1
+  },
+  "sft_overlap_withheld_recommended": 47,
+  "qwen_posttraining_ready": false
+ },
+ "summary_temporal_leakage_check": {
+  "pass": true,
+  "n_errors": 0,
+  "n_warnings": 6,
+  "checks": {
+   "structure": true,
+   "traceability": true,
+   "temporal_leakage": true,
+   "terminal_isolation": true,
+   "eval_overlap_declared": true,
+   "pair_validation": true,
+   "eval_34_sha256": true
+  },
+  "report": "checks/leakage_report.json"
+ },
+ "summary_selfcheck": {
+  "n_errors": 0,
+  "n_warnings": 0,
+  "n_record_ids": 339,
+  "errors": [],
+  "warnings": []
+ },
+ "leakage_report": {
+  "checker": "check_leakage.py:v1",
+  "files": {
+   "sft/industrial_facts.jsonl": {
+    "pass": true,
+    "n_errors": 0,
+    "n_warnings": 0,
+    "overlap_rows": 0,
+    "error_examples": []
+   },
+   "sft/diagnosis_planning.jsonl": {
+    "pass": true,
+    "n_errors": 0,
+    "n_warnings": 0,
+    "overlap_rows": 36,
+    "error_examples": []
+   },
+   "sft/feedback_stop.jsonl": {
+    "pass": true,
+    "n_errors": 0,
+    "n_warnings": 6,
+    "overlap_rows": 30,
+    "error_examples": []
+   },
+   "preference/pairs.jsonl": {
+    "pass": true,
+    "n_errors": 0,
+    "n_warnings": 0,
+    "overlap_rows": 6,
+    "error_examples": []
+   },
+   "preference/pair_validation.jsonl": {
+    "pass": true,
+    "n_errors": 0,
+    "n_warnings": 0,
+    "overlap_rows": 0,
+    "error_examples": []
+   },
+   "reward/grpo_counterfactual.jsonl": {
+    "pass": true,
+    "n_errors": 0,
+    "n_warnings": 0,
+    "overlap_rows": 6,
+    "error_examples": []
+   },
+   "eval/specialty_34.jsonl": {
+    "pass": true,
+    "n_errors": 0,
+    "n_warnings": 0,
+    "overlap_rows": 34,
+    "error_examples": []
+   },
+   "eval/candidates_extra.jsonl": {
+    "pass": true,
+    "n_errors": 0,
+    "n_warnings": 0,
+    "overlap_rows": 5,
+    "error_examples": []
+   }
+  },
+  "failing_files": {},
+  "summary_pass_field": true,
+  "summary_selfcheck_n_errors": 0,
+  "consistency": {
+   "summary_pass_null_but_leak_errors": false,
+   "summary_selfcheck_0_vs_leak_errors": false
+  }
+ },
+ "source_overlap_matrix": {
+  "preference_pairs_overlap_declared": 4,
+  "preference_pairs_overlap_detail_count": 4,
+  "consistent": true,
+  "sft_diagnosis_overlap_rows": 23,
+  "sft_feedback_overlap_rows": 23,
+  "eval_candidates_extra_overlap_sources": 5
+ }
+}
+
+preference: {"pairs": 4, "valid_flag_true": 0, "same_parent_sha_pairs": 4, "same_budget_pairs": 2, "both_sides_have_metrics": 4, "pair_validation_summary": {}}
+sft files: {"sft/industrial_facts.jsonl": {"path": "sft\\industrial_facts.jsonl", "rows": 74, "bad_json": 0, "dup_ids": 0, "records_missing_task": 0, "records_without_temporal_available_at_or_before": 74, "label_kind": {"raw_fact": 50, "curated_label": 24}, "quality_grade": {"A": 50, "B": 24}, "overlap_flagged_rows": 0, "bad_message_roles": 0}, "sft/diagnosis_planning.jsonl": {"path": "sft\\diagnosis_planning.jsonl", "rows": 94, "bad_json": 0, "dup_ids": 0, "records_missing_task": 0, "records_without_temporal_available_at_or_before": 94, "label_kind": {"raw_fact": 94}, "quality_grade": {"B": 58, "A": 35, "C": 1}, "overlap_flagged_rows": 25, "bad_message_roles": 0}, "sft/feedback_stop.jsonl": {"path": "sft\\feedback_stop.jsonl", "rows": 66, "bad_json": 0, "dup_ids": 0, "records_missing_task": 0, "records_without_temporal_available_at_or_before": 66, "label_kind": {"raw_fact": 60, "curated_label": 6}, "quality_grade": {"A": 43, "B": 23}, "overlap_flagged_rows": 27, "bad_message_roles": 0}}
+manifest sha mismatch: []
+wrote D:\zhixun-engine\outputs\r32-p0-worktree\r32-p0\audit\datasets_audit.json
+
+
+§4 findings.jsonl 校验
+  行数=26 唯一 finding_id=26 严重级别={'medium': 9, 'low': 8, 'info': 9}
+  IDs: R32P0-AUD-001, R32P0-AUD-002, R32P0-AUD-003, R32P0-AUD-004, R32P0-AUD-005, R32P0-AUD-006, R32P0-AUD-007, R32P0-AUD-008, R32P0-AUD-009, R32P0-AUD-010, R32P0-AUD-011, R32P0-AUD-012, R32P0-AUD-013, R32P0-AUD-014, R32P0-AUD-015, R32P0-AUD-016, R32P0-AUD-017, R32P0-AUD-018, R32P0-AUD-019, R32P0-AUD-020, R32P0-AUD-021, R32P0-AUD-022, R32P0-AUD-023, R32P0-AUD-024, R32P0-AUD-025, R32P0-AUD-026
+
+§5 知识库检索接口自检
+{
+  "fts_hits": [
+    {
+      "id": "kb-H-001",
+      "tokens": [
+        "起默",
+        "默认"
+      ],
+      "hits": 13
+    },
+    {
+      "id": "kb-H-002",
+      "tokens": [
+        "锁定",
+        "定终"
+      ],
+      "hits": 12
+    },
+    {
+      "id": "kb-H-003",
+      "tokens": [
+        "统一",
+        "的决"
+      ],
+      "hits": 6
+    }
+  ],
+  "fts_ok": true,
+  "temporal_filter": {
+    "n_before_earliest": 0,
+    "earliest": "2026-11-12T04:18:32+08:00",
+    "ok": true,
+    "n_at_latest": 100
+  },
+  "temporal_assertions": {
+    "n_r31_items": 41,
+    "n_r31_items_available_after_cutoff": 41,
+    "r31_all_after_cutoff": true,
+    "query_H1noQwen_before_cutoff": {
+      "n": 1,
+      "no_r31_item_returned": true,
+      "all_available_legal": true
+    },
+    "query_H1noQwen_at_end_of_2026_11_24": {
+      "n": 13,
+      "ok": true
+    },
+    "query_R25_visible_after_2026_11_23T03": {
+      "n": 5,
+      "ok": true
+    }
+  },
+  "protocol_filter": {
+    "n_r20": 82,
+    "n_legacy": 38,
+    "ok": true
+  },
+  "superseded_filter": {
+    "n_superseded_in_db": 0,
+    "n_returned_with_superseded": 100,
+    "ok": true
+  },
+  "support_for_sample": {
+    "n": 2,
+    "independent_evidence": [
+      "D:/Users/1713810750/北京市“人工智能+”创新赛/配套材料/项目工作资料/2026-11-22_R20默认数据协议/R20默认数据划分协议.md",
+      "D:/Users/1713810750/北京市“人工智能+”创新赛/配套材料/项目工作资料/2026-11-22_R20默认数据协议/r20_data_protocol.json"
+    ],
+    "unknown_evidence": [],
+    "min_required": 1,
+    "n_total": 3,
+    "reason_code": "OK"
+  },
+  "duplicate_groups": [
+    [
+      "kb-A-013",
+      "kb-A-019"
+    ],
+    [
+      "kb-H-027",
+      "kb-H-029"
+    ],
+    [
+      "kb-B-019",
+      "kb-B-021"
+    ],
+    [
+      "kb-B-020",
+      "kb-H-011"
+    ],
+    [
+      "kb-C-017",
+      "kb-H-011"
+    ],
+    [
+      "kb-B-009",
+      "kb-B-015"
+    ]
+  ],
+  "pass": true
+}
+
+{
+  "n_items": 124,
+  "n_superseded": 0,
+  "n_evidence": 322,
+  "n_evidence_resolved": 322,
+  "n_entities": 44,
+  "n_lineage": 9,
+  "n_crosscheck": 45,
+  "crosscheck_match": 45,
+  "crosscheck_pending": 0,
+  "by_task": {
+    "harness": 43,
+    "A": 25,
+    "B": 22,
+    "C": 20,
+    "common": 14
+  },
+  "by_category": {
+    "failure": 26,
+    "procedure": 24,
+    "mechanism": 23,
+    "comparison": 17,
+    "constraint": 15,
+    "success": 15,
+    "risk_boundary": 4
+  },
+  "by_protocol": {
+    "R20_high_utilization": 82,
+    "pre_R20_legacy": 38,
+    "protocol_agnostic": 4
+  },
+  "by_grade": {
+    "Q3": 78,
+    "Q2": 44,
+    "Q1": 2
+  },
+  "meta": {
+    "generated_at": "2026-11-24T15:30:59+08:00",
+    "n_items": "124",
+    "n_evidence": "322",
+    "n_entities": "44",
+    "n_lineage": "9",
+    "data_db": "D:\\zhixun-engine\\outputs\\r32-p0-worktree\\r32-p0\\data\\r32p0_experiments.sqlite",
+    "data_db_present": "True",
+    "builder": "agent-kb/build_kb.py:v1",
+    "common_py_reused": "True"
+  }
+}
+
+
+§6 Git 只读核对
+  rev-list --count HEAD = 31
+  branches = codex/r31-p12,codex/r31-p2,codex/r31-p3,codex/r31-p4,dev/a-simulated-r19,main,r32-p0
+  tags = r24-phase1-20261123,r24-phase2-baseline-20261123,r24-pre-phase1-20261123,r27-accepted-2799e70,r28-accepted,r28-baseline,r28-trial-delivery
+
+§7 交付物 sha256（审计/报告）
+  audit/audit_counts.py              28d9ceaaa942bede366b1157b1711d53e9df4a42cf437ffeea1a68a356e31945  (87581 B, mtime 2026-11-24T15:39:43+08:00)
+  audit/datasets_audit.py            553b5ce0a13c2394b7ae97ec5d1c7ce3aef25849c17e90c45886ce8bc68ccc73  (12896 B, mtime 2026-11-24T15:41:26+08:00)
+  audit/_selfcheck_sql.py            cd6b6086a9b78fc9b86c49378f41c0cddc8b5caf2da45a1ebede0fd5d98769fb  (5373 B, mtime 2026-11-24T15:43:52+08:00)
+  audit/independent_counts.json      7d434a0bcabd754d3d0f782be4cc18300b696b9ef42002bb53397ec710f7eae0  (685239 B, mtime 2026-11-24T15:49:42+08:00)
+  audit/datasets_audit.json          1ffb053bec7347aa54464cf8e97caea84462ff83776d1c32f0cf7ec409019bf6  (11784 B, mtime 2026-11-24T15:49:43+08:00)
+  audit/findings.jsonl               6faeafe133491e2fc3d2b70ca2a9d4189b4e3c342f19a944032fe2a10d80ea0a  (29139 B, mtime 2026-11-24T15:48:20+08:00)
+  audit/audit_report.md              dbee8235acdb670e64fc814cf319855a8abb98e9e047ca57928002e4cf627c3c  (18787 B, mtime 2026-11-24T15:49:25+08:00)
+  audit/selfcheck.txt                21df66a727e6efd430d7d0c7ca22f309c8e78f5c5d7bc4dc359e10b77f67dc78  (19030 B, mtime 2026-11-24T15:48:40+08:00)
+  report/R32-P0-report.md            c093387bd3484dd9218835f0ac81aa5f59e928f42dda1267444b4be554751181  (24567 B, mtime 2026-11-24T15:49:25+08:00)
+  report/HANDOFF_TO_SOL.md           1eb63e88afcf20d4261456a2c546b337bca52821c2c5702ab118d79d68cc9b90  (8737 B, mtime 2026-11-24T15:49:25+08:00)
+  data/canonical_counts.json         1595ba2c10dc7ffab289bb574aec2c3e4335a41c7acf52ba44043fc94ed94959  (6791 B, mtime 2026-11-24T15:49:17+08:00)
+  data/build_report.json             11a8efe87f5ac68040b4d9b6cc94620e46b2d641105bc54d3ba5d84afd830866  (6628 B, mtime 2026-11-24T15:31:40+08:00)
+  kb/summary.json                    f69d9a0c532c469cea31322e0ca5abd35ceefba819c809c625c4815b0fb302a0  (4663 B, mtime 2026-11-24T15:31:14+08:00)
+  datasets/summary.json              c1e4ca702d484589118abc000ffbebf174e2ede169671df65cdb44590d28e67f  (12686 B, mtime 2026-11-24T15:48:51+08:00)
+
+§8 结论
+  - 独立审计未发现造假/故意夸大；7 个核心数字与冻结库/canonical_counts.json 一致（数据集交付项 SFT 0→234 / 偏好 0→4 / 奖励 0→49 除外）。
+  - findings 26 条：0 critical / 0 high / 9 medium / 8 low / 9 info；详见 audit/findings.jsonl。
+  - Qwen 后训练准入判断：false（SFT 46 行/4 对有效偏好与 34 题源重叠需隔离；可训练偏好 0；GRPO 低方差满足 2/49 仍不足；本轮禁止训练）。

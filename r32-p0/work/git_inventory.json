@@ -1,0 +1,891 @@
+{
+  "generated_at": "2026-11-24T14:57:05+08:00",
+  "repo": "D:\\zhixun-engine",
+  "n_commits": 42,
+  "n_branches": 7,
+  "n_tags": 7,
+  "first_commit": {
+    "commit": "315ae419e0af98c0dafe99aea39f55b171aa50ee",
+    "parents": [],
+    "author": "Codex Local Baseline",
+    "author_date": "2026-11-20T16:04:11+08:00",
+    "commit_date": "2026-11-20T16:04:11+08:00",
+    "subject": "chore: establish Zhixun Engine source and delivery baseline",
+    "body_head": "",
+    "refs": "",
+    "files": null,
+    "insertions": null,
+    "deletions": null,
+    "top_paths": null,
+    "round": null,
+    "task": "C"
+  },
+  "last_commit": {
+    "commit": "e1247ea72388580b75fa548521cf991f30e9fb9d",
+    "parents": [
+      "84143094792df5acc9b205799e700e561244fb9a"
+    ],
+    "author": "Codex",
+    "author_date": "2026-11-24T13:59:34+08:00",
+    "commit_date": "2026-11-24T13:59:48+08:00",
+    "subject": "Record RUL audit aggregates and stop counterfactuals in SwanLab",
+    "body_head": "",
+    "refs": "",
+    "files": null,
+    "insertions": null,
+    "deletions": null,
+    "top_paths": null,
+    "round": null,
+    "task": "C"
+  },
+  "branches": [
+    {
+      "name": "codex/r31-p12",
+      "commit": "97742212e1aa8465feba1d131b27e2ea28e8a485",
+      "subject": "Apply validated R31 phase 1 experiment planning patch"
+    },
+    {
+      "name": "codex/r31-p2",
+      "commit": "aacc77d8c1c1fa3628cd68e625fb4009db4884fe",
+      "subject": "Validate structured reviews against the measured experiment"
+    },
+    {
+      "name": "codex/r31-p3",
+      "commit": "4466426728de0642834057e0ccba2d9a90fbf8c7",
+      "subject": "Clarify verifiable follow-up facts and audit stopping cost"
+    },
+    {
+      "name": "codex/r31-p4",
+      "commit": "e1247ea72388580b75fa548521cf991f30e9fb9d",
+      "subject": "Record RUL audit aggregates and stop counterfactuals in SwanLab"
+    },
+    {
+      "name": "dev/a-simulated-r19",
+      "commit": "48ff95ddc97f87ef706992be1e4ebcef5d539ba8",
+      "subject": "R28 trial: annotate per-row predict timing, image labels and manifest snapshot"
+    },
+    {
+      "name": "main",
+      "commit": "a245a9ec033003e18a4ef66f3ee6ebd5dac550a8",
+      "subject": "docs: archive D0-3 supplemental sampling notes"
+    },
+    {
+      "name": "r32-p0",
+      "commit": "e1247ea72388580b75fa548521cf991f30e9fb9d",
+      "subject": "Record RUL audit aggregates and stop counterfactuals in SwanLab"
+    }
+  ],
+  "tags": [
+    {
+      "name": "r24-phase1-20261123",
+      "commit": "060bd4c5877860ce11bd7cff4d4e6c0e793d4f08",
+      "date": "2026-11-23T00:42:23+08:00"
+    },
+    {
+      "name": "r24-phase2-baseline-20261123",
+      "commit": "cc311a38923b034f23c7d5f41a92e3a224d274de",
+      "date": "2026-11-23T01:09:25+08:00"
+    },
+    {
+      "name": "r24-pre-phase1-20261123",
+      "commit": "160ce152ca656dd95e37d50efd5f1462c753a1c6",
+      "date": "2026-11-20T22:51:22+08:00"
+    },
+    {
+      "name": "r27-accepted-2799e70",
+      "commit": "adea24bc2323986c7484ecade21744361b4800c5",
+      "date": "2026-11-23T08:35:25+08:00"
+    },
+    {
+      "name": "r28-accepted",
+      "commit": "b8832d50054c93c2eaedec6b32ba2c86996e13aa",
+      "date": "2026-11-23T09:52:27+08:00"
+    },
+    {
+      "name": "r28-baseline",
+      "commit": "83d37057ec50ee0b1b47769e00d88a88de6a321e",
+      "date": "2026-11-23T08:35:29+08:00"
+    },
+    {
+      "name": "r28-trial-delivery",
+      "commit": "8da1fe6626fea33d62f4bc04a1cdd341c4472b9a",
+      "date": "2026-11-23T17:23:27+08:00"
+    }
+  ],
+  "worktrees": [
+    "worktree D:/zhixun-engine",
+    "HEAD 48ff95ddc97f87ef706992be1e4ebcef5d539ba8",
+    "branch refs/heads/dev/a-simulated-r19",
+    "worktree D:/zhixun-engine/outputs/r31-p12-worktree",
+    "HEAD 97742212e1aa8465feba1d131b27e2ea28e8a485",
+    "branch refs/heads/codex/r31-p12",
+    "worktree D:/zhixun-engine/outputs/r31-p2-worktree",
+    "HEAD aacc77d8c1c1fa3628cd68e625fb4009db4884fe",
+    "branch refs/heads/codex/r31-p2",
+    "worktree D:/zhixun-engine/outputs/r31-p3-worktree",
+    "HEAD 4466426728de0642834057e0ccba2d9a90fbf8c7",
+    "branch refs/heads/codex/r31-p3",
+    "worktree D:/zhixun-engine/outputs/r31-p4-worktree",
+    "HEAD e1247ea72388580b75fa548521cf991f30e9fb9d",
+    "branch refs/heads/codex/r31-p4",
+    "worktree D:/zhixun-engine/outputs/r32-p0-worktree",
+    "HEAD e1247ea72388580b75fa548521cf991f30e9fb9d",
+    "branch refs/heads/r32-p0"
+  ],
+  "commits": [
+    {
+      "commit": "315ae419e0af98c0dafe99aea39f55b171aa50ee",
+      "parents": [],
+      "author": "Codex Local Baseline",
+      "author_date": "2026-11-20T16:04:11+08:00",
+      "commit_date": "2026-11-20T16:04:11+08:00",
+      "subject": "chore: establish Zhixun Engine source and delivery baseline",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": null,
+      "task": "C"
+    },
+    {
+      "commit": "a245a9ec033003e18a4ef66f3ee6ebd5dac550a8",
+      "parents": [
+        "315ae419e0af98c0dafe99aea39f55b171aa50ee"
+      ],
+      "author": "Codex Local Baseline",
+      "author_date": "2026-11-20T16:17:28+08:00",
+      "commit_date": "2026-11-20T16:17:28+08:00",
+      "subject": "docs: archive D0-3 supplemental sampling notes",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "D0",
+      "task": null
+    },
+    {
+      "commit": "8c0ac8b645acc753df1c25fb28989c2d953437ed",
+      "parents": [
+        "a245a9ec033003e18a4ef66f3ee6ebd5dac550a8"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-20T19:35:56+08:00",
+      "commit_date": "2026-11-20T19:35:56+08:00",
+      "subject": "Add frozen A-package simulation and SDK 1.0.4 local release",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": null,
+      "task": null
+    },
+    {
+      "commit": "9bab425223cd189d7b893f39b248ef320a54255b",
+      "parents": [
+        "8c0ac8b645acc753df1c25fb28989c2d953437ed"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-20T19:37:00+08:00",
+      "commit_date": "2026-11-20T19:37:00+08:00",
+      "subject": "Refresh delivery source identity on the R19 branch",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R19",
+      "task": null
+    },
+    {
+      "commit": "b5f39ad3e96248d49acee2c359d466c785b34791",
+      "parents": [
+        "9bab425223cd189d7b893f39b248ef320a54255b"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-20T19:41:45+08:00",
+      "commit_date": "2026-11-20T19:41:45+08:00",
+      "subject": "Verify rollback and retain archived SDK provenance",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": null,
+      "task": null
+    },
+    {
+      "commit": "33c8e91cac76d21a05000615407d40ee03a82497",
+      "parents": [
+        "b5f39ad3e96248d49acee2c359d466c785b34791"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-20T20:03:51+08:00",
+      "commit_date": "2026-11-20T20:03:51+08:00",
+      "subject": "Run paired Qwen advice through independent ten-round chains",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": null,
+      "task": null
+    },
+    {
+      "commit": "a169b405ff932e06fa73780599330394ad939978",
+      "parents": [
+        "33c8e91cac76d21a05000615407d40ee03a82497"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-20T21:24:44+08:00",
+      "commit_date": "2026-11-20T21:24:44+08:00",
+      "subject": "Allow clear gas Macro-F1 gains through the promotion gate",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": null,
+      "task": "A"
+    },
+    {
+      "commit": "c95d66d3e7815ef989ace82a7728f6900ec66259",
+      "parents": [
+        "a169b405ff932e06fa73780599330394ad939978"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-20T22:06:08+08:00",
+      "commit_date": "2026-11-20T22:06:08+08:00",
+      "subject": "Prioritize supported pooled bearing RMSE gains within the CPU budget",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": null,
+      "task": "B"
+    },
+    {
+      "commit": "e4e963daf2a5f70a834e4827aeb86349dafa84f8",
+      "parents": [
+        "c95d66d3e7815ef989ace82a7728f6900ec66259"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-20T22:17:36+08:00",
+      "commit_date": "2026-11-20T22:17:36+08:00",
+      "subject": "Recover eligible selections after a truncated gateway reply",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": null,
+      "task": null
+    },
+    {
+      "commit": "ea5fb125b8e7baf1cf2dfafdab946e15ec530e2a",
+      "parents": [
+        "e4e963daf2a5f70a834e4827aeb86349dafa84f8"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-20T22:49:10+08:00",
+      "commit_date": "2026-11-20T22:49:10+08:00",
+      "subject": "Scope pooled regression evidence and ground SDK selection in guarded rule advice",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": null,
+      "task": "C"
+    },
+    {
+      "commit": "160ce152ca656dd95e37d50efd5f1462c753a1c6",
+      "parents": [
+        "ea5fb125b8e7baf1cf2dfafdab946e15ec530e2a"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-20T22:51:22+08:00",
+      "commit_date": "2026-11-20T22:51:22+08:00",
+      "subject": "Separate online JSONL checks from full-projection batch scoring in rehearsal",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": null,
+      "task": null
+    },
+    {
+      "commit": "060bd4c5877860ce11bd7cff4d4e6c0e793d4f08",
+      "parents": [
+        "160ce152ca656dd95e37d50efd5f1462c753a1c6"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T00:42:23+08:00",
+      "commit_date": "2026-11-23T00:42:23+08:00",
+      "subject": "Land verified R24 phase-one experiment management and risk guards",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R24",
+      "task": null
+    },
+    {
+      "commit": "2988258ac50e037f21471a0b11021d3d79722e2d",
+      "parents": [
+        "060bd4c5877860ce11bd7cff4d4e6c0e793d4f08"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T00:46:27+08:00",
+      "commit_date": "2026-11-23T00:46:27+08:00",
+      "subject": "Freeze R24 E0 E1 E2 baseline using R20 replay and existing strong rule",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R24",
+      "task": "C"
+    },
+    {
+      "commit": "3203275fc163f5c49788b6b7b8a2289524e72a12",
+      "parents": [
+        "2988258ac50e037f21471a0b11021d3d79722e2d"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T00:53:39+08:00",
+      "commit_date": "2026-11-23T00:53:39+08:00",
+      "subject": "Archive byte-identical R20 protocol and R24 reconciliation interface",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R20",
+      "task": null
+    },
+    {
+      "commit": "2d8ccea08c13888618286e5d9b4445316fdf2061",
+      "parents": [
+        "3203275fc163f5c49788b6b7b8a2289524e72a12"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T01:05:21+08:00",
+      "commit_date": "2026-11-23T01:05:21+08:00",
+      "subject": "Validate R24 pretraining exchange fields and chronological history",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R24",
+      "task": null
+    },
+    {
+      "commit": "7e62b3eb37288f8c90f5b8f71b4abb950fc2e985",
+      "parents": [
+        "2d8ccea08c13888618286e5d9b4445316fdf2061"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T02:12:53+08:00",
+      "commit_date": "2026-11-23T02:12:53+08:00",
+      "subject": "R25: register ablation recipes, sampling modes, risk guard and paired benchmark runner",
+      "body_head": "Adds only frozen single-factor R25 mechanisms: A history-balance/class-weight/boundary/quota recipes, B matched-strength/RUL-stratified/device-balanced sampling, C epochs/learning-rate/life-stage/FD/censored-overestimate variants, a pre-registered B per-device risk veto, the production R25 deterministic rule module (default off), and the paired R20 ten-round benchmark runner/summarizer with a clean-audit evaluation set. Frozen R24 E0/E1/E2 arms stay byte-compatible; locked terminal data is never read.\n",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R25",
+      "task": null
+    },
+    {
+      "commit": "66a1750815f801735926eeee4345596fce56aa1c",
+      "parents": [
+        "7e62b3eb37288f8c90f5b8f71b4abb950fc2e985"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T02:26:53+08:00",
+      "commit_date": "2026-11-23T02:26:53+08:00",
+      "subject": "R25: freeze selected defaults, rule fallback menu and clean-audit scoring fixes",
+      "body_head": "Selects the R25 defaults from the paired ten-round ablations (A r25_a_hist_limited, B r25_b_rul_stratified, C r25_c_ep5), wires the deterministic WAIT/TRAIN rule into contest_submission with the pre-registered device guard, adds engine-id metadata for engine-equal regression auditing, fixes the data.path guard/static-run semantics in the R25 runner, and registers the pre-registered plans plus the machine-checkable ablation matrix. CONTEST_R25_MODE=off keeps R24 byte-compatible behaviour.\n",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R25",
+      "task": "C"
+    },
+    {
+      "commit": "d28e3addc07ebb742b15c0a64506e85435fc2800",
+      "parents": [
+        "66a1750815f801735926eeee4345596fce56aa1c"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T02:44:33+08:00",
+      "commit_date": "2026-11-23T02:44:33+08:00",
+      "subject": "R25: finalise ablation records, Qwen record pipeline and R25 regression assertions",
+      "body_head": "Includes the corrected B guard-row label and ablation result builder, the verified real-PyTRiO record pipeline, and test updates that register the R25 recipes/metadata/runtime files as new frozen facts while keeping the single-factor and non-forgery constraints. R3 pre-registration and SDK files stay untouched: the R24-tracked frozen-digest drift remains the only known failure.\n",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R25",
+      "task": null
+    },
+    {
+      "commit": "d2c871989e4c4747662c055d323f799e2626d7a1",
+      "parents": [
+        "d28e3addc07ebb742b15c0a64506e85435fc2800"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T03:15:34+08:00",
+      "commit_date": "2026-11-23T03:15:34+08:00",
+      "subject": "R26: register generalization/continuation ablations, keep R25 baselines and add C phase budget",
+      "body_head": "Adds frozen single-factor R26 arms (A history-share/decay/quota variants, B RUL long-life weighting and per-device cap, C overestimate/censored/FD variants), the pre-registered R26 ablation matrix and pre-simulation plans, the paired results builder plus a group-independent audit tool. All R26 ablations failed the pre-registered win criteria, so DEFAULT_ARMS stay at the R25 selections and no promotion is forced; the only adopted policy change is the C rule fallback menu ep5->ep2 (phase budget), which reproduces the same final model with fewer training rounds. Also lands the verified --model-id/--replay-records/--compact-history/--retry-failed Qwen harness used for the 4B-vs-27B validation (27B retained: 4B 28/30).\n",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R26",
+      "task": "C"
+    },
+    {
+      "commit": "9ca52356ab71900ea8838be8976bc17f9aede485",
+      "parents": [
+        "d2c871989e4c4747662c055d323f799e2626d7a1"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T04:03:53+08:00",
+      "commit_date": "2026-11-23T04:03:53+08:00",
+      "subject": "R27: nested pure-NumPy multi-model family with risk-constrained blend and auto switching",
+      "body_head": "Adds the deployable nested-family path: pure-NumPy extra_trees/random_forest/ridge (no sklearn in the predict worker), harness integration that keeps the main MLP as the real parent continuation, blend weight selection against the same parent reference the production gates use (device/stage risk constraints, minimum-gain gate, fail-safe detach), co-located aux artifact files declared in code_paths so KEEP/PROMOTE/ROLLBACK carry them, MockHost/rollback/predict unified on the deployable predictor, fixed/auto switching modes, Dockerfile coverage and unit tests. CONTEST_R27_MODE=off keeps R26 behaviour byte-compatible.\n",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R27",
+      "task": null
+    },
+    {
+      "commit": "1d2714b804ef2c9a2276cad6963407d70282f827",
+      "parents": [
+        "9ca52356ab71900ea8838be8976bc17f9aede485"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T04:16:26+08:00",
+      "commit_date": "2026-11-23T04:16:26+08:00",
+      "subject": "R27: adopt nested auto-switching only for B and finalise R27 selection records",
+      "body_head": "Final ten-round results: A/C nested-family chains lose (0.9459/0.9164 vs 0.9639; C no promotions) so DEFAULT_MODES keeps A/C on the R26 MLP baseline; B wins with rule+auto switching (full-length RMSE 636.60 vs 655.32, device-equal 416.81 vs 432.34, worst device and severe rate both better, all six RUL bins improved). Documents the per-dataset default, updates the regression assertion for the new runtime files, and records the R27 decision evidence.\n",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R27",
+      "task": "B"
+    },
+    {
+      "commit": "4ab65ec3f47569945aa80fadc4140e1971489e9b",
+      "parents": [
+        "1d2714b804ef2c9a2276cad6963407d70282f827"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T04:23:33+08:00",
+      "commit_date": "2026-11-23T04:23:33+08:00",
+      "subject": "R27: finalise delivery/runtime assertions and Qwen record inputs for the R27 simulation",
+      "body_head": "Updates the frozen delivery assertions to the 37-file runtime inventory (adds r27_aux.py and numpy_family.py, 11 local imports), records the R27 decision block as read-only context for the Qwen explanation records, and keeps the nested-family artifact-file allowance in the regression assertions. Delivery identity is regenerated after this commit per the release procedure.\n",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R27",
+      "task": null
+    },
+    {
+      "commit": "2799e70192c011159084c327b7ea3e6366bcbe90",
+      "parents": [
+        "4ab65ec3f47569945aa80fadc4140e1971489e9b"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T04:29:11+08:00",
+      "commit_date": "2026-11-23T04:29:11+08:00",
+      "subject": "R27: register the 37-file runtime inventory in the gas recipe delivery assertion",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R27",
+      "task": "A"
+    },
+    {
+      "commit": "c94ec95cd6a5d74bae99fed36440d751ed59b85c",
+      "parents": [
+        "2799e70192c011159084c327b7ea3e6366bcbe90"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T08:35:29+08:00",
+      "commit_date": "2026-11-23T08:35:29+08:00",
+      "subject": "R28: freeze R27-accepted worktree documentation and delivery identity",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R28",
+      "task": null
+    },
+    {
+      "commit": "8ff062aa90edd0df30b6cfa6e626baebe8092441",
+      "parents": [
+        "c94ec95cd6a5d74bae99fed36440d751ed59b85c"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T09:48:59+08:00",
+      "commit_date": "2026-11-23T09:48:59+08:00",
+      "subject": "R28: bearing long-life nested family, sklearn HGB backend, R27 erratum and delivered defaults",
+      "body_head": "- B: diagnose the long-life bottleneck (99% MSE in RUL>500 bins, 95% Bearing3_4,\n  feature-conditional ceiling 637.6) and adopt a fixed nested mlp_sqrt_ens3 family\n  from round 5: full-length audit RMSE 636.60 -> 615.91 (-3.25%), every frozen\n  protection (Bearing1_4/2_4/3_4, short-life bins, severe overestimate,\n  device-equal) passes; CB1 rejected on +6.9% Bearing1_4.\n- C: pluggable aux-family backends (platform_sdk/aux_family.py) with real sklearn\n  HistGradientBoostingRegressor sqrt-target; adopted fixed HGB from round 1 with\n  sqrt blend space: audit RMSE 50.9700 -> 47.1582 (-7.48%), NASA 3.79e9 -> 1.92e9,\n  MAE/severe/every FD subset better; fail-safe fallback to the main MLP.\n- Runner: --r27-mode default exercises the delivered per-dataset defaults; explicit\n  start-round/params/ble",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R28",
+      "task": "B"
+    },
+    {
+      "commit": "77afdd3ba62096d5a88f3a65afbb0203db320fbe",
+      "parents": [
+        "8ff062aa90edd0df30b6cfa6e626baebe8092441"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T09:51:48+08:00",
+      "commit_date": "2026-11-23T09:51:48+08:00",
+      "subject": "R28: normalise platform_sdk/Dockerfile line endings to LF",
+      "body_head": "The R28 Dockerfile edit was committed with CRLF line endings; platform_sdk/delivery_identity.py hashes the Dockerfile through text-mode read (universal newlines), so the manifest dockerfile_sha256 no longer equalled the raw file sha256 and the entry-contract test failed. Rewriting the file with LF bytes (same content) keeps the COPY inventory identical (39 runtime files) and makes raw == normalised again. No runtime behaviour change.\n",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R28",
+      "task": null
+    },
+    {
+      "commit": "535f750803dced7e0daea6009b295959f14a856c",
+      "parents": [
+        "77afdd3ba62096d5a88f3a65afbb0203db320fbe"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T09:52:26+08:00",
+      "commit_date": "2026-11-23T09:52:26+08:00",
+      "subject": "R28: extend reproducibility finalisation with final acceptance and Qwen closure evidence",
+      "body_head": "Adds the final acceptance record, Qwen final-record manifest facts, the\nr28-accepted tag and tags-at-HEAD to the machine-readable repro.json emitted by\nscripts/r28_repro_finalize.py. Evidence-only script; no runtime behaviour.\n",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R28",
+      "task": null
+    },
+    {
+      "commit": "0be40a3b12907854d1b06ac8f998cfa894a02305",
+      "parents": [
+        "535f750803dced7e0daea6009b295959f14a856c"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T17:15:32+08:00",
+      "commit_date": "2026-11-23T17:15:32+08:00",
+      "subject": "R28 trial: official delivery image, portable HGB payload and admission evidence",
+      "body_head": "Delivery preparation for the R28 official platform trial run (no algorithm or\ntraining-recipe change; R28 acceptance 535f750 stays the algorithm baseline).\n\n- platform_sdk/Dockerfile.r28: official-format trial image built on the official\n  trial2 lineage (installed contest_harness 1.0.4 + official numpy 1.26.4 env)\n  and assembled from python:3.11-slim so trial2 release env vars are not\n  inherited; R28 runtime + delivered defaults (A off / B fixed mlp_sqrt_ens3\n  start5 / C fixed HGB start1 sqrt) + sklearn runtime stack for the C HGB family.\n- aux_family.py: HGB payload serialisation now strips the predict-irrelevant\n  fit-time numpy random-state from the serialised copy, so payloads load under\n  both numpy 1.26.4 (official env) and numpy 2.x (research env); predictions are\n  unchanged (5",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R28",
+      "task": null
+    },
+    {
+      "commit": "e953bf4e1ef871f0268f5fb6f205cc92113460f1",
+      "parents": [
+        "0be40a3b12907854d1b06ac8f998cfa894a02305"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T17:15:53+08:00",
+      "commit_date": "2026-11-23T17:15:53+08:00",
+      "subject": "R28 trial: record final delivery acceptance at commit 0be40a3",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R28",
+      "task": null
+    },
+    {
+      "commit": "3c55b94bd63f5da0be4520caa2b6f15b9e3f214f",
+      "parents": [
+        "e953bf4e1ef871f0268f5fb6f205cc92113460f1"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T17:16:05+08:00",
+      "commit_date": "2026-11-23T17:16:05+08:00",
+      "subject": "R28 trial: record delivery commits and tag in the admission record",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R28",
+      "task": null
+    },
+    {
+      "commit": "48ff95ddc97f87ef706992be1e4ebcef5d539ba8",
+      "parents": [
+        "3c55b94bd63f5da0be4520caa2b6f15b9e3f214f"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-23T17:23:26+08:00",
+      "commit_date": "2026-11-23T17:23:26+08:00",
+      "subject": "R28 trial: annotate per-row predict timing, image labels and manifest snapshot",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R28",
+      "task": null
+    },
+    {
+      "commit": "36b402b3cfae9fff0e6213b13892022270e48bf3",
+      "parents": [
+        "48ff95ddc97f87ef706992be1e4ebcef5d539ba8"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-24T09:12:37+08:00",
+      "commit_date": "2026-11-24T09:12:37+08:00",
+      "subject": "Snapshot frozen R30 working sources for R31 development",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R30",
+      "task": null
+    },
+    {
+      "commit": "97742212e1aa8465feba1d131b27e2ea28e8a485",
+      "parents": [
+        "36b402b3cfae9fff0e6213b13892022270e48bf3"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-24T09:13:52+08:00",
+      "commit_date": "2026-11-24T09:13:52+08:00",
+      "subject": "Apply validated R31 phase 1 experiment planning patch",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R31",
+      "task": null
+    },
+    {
+      "commit": "0e1970f4d04d1a1aa5ba206a12b036c5fd72f013",
+      "parents": [
+        "97742212e1aa8465feba1d131b27e2ea28e8a485"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-24T10:29:39+08:00",
+      "commit_date": "2026-11-24T10:29:39+08:00",
+      "subject": "Add bounded R31 sequential planning and feedback ablation",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R31",
+      "task": null
+    },
+    {
+      "commit": "aacc77d8c1c1fa3628cd68e625fb4009db4884fe",
+      "parents": [
+        "0e1970f4d04d1a1aa5ba206a12b036c5fd72f013"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-24T10:38:50+08:00",
+      "commit_date": "2026-11-24T10:38:50+08:00",
+      "subject": "Validate structured reviews against the measured experiment",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": null,
+      "task": null
+    },
+    {
+      "commit": "ebae7f2379764fa208ee42b759a85a662e69afe3",
+      "parents": [
+        "aacc77d8c1c1fa3628cd68e625fb4009db4884fe"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-24T11:04:18+08:00",
+      "commit_date": "2026-11-24T11:04:18+08:00",
+      "subject": "Add state dependent R31 hybrid training and matched controls",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R31",
+      "task": null
+    },
+    {
+      "commit": "4466426728de0642834057e0ccba2d9a90fbf8c7",
+      "parents": [
+        "ebae7f2379764fa208ee42b759a85a662e69afe3"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-24T11:10:31+08:00",
+      "commit_date": "2026-11-24T11:10:31+08:00",
+      "subject": "Clarify verifiable follow-up facts and audit stopping cost",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": null,
+      "task": null
+    },
+    {
+      "commit": "dc4cf515907c03dc7b7824da7fcfbdaf7cac15a0",
+      "parents": [
+        "4466426728de0642834057e0ccba2d9a90fbf8c7"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-24T13:51:06+08:00",
+      "commit_date": "2026-11-24T13:51:06+08:00",
+      "subject": "Freeze R31-P4 RUL adapters and paired migration runner",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R31-P4",
+      "task": "C"
+    },
+    {
+      "commit": "0beb448f77a4cfb631ffe6381288ae4be5da8f7b",
+      "parents": [
+        "dc4cf515907c03dc7b7824da7fcfbdaf7cac15a0"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-24T13:54:10+08:00",
+      "commit_date": "2026-11-24T13:54:10+08:00",
+      "subject": "Audit R31-P4 experiment provenance and paired outcomes",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": "R31-P4",
+      "task": null
+    },
+    {
+      "commit": "531b5bc0d43c2bf69b68c40f5c92a729347c46bd",
+      "parents": [
+        "0beb448f77a4cfb631ffe6381288ae4be5da8f7b"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-24T13:55:53+08:00",
+      "commit_date": "2026-11-24T13:55:53+08:00",
+      "subject": "Retain failed originals when auditing matched Gateway retries",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": null,
+      "task": null
+    },
+    {
+      "commit": "84143094792df5acc9b205799e700e561244fb9a",
+      "parents": [
+        "531b5bc0d43c2bf69b68c40f5c92a729347c46bd"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-24T13:58:02+08:00",
+      "commit_date": "2026-11-24T13:58:02+08:00",
+      "subject": "Link RUL opportunity retries and capability review cases",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": null,
+      "task": "C"
+    },
+    {
+      "commit": "e1247ea72388580b75fa548521cf991f30e9fb9d",
+      "parents": [
+        "84143094792df5acc9b205799e700e561244fb9a"
+      ],
+      "author": "Codex",
+      "author_date": "2026-11-24T13:59:34+08:00",
+      "commit_date": "2026-11-24T13:59:48+08:00",
+      "subject": "Record RUL audit aggregates and stop counterfactuals in SwanLab",
+      "body_head": "",
+      "refs": "",
+      "files": null,
+      "insertions": null,
+      "deletions": null,
+      "top_paths": null,
+      "round": null,
+      "task": "C"
+    }
+  ]
+}

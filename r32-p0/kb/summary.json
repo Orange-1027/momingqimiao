@@ -1,0 +1,201 @@
+{
+  "generated_at": "2026-11-24T15:30:59+08:00",
+  "kb_db": "D:\\zhixun-engine\\outputs\\r32-p0-worktree\\r32-p0\\kb\\r32p0_kb.sqlite",
+  "data_db": "D:\\zhixun-engine\\outputs\\r32-p0-worktree\\r32-p0\\data\\r32p0_experiments.sqlite",
+  "data_db_present": true,
+  "common_py_reused": true,
+  "seed_files": [
+    "harness.jsonl",
+    "roadmap.jsonl",
+    "task_a.jsonl",
+    "task_b.jsonl",
+    "task_c.jsonl"
+  ],
+  "n_items": 124,
+  "by_category": {
+    "failure": 26,
+    "procedure": 24,
+    "mechanism": 23,
+    "comparison": 17,
+    "constraint": 15,
+    "success": 15,
+    "risk_boundary": 4
+  },
+  "by_task": {
+    "harness": 43,
+    "A": 25,
+    "B": 22,
+    "C": 20,
+    "common": 14
+  },
+  "by_grade": {
+    "Q3": 78,
+    "Q2": 44,
+    "Q1": 2
+  },
+  "by_protocol": {
+    "R20_high_utilization": 82,
+    "pre_R20_legacy": 38,
+    "protocol_agnostic": 4
+  },
+  "by_confidence_bucket": {
+    "0.0-0.5": 0,
+    "0.5-0.7": 0,
+    "0.7-0.9": 40,
+    "0.9-1.0": 84
+  },
+  "availability": {
+    "by_basis": {
+      "evidence_mtime_max": 124
+    },
+    "by_day": {
+      "2026-11-12": 8,
+      "2026-11-13": 16,
+      "2026-11-20": 10,
+      "2026-11-22": 3,
+      "2026-11-23": 32,
+      "2026-11-24": 55
+    },
+    "min": "2026-11-12T04:18:32+08:00",
+    "max": "2026-11-24T15:11:44+08:00",
+    "declared_not_used_when_later_than_evidence": 65
+  },
+  "temporal": {
+    "cutoff": "2026-11-24T00:00:00+08:00",
+    "n_available_before_cutoff": 69,
+    "n_available_after_cutoff": 55,
+    "r31_items_total": 43,
+    "r31_items_after_cutoff": 43,
+    "r31_all_after_cutoff": true
+  },
+  "evidence": {
+    "n_links": 322,
+    "n_items_with_evidence": 124,
+    "coverage": 1.0,
+    "resolved_links": 322,
+    "resolution_rate": 1.0,
+    "by_resolution": {
+      "found": 322
+    },
+    "by_kind": {
+      "report": 104,
+      "doc": 91,
+      "run_dir": 76,
+      "sql": 51
+    },
+    "pending_db_links": 0,
+    "n_db_crosscheck_evidence": 51
+  },
+  "superseded": {
+    "n_superseded": 0,
+    "supersedes_links": 0
+  },
+  "entities": {
+    "n_entities": 44,
+    "by_type": {
+      "method": 17,
+      "architecture": 8,
+      "metric": 8,
+      "feature": 5,
+      "protocol": 5,
+      "mode": 1
+    },
+    "n_entities_with_items": 43
+  },
+  "lineage": {
+    "n_links": 9,
+    "by_relation": {
+      "derived_from": 5,
+      "refines": 3,
+      "contradicts": 1
+    }
+  },
+  "crosscheck": {
+    "total": 45,
+    "match": 45,
+    "mismatch": 0,
+    "pending_db": 0,
+    "error": 0,
+    "db_present": true,
+    "failures": []
+  },
+  "crosscheck_failures": [],
+  "db_facts": {
+    "present": true,
+    "path": "D:\\zhixun-engine\\outputs\\r32-p0-worktree\\r32-p0\\data\\r32p0_experiments.sqlite",
+    "size_bytes": 138977280,
+    "n_experiments": 1491,
+    "n_candidates": 9746,
+    "n_steps": 11889,
+    "n_qwen_calls": 700,
+    "n_eval_items": 34,
+    "n_report_assets": 1421,
+    "n_dataset_assets": 643,
+    "n_swanlab_runs": 99,
+    "n_raw_records": 2354,
+    "n_sources": 165525,
+    "by_protocol": {
+      "pre_R20_legacy": 969,
+      "R20_high_utilization": 368,
+      "unknown": 154
+    },
+    "by_experiment_kind": {
+      "industrial_training_run": 1004,
+      "sdk_round": 188,
+      "qwen_session": 154,
+      "mock_run": 75,
+      "candidate_experiment": 69,
+      "eval_run": 1
+    },
+    "meta": {
+      "built_at": "2026-11-24T15:28:27+08:00",
+      "baseline_commit": "e1247ea",
+      "schema_version": "r32p0-v1",
+      "n_extraction_records": "29825"
+    }
+  },
+  "self_check": {
+    "unique_ids": true,
+    "every_item_has_evidence": true,
+    "temporal_fields_complete": true,
+    "protocol_tag_set": true,
+    "grades_valid": true,
+    "category_valid": true,
+    "task_scope_valid": true,
+    "seed_validation_problems": 0,
+    "db_crosscheck": {
+      "db_present": true,
+      "total": 45,
+      "match": 45,
+      "mismatch": 0,
+      "pending_db": 0,
+      "error": 0,
+      "n_claims_ok": true
+    },
+    "db_crosscheck_ok": true,
+    "pass": true,
+    "duplicate_statements": [],
+    "fts_probe": {
+      "ok": true,
+      "n_fts_rows": 124,
+      "n_items": 124,
+      "probes": [
+        {
+          "token": "起默",
+          "hits": 1
+        },
+        {
+          "token": "默认",
+          "hits": 12
+        },
+        {
+          "token": "认数",
+          "hits": 1
+        }
+      ]
+    }
+  },
+  "problems": [],
+  "kb_db_bytes": 1052672,
+  "kb_sha256": "b2d15fa92ee612062b3d48b868e3a75187fd91d623648460e04aead8a3e7cd8a"
+}

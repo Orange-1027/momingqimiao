@@ -1,0 +1,65 @@
+{
+  "family": "r31-p2",
+  "counts": {
+    "containers": 67,
+    "experiments": 60,
+    "steps": 60,
+    "candidates": 62,
+    "lineage": 0,
+    "missing": 0
+  },
+  "roots": [
+    {
+      "root": "r31-p2-acceptance",
+      "found": true,
+      "units": 3
+    },
+    {
+      "root": "r31-p2-blind-replays",
+      "found": true,
+      "units": 0
+    },
+    {
+      "root": "r31-p2-contract",
+      "found": true,
+      "units": 20
+    },
+    {
+      "root": "r31-p2-exploration",
+      "found": true,
+      "units": 6
+    },
+    {
+      "root": "r31-p2-exploration-replays",
+      "found": true,
+      "units": 0
+    },
+    {
+      "root": "r31-p2-final",
+      "found": true,
+      "units": 4
+    },
+    {
+      "root": "r31-p2-grounded",
+      "found": true,
+      "units": 0
+    },
+    {
+      "root": "r31-p2-grounded-sdk",
+      "found": true,
+      "units": 2
+    },
+    {
+      "root": "r31-p2-live",
+      "found": true,
+      "units": 1
+    },
+    {
+      "root": "r31-p2-trials",
+      "found": true,
+      "units": 24
+    }
+  ],
+  "derived_at": "2026-11-24T15:22:07+08:00",
+  "derivation": "extract_modern.py:v1"
+}

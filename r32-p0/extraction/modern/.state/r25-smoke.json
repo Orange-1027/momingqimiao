@@ -1,0 +1,20 @@
+{
+  "family": "r25-smoke",
+  "counts": {
+    "containers": 2,
+    "experiments": 1,
+    "steps": 65,
+    "candidates": 20,
+    "lineage": 9,
+    "missing": 0
+  },
+  "roots": [
+    {
+      "root": "r25-smoke",
+      "found": true,
+      "units": 1
+    }
+  ],
+  "derived_at": "2026-11-24T15:21:45+08:00",
+  "derivation": "extract_modern.py:v1"
+}

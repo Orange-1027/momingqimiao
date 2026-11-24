@@ -1,0 +1,596 @@
+{
+  "generated_at": "2026-11-24T15:11:38+08:00",
+  "out_file": "D:\\zhixun-engine\\outputs\\r32-p0-worktree\\r32-p0\\work\\file_inventory.jsonl.gz",
+  "records": 165447,
+  "n_hashed": 0,
+  "hash_policy": "none",
+  "elapsed_seconds": 142.5,
+  "by_root": {
+    "engine_outputs": 147006,
+    "r31_worktrees": 3653,
+    "engine_sources": 1683,
+    "competition_materials": 13105
+  },
+  "by_experiment_family": {
+    "d5r9": {
+      "files": 15773,
+      "bytes": 3202635118
+    },
+    "d5r11": {
+      "files": 13336,
+      "bytes": 5832420085
+    },
+    "competition_materials": {
+      "files": 11534,
+      "bytes": 14282913005
+    },
+    "r25-runs": {
+      "files": 10186,
+      "bytes": 176612028
+    },
+    "r16-trial2-root-cause": {
+      "files": 6613,
+      "bytes": 269834411
+    },
+    "d5r12": {
+      "files": 6380,
+      "bytes": 2865741669
+    },
+    "r26-runs": {
+      "files": 5494,
+      "bytes": 97491410
+    },
+    "llm-harness-ablation": {
+      "files": 4265,
+      "bytes": 1826370720
+    },
+    "r28-repro": {
+      "files": 4040,
+      "bytes": 66619818
+    },
+    "d5r10": {
+      "files": 3875,
+      "bytes": 1214056190
+    },
+    "d5r13": {
+      "files": 3781,
+      "bytes": 1835030147
+    },
+    "r18-multimodel-autotrain": {
+      "files": 3764,
+      "bytes": 1406064384
+    },
+    "r31-p3": {
+      "files": 3673,
+      "bytes": 757383110
+    },
+    "r31_worktrees": {
+      "files": 3533,
+      "bytes": 390470684
+    },
+    "r27-final-20261123": {
+      "files": 3458,
+      "bytes": 76002220
+    },
+    "r31-p4": {
+      "files": 3435,
+      "bytes": 613657603
+    },
+    "r19-a-simulated": {
+      "files": 3434,
+      "bytes": 202447906
+    },
+    "d5r6": {
+      "files": 3128,
+      "bytes": 1320848185
+    },
+    "r28-b": {
+      "files": 3059,
+      "bytes": 55183716
+    },
+    "r28-c": {
+      "files": 2821,
+      "bytes": 183679062
+    },
+    "r26-final-20261123": {
+      "files": 2528,
+      "bytes": 45676853
+    },
+    "r25-final-20261123": {
+      "files": 2526,
+      "bytes": 45659049
+    },
+    "r4-20261118": {
+      "files": 2257,
+      "bytes": 1482225674
+    },
+    "d5r7": {
+      "files": 2182,
+      "bytes": 986086256
+    },
+    "r24-phase2-20261123": {
+      "files": 2002,
+      "bytes": 29913085
+    },
+    "d5-bearing": {
+      "files": 1972,
+      "bytes": 691349427
+    },
+    "r15-multitask-autonomy": {
+      "files": 1746,
+      "bytes": 244152131
+    },
+    "r17-performance-efficiency": {
+      "files": 1706,
+      "bytes": 358991517
+    },
+    "d2-training": {
+      "files": 1667,
+      "bytes": 503724658
+    },
+    "engine_sources": {
+      "files": 1661,
+      "bytes": 1038769028
+    },
+    "d5-final": {
+      "files": 1588,
+      "bytes": 408919312
+    },
+    "d4-stream": {
+      "files": 1565,
+      "bytes": 226586773
+    },
+    "d5-qwen": {
+      "files": 1279,
+      "bytes": 255153588
+    },
+    "d5r8": {
+      "files": 1276,
+      "bytes": 1055301240
+    },
+    "r30-on-demand-20261124": {
+      "files": 1239,
+      "bytes": 21814304
+    },
+    "r28-final-20261124": {
+      "files": 1227,
+      "bytes": 24046571
+    },
+    "r20-formal-dry-run": {
+      "files": 1151,
+      "bytes": 106093342
+    },
+    "r31-p2-trials": {
+      "files": 1099,
+      "bytes": 175753718
+    },
+    "d5r5-lead": {
+      "files": 1077,
+      "bytes": 275472346
+    },
+    "d2-unified": {
+      "files": 1075,
+      "bytes": 20879459
+    },
+    "r28-preflight": {
+      "files": 898,
+      "bytes": 660480447
+    },
+    "d3-closedloop": {
+      "files": 883,
+      "bytes": 300030500
+    },
+    "r31-p2-contract": {
+      "files": 849,
+      "bytes": 123699649
+    },
+    "bc-paired-20261118": {
+      "files": 760,
+      "bytes": 105120109
+    },
+    "d5r5-verify": {
+      "files": 710,
+      "bytes": 231943165
+    },
+    "_history_20261111": {
+      "files": 646,
+      "bytes": 45418868
+    },
+    "d1-mlp-e0e2": {
+      "files": 603,
+      "bytes": 192559376
+    },
+    "d5r5-engine": {
+      "files": 549,
+      "bytes": 251339688
+    },
+    "r29-b-on-demand-20261124": {
+      "files": 480,
+      "bytes": 69604560
+    },
+    "r29-c-full-replay-20261124": {
+      "files": 479,
+      "bytes": 345583852
+    },
+    "r29-a-on-demand-20261124": {
+      "files": 435,
+      "bytes": 84022224
+    },
+    "bc-targeted-20261118": {
+      "files": 434,
+      "bytes": 29793259
+    },
+    "r27-runs": {
+      "files": 398,
+      "bytes": 6287860
+    },
+    "r25-smoke": {
+      "files": 393,
+      "bytes": 9940322
+    },
+    "d5r5-bearing": {
+      "files": 388,
+      "bytes": 45619384
+    },
+    "d5r5-gas": {
+      "files": 373,
+      "bytes": 143413885
+    },
+    "r2b-20261118": {
+      "files": 356,
+      "bytes": 115629682
+    },
+    "system": {
+      "files": 351,
+      "bytes": 4491342
+    },
+    "d4-qwen": {
+      "files": 327,
+      "bytes": 87417989
+    },
+    "r25-analysis": {
+      "files": 316,
+      "bytes": 286887152
+    },
+    "r2-20261118": {
+      "files": 308,
+      "bytes": 6899083
+    },
+    "d5r5-qwen": {
+      "files": 307,
+      "bytes": 3236784
+    },
+    "r31-p2-exploration": {
+      "files": 266,
+      "bytes": 43365234
+    },
+    "d0-3": {
+      "files": 264,
+      "bytes": 38856579
+    },
+    "d5-engine": {
+      "files": 236,
+      "bytes": 87084383
+    },
+    "r31-p12-states": {
+      "files": 217,
+      "bytes": 18889044
+    },
+    "d2-windows": {
+      "files": 209,
+      "bytes": 438501555
+    },
+    "r23-formal": {
+      "files": 207,
+      "bytes": 85094820
+    },
+    "r29-c-on-demand-20261124": {
+      "files": 200,
+      "bytes": 3128883
+    },
+    "d2-gas-replay": {
+      "files": 191,
+      "bytes": 83887300
+    },
+    "d5-gas": {
+      "files": 170,
+      "bytes": 138381612
+    },
+    "d2-llm": {
+      "files": 164,
+      "bytes": 1418795
+    },
+    "r31-p12-format-check": {
+      "files": 159,
+      "bytes": 22259752
+    },
+    "d5r5-check": {
+      "files": 158,
+      "bytes": 75806258
+    },
+    "r20-gas-f1": {
+      "files": 134,
+      "bytes": 5292181
+    },
+    "d0-1": {
+      "files": 133,
+      "bytes": 27300603
+    },
+    "r31-p2-final": {
+      "files": 130,
+      "bytes": 16377095
+    },
+    "d2-evidence": {
+      "files": 127,
+      "bytes": 8430450
+    },
+    "r20-gas-gate": {
+      "files": 126,
+      "bytes": 5139851
+    },
+    "gas-p2-forward-shadow-20261111T024748Z-seed42": {
+      "files": 124,
+      "bytes": 7667222
+    },
+    "r29-c-epoch-paired-20261124": {
+      "files": 115,
+      "bytes": 147412932
+    },
+    "r26-qwen": {
+      "files": 115,
+      "bytes": 2345887
+    },
+    "r31-p2-grounded-sdk": {
+      "files": 108,
+      "bytes": 21172537
+    },
+    "gas-harness-security-20261111T024748Z-seed42": {
+      "files": 102,
+      "bytes": 8869616
+    },
+    "next-stage-20261118-reviewed": {
+      "files": 100,
+      "bytes": 73838235
+    },
+    "d2-gas-strategy": {
+      "files": 100,
+      "bytes": 192505856
+    },
+    "r31-p12-matrix": {
+      "files": 99,
+      "bytes": 2842489
+    },
+    "r5-batch9-incremental": {
+      "files": 95,
+      "bytes": 73346242
+    },
+    "swanlab-summary-sync": {
+      "files": 92,
+      "bytes": 20486
+    },
+    "gas-e2-triggered-20261111T032945Z-seed42": {
+      "files": 92,
+      "bytes": 7142318
+    },
+    "r25-qwen": {
+      "files": 91,
+      "bytes": 2317883
+    },
+    "d0-2": {
+      "files": 85,
+      "bytes": 13973068
+    },
+    "r31-p2-acceptance": {
+      "files": 84,
+      "bytes": 15459315
+    },
+    "r28-trial-fix-20261123": {
+      "files": 83,
+      "bytes": 2742770
+    },
+    "gas-e0-20261110T195134Z-seed42": {
+      "files": 76,
+      "bytes": 3162466
+    },
+    "r31-p2-grounded": {
+      "files": 74,
+      "bytes": 2422020
+    },
+    "d2-hetero": {
+      "files": 70,
+      "bytes": 14078045
+    },
+    "r31-p2-live": {
+      "files": 68,
+      "bytes": 15328389
+    },
+    "r31-p12-r02-check": {
+      "files": 66,
+      "bytes": 1680683
+    },
+    "d0-cloud-sync": {
+      "files": 55,
+      "bytes": 118028
+    },
+    "bc-paired-20261118-recheck": {
+      "files": 48,
+      "bytes": 14674983
+    },
+    "d0-4": {
+      "files": 47,
+      "bytes": 196586
+    },
+    "r28-efficiency-20261123": {
+      "files": 45,
+      "bytes": 2318306
+    },
+    "d4-gas-batch6": {
+      "files": 45,
+      "bytes": 33056392
+    },
+    "r22-receipt-safe": {
+      "files": 44,
+      "bytes": 81207774
+    },
+    "r27-screening": {
+      "files": 43,
+      "bytes": 64827337
+    },
+    "d2-datasource": {
+      "files": 42,
+      "bytes": 522676
+    },
+    "r27-qwen": {
+      "files": 38,
+      "bytes": 620738
+    },
+    "r28-qwen": {
+      "files": 36,
+      "bytes": 985721
+    },
+    "d2-diagnosis": {
+      "files": 36,
+      "bytes": 1821998
+    },
+    "d2-explain": {
+      "files": 35,
+      "bytes": 487681
+    },
+    "d1-dn": {
+      "files": 35,
+      "bytes": 873767
+    },
+    "r20-formal-preflight": {
+      "files": 33,
+      "bytes": 80992537
+    },
+    "r31-p2-exploration-replays": {
+      "files": 19,
+      "bytes": 642495
+    },
+    "r31-p2-blind-replays": {
+      "files": 19,
+      "bytes": 666567
+    },
+    "bc-batch9-20261118-preflight": {
+      "files": 19,
+      "bytes": 8703
+    },
+    "r3-20261118": {
+      "files": 18,
+      "bytes": 313293852
+    },
+    "bc-targeted-20261118-verified": {
+      "files": 18,
+      "bytes": 4721879
+    },
+    "r27-family": {
+      "files": 15,
+      "bytes": 1719662
+    },
+    "bearing_loo_r4.json": {
+      "files": 15,
+      "bytes": 173487
+    },
+    "bearing_loo_r4b.json": {
+      "files": 15,
+      "bytes": 110461
+    },
+    "bearing_loo_r5.json": {
+      "files": 15,
+      "bytes": 127074
+    },
+    "gas_replay_selection_r1.json": {
+      "files": 15,
+      "bytes": 284925
+    },
+    "batch9-independent-20261118": {
+      "files": 12,
+      "bytes": 206404
+    },
+    "next-stage-20261118-preflight": {
+      "files": 6,
+      "bytes": 85386
+    },
+    "next-stage-20261118-audit": {
+      "files": 6,
+      "bytes": 85614
+    },
+    "r15_multitask.json": {
+      "files": 6,
+      "bytes": 6888
+    },
+    "r19_a_simulated.json": {
+      "files": 6,
+      "bytes": 19272
+    },
+    "r24_r20_baseline.json": {
+      "files": 6,
+      "bytes": 9162
+    },
+    "r25_ablation_matrix.json": {
+      "files": 6,
+      "bytes": 43476
+    },
+    "r25_pre_registered_plans.json": {
+      "files": 6,
+      "bytes": 58938
+    },
+    "r25_r20_uplift.json": {
+      "files": 6,
+      "bytes": 14460
+    },
+    "r26_ablation_matrix.json": {
+      "files": 6,
+      "bytes": 30762
+    },
+    "r26_pre_registered_plans.json": {
+      "files": 6,
+      "bytes": 46716
+    },
+    "r26_r20_uplift.json": {
+      "files": 6,
+      "bytes": 14076
+    },
+    "r27_model_space_matrix.json": {
+      "files": 6,
+      "bytes": 17706
+    },
+    "r27_pre_registered_plans.json": {
+      "files": 6,
+      "bytes": 40398
+    },
+    "r27_r20_uplift.json": {
+      "files": 6,
+      "bytes": 17658
+    },
+    "r28_pre_registered_plans.json": {
+      "files": 6,
+      "bytes": 58200
+    },
+    "r28_r20_uplift.json": {
+      "files": 6,
+      "bytes": 32772
+    },
+    "r27-contract": {
+      "files": 5,
+      "bytes": 23806
+    },
+    "second-trial-prep-20261118": {
+      "files": 3,
+      "bytes": 939017728
+    },
+    "bc-targeted-20261118-repro": {
+      "files": 1,
+      "bytes": 346
+    },
+    "bc-assets-20261118-verified": {
+      "files": 1,
+      "bytes": 3162819
+    },
+    "bc-assets-20261118": {
+      "files": 1,
+      "bytes": 3083934
+    }
+  }
+}

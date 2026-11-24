@@ -1,0 +1,975 @@
+{
+  "generated_at": "2026-11-24T15:31:12+08:00",
+  "agent": "agent-local",
+  "scope": "D0-R13 historical local assets (excluding r25*-r31* families)",
+  "counts": {
+    "families": 75,
+    "run_containers": 2025,
+    "experiments": 1036,
+    "industrial_training_runs": 876,
+    "real_industrial_training": 860,
+    "steps": 4485,
+    "candidates": 7569,
+    "report_assets": 1379,
+    "git_commits": 42,
+    "dataset_seeds": 583,
+    "missing_assets": 549,
+    "sampling_checks": 171,
+    "sampling_pass": 171,
+    "manual_checks": 14,
+    "manual_pass": 14
+  },
+  "experiments_by_kind": {
+    "eval_run": 1,
+    "mock_run": 72,
+    "industrial_training_run": 876,
+    "candidate_experiment": 58,
+    "sdk_round": 29
+  },
+  "experiments_by_quality": {
+    "Q2": 390,
+    "Q3": 567,
+    "Q1": 73,
+    "Q0": 6
+  },
+  "experiments_by_protocol": {
+    "pre_R20_legacy": 969,
+    "R20_high_utilization": 67
+  },
+  "experiments_by_task": {
+    "A": 459,
+    "B": 73,
+    "C": 114,
+    "mixed": 390
+  },
+  "experiments_by_round": {
+    "R5": 123,
+    "D0": 17,
+    "D1": 5,
+    "D2": 99,
+    "D3": 8,
+    "D4": 19,
+    "D5": 27,
+    "R10": 19,
+    "R11": 7,
+    "R12": 4,
+    "R13": 6,
+    "R6": 23,
+    "R7": 15,
+    "R8": 9,
+    "R9": 30,
+    "R14": 28,
+    "R15": 18,
+    "R16": 6,
+    "R17": 97,
+    "R18": 101,
+    "R19": 84,
+    "R2": 48,
+    "R20": 40,
+    "R22": 3,
+    "R23": 14,
+    "R24": 10,
+    "R4": 166,
+    "None": 10
+  },
+  "containers_by_kind": {
+    "eval": 1,
+    "smoke": 285,
+    "sdk_round": 122,
+    "industrial_training": 1508,
+    "sdk_chain": 63,
+    "mock": 15,
+    "ablation": 31
+  },
+  "report_assets_by_doc_type": {
+    "round_report": 695,
+    "delivery": 193,
+    "protocol": 122,
+    "teaching": 146,
+    "audit": 104,
+    "design": 109,
+    "errata": 10
+  },
+  "missing_by_reason": {
+    "corrupted": 15,
+    "never_saved": 401,
+    "unknown": 131,
+    "external_only": 2
+  },
+  "steps_by_family": {
+    "r4-20261118": 340,
+    "llm-harness-ablation": 28,
+    "r15-multitask-autonomy": 227,
+    "r16-trial2-root-cause": 6,
+    "r17-performance-efficiency": 196,
+    "r18-multimodel-autotrain": 430,
+    "r19-a-simulated": 809,
+    "r20-formal-dry-run": 313,
+    "r22-receipt-safe": 37,
+    "r23-formal": 37,
+    "r24-phase2-20261123": 1447,
+    "r2-20261118": 14,
+    "r2b-20261118": 37,
+    "r5-batch9-incremental": 6,
+    "bc-paired-20261118": 104,
+    "bc-targeted-20261118": 68,
+    "next-stage-20261118-reviewed": 6,
+    "d1-mlp-e0e2": 12,
+    "d4-stream": 2,
+    "batch9-independent-20261118": 1,
+    "bc-batch9-20261118-preflight": 2,
+    "d0-2": 3,
+    "d0-3": 18,
+    "d2-evidence": 6,
+    "d2-gas-replay": 24,
+    "d2-gas-strategy": 12,
+    "d2-hetero": 1,
+    "d2-training": 34,
+    "d2-windows": 6,
+    "d5-bearing": 111,
+    "d5-qwen": 2,
+    "d5r10": 6,
+    "d5r11": 35,
+    "d5r13": 14,
+    "d5r5-bearing": 1,
+    "r20-formal-preflight": 30,
+    "r20-gas-f1": 30,
+    "r20-gas-gate": 30
+  },
+  "manual_checks": [
+    {
+      "check": "A: d5r5 gas-r5 E2_mean_macro_f1 raw result.json == experiments record",
+      "status": "PASS"
+    },
+    {
+      "check": "B: docs/gas-round5.md contains 6-decimal E2 mean of raw value",
+      "status": "PASS"
+    },
+    {
+      "check": "C: R24 E1/A cumulative fit rows (rounds.jsonl) == experiments record",
+      "status": "PASS"
+    },
+    {
+      "check": "D: R24 E1/A validation rows (rounds.jsonl) == experiments record",
+      "status": "PASS"
+    },
+    {
+      "check": "E: batch9-independent verdict FAIL present in source",
+      "status": "PASS"
+    },
+    {
+      "check": "F: batch9-independent R6 arm accuracy recoverable from source",
+      "status": "PASS"
+    },
+    {
+      "check": "G: bc-paired B/C result SHA stated in audit doc",
+      "status": "PASS"
+    },
+    {
+      "check": "H: bc-paired B/C-result.json sha256 == audit doc values",
+      "status": "PASS"
+    },
+    {
+      "check": "I: R14 acceptance real_experiment_count from source",
+      "status": "PASS"
+    },
+    {
+      "check": "J: R14 acceptance promotion_count=0 (three iterations, source field)",
+      "status": "PASS"
+    },
+    {
+      "check": "K: git commits count (inventory) == git_commits.jsonl",
+      "status": "PASS"
+    },
+    {
+      "check": "L: engine docs/*.md fully indexed",
+      "status": "PASS"
+    },
+    {
+      "check": "M: competition 项目工作资料/**/*.md fully indexed",
+      "status": "PASS"
+    },
+    {
+      "check": "N: r3-host-probe partial tar recorded as missing_asset",
+      "status": "PASS"
+    }
+  ],
+  "path_validation": {
+    "referenced_paths_checked": 23426,
+    "missing_referenced_paths": 769,
+    "n_invalid_refs": 0,
+    "n_ref_fallbacks": 0,
+    "n_records_no_refs": 0
+  },
+  "known_issues": [
+    "common.py COMP_DIR is built from a raw string containing \\u201c\\u201d and does not exist; independent COMP_ROOT used",
+    "batch9/bc/next-stage-20261118 grouped to R5 by competition R5_Batch9 folder (confidence 0.6)",
+    "system/swanlab-summary-sync/second-trial-prep families have no reliable round label (round=null)",
+    "r16-trial2-root-cause mostly contains vendored site-packages; only 6 run containers found",
+    "r32-p0/extraction/local/_cache holds shard caches (regenerable, not a deliverable)"
+  ],
+  "family_stats": {
+    "batch9-independent-20261118": {
+      "round": "R5",
+      "n_files": 12,
+      "bytes": 206404,
+      "n_facts": 12,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 1,
+      "n_experiments": 1
+    },
+    "bc-assets-20261118-verified": {
+      "round": "R5",
+      "n_files": 1,
+      "bytes": 3162819,
+      "n_facts": 0,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 0,
+      "n_experiments": 0
+    },
+    "bc-assets-20261118": {
+      "round": "R5",
+      "n_files": 1,
+      "bytes": 3083934,
+      "n_facts": 0,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 0,
+      "n_experiments": 0
+    },
+    "bc-batch9-20261118-preflight": {
+      "round": "R5",
+      "n_files": 19,
+      "bytes": 8703,
+      "n_facts": 19,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 2,
+      "n_experiments": 2
+    },
+    "bc-paired-20261118-recheck": {
+      "round": "R5",
+      "n_files": 48,
+      "bytes": 14674983,
+      "n_facts": 2,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 0,
+      "n_experiments": 0
+    },
+    "bc-paired-20261118": {
+      "round": "R5",
+      "n_files": 760,
+      "bytes": 105120109,
+      "n_facts": 559,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 50,
+      "n_experiments": 50
+    },
+    "bc-targeted-20261118-repro": {
+      "round": "R5",
+      "n_files": 1,
+      "bytes": 346,
+      "n_facts": 1,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 0,
+      "n_experiments": 0
+    },
+    "bc-targeted-20261118-verified": {
+      "round": "R5",
+      "n_files": 18,
+      "bytes": 4721879,
+      "n_facts": 2,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 0,
+      "n_experiments": 0
+    },
+    "bc-targeted-20261118": {
+      "round": "R5",
+      "n_files": 434,
+      "bytes": 29793259,
+      "n_facts": 320,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 27,
+      "n_experiments": 27
+    },
+    "d0-1": {
+      "round": "D0",
+      "n_files": 115,
+      "bytes": 27318769,
+      "n_facts": 67,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 6,
+      "n_experiments": 6
+    },
+    "d0-2": {
+      "round": "D0",
+      "n_files": 70,
+      "bytes": 13982225,
+      "n_facts": 40,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 3,
+      "n_experiments": 3
+    },
+    "d0-3": {
+      "round": "D0",
+      "n_files": 226,
+      "bytes": 38887167,
+      "n_facts": 109,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 8,
+      "n_experiments": 8
+    },
+    "d0-4": {
+      "round": "D0",
+      "n_files": 31,
+      "bytes": 93170,
+      "n_facts": 30,
+      "n_md": 1,
+      "n_sqlite": 0,
+      "n_containers": 0,
+      "n_experiments": 0
+    },
+    "d0-cloud-sync": {
+      "round": "D0",
+      "n_files": 72,
+      "bytes": 174179,
+      "n_facts": 20,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 0,
+      "n_experiments": 0
+    },
+    "d1-dn": {
+      "round": "D1",
+      "n_files": 33,
+      "bytes": 840999,
+      "n_facts": 25,
+      "n_md": 0,
+      "n_sqlite": 2,
+      "n_containers": 1,
+      "n_experiments": 1
+    },
+    "d1-mlp-e0e2": {
+      "round": "D1",
+      "n_files": 577,
+      "bytes": 192373040,
+      "n_facts": 414,
+      "n_md": 4,
+      "n_sqlite": 5,
+      "n_containers": 4,
+      "n_experiments": 4
+    },
+    "d2-datasource": {
+      "round": "D2",
+      "n_files": 42,
+      "bytes": 522676,
+      "n_facts": 40,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 3,
+      "n_experiments": 3
+    },
+    "d2-diagnosis": {
+      "round": "D2",
+      "n_files": 36,
+      "bytes": 1821998,
+      "n_facts": 32,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 2,
+      "n_experiments": 2
+    },
+    "d2-evidence": {
+      "round": "D2",
+      "n_files": 125,
+      "bytes": 8430249,
+      "n_facts": 29,
+      "n_md": 9,
+      "n_sqlite": 0,
+      "n_containers": 6,
+      "n_experiments": 6
+    },
+    "d2-explain": {
+      "round": "D2",
+      "n_files": 35,
+      "bytes": 487681,
+      "n_facts": 24,
+      "n_md": 1,
+      "n_sqlite": 0,
+      "n_containers": 1,
+      "n_experiments": 1
+    },
+    "d2-gas-replay": {
+      "round": "D2",
+      "n_files": 191,
+      "bytes": 83887300,
+      "n_facts": 98,
+      "n_md": 3,
+      "n_sqlite": 0,
+      "n_containers": 12,
+      "n_experiments": 12
+    },
+    "d2-gas-strategy": {
+      "round": "D2",
+      "n_files": 100,
+      "bytes": 192505856,
+      "n_facts": 62,
+      "n_md": 1,
+      "n_sqlite": 0,
+      "n_containers": 12,
+      "n_experiments": 12
+    },
+    "d2-hetero": {
+      "round": "D2",
+      "n_files": 70,
+      "bytes": 14078045,
+      "n_facts": 50,
+      "n_md": 8,
+      "n_sqlite": 0,
+      "n_containers": 9,
+      "n_experiments": 9
+    },
+    "d2-llm": {
+      "round": "D2",
+      "n_files": 164,
+      "bytes": 1418795,
+      "n_facts": 143,
+      "n_md": 6,
+      "n_sqlite": 0,
+      "n_containers": 5,
+      "n_experiments": 5
+    },
+    "d2-training": {
+      "round": "D2",
+      "n_files": 1245,
+      "bytes": 503681958,
+      "n_facts": 635,
+      "n_md": 76,
+      "n_sqlite": 0,
+      "n_containers": 12,
+      "n_experiments": 12
+    },
+    "d2-unified": {
+      "round": "D2",
+      "n_files": 1013,
+      "bytes": 19863651,
+      "n_facts": 850,
+      "n_md": 0,
+      "n_sqlite": 31,
+      "n_containers": 31,
+      "n_experiments": 31
+    },
+    "d2-windows": {
+      "round": "D2",
+      "n_files": 199,
+      "bytes": 438500685,
+      "n_facts": 86,
+      "n_md": 28,
+      "n_sqlite": 0,
+      "n_containers": 6,
+      "n_experiments": 6
+    },
+    "d3-closedloop": {
+      "round": "D3",
+      "n_files": 869,
+      "bytes": 299801124,
+      "n_facts": 568,
+      "n_md": 3,
+      "n_sqlite": 7,
+      "n_containers": 8,
+      "n_experiments": 8
+    },
+    "d4-gas-batch6": {
+      "round": "D4",
+      "n_files": 45,
+      "bytes": 33056392,
+      "n_facts": 26,
+      "n_md": 1,
+      "n_sqlite": 0,
+      "n_containers": 1,
+      "n_experiments": 1
+    },
+    "d4-qwen": {
+      "round": "D4",
+      "n_files": 323,
+      "bytes": 87352453,
+      "n_facts": 156,
+      "n_md": 2,
+      "n_sqlite": 2,
+      "n_containers": 2,
+      "n_experiments": 2
+    },
+    "d4-stream": {
+      "round": "D4",
+      "n_files": 1533,
+      "bytes": 226062485,
+      "n_facts": 758,
+      "n_md": 16,
+      "n_sqlite": 16,
+      "n_containers": 16,
+      "n_experiments": 16
+    },
+    "d5-bearing": {
+      "round": "D5",
+      "n_files": 1970,
+      "bytes": 691316659,
+      "n_facts": 1029,
+      "n_md": 6,
+      "n_sqlite": 1,
+      "n_containers": 4,
+      "n_experiments": 4
+    },
+    "d5-engine": {
+      "round": "D5",
+      "n_files": 234,
+      "bytes": 87051615,
+      "n_facts": 141,
+      "n_md": 1,
+      "n_sqlite": 1,
+      "n_containers": 3,
+      "n_experiments": 3
+    },
+    "d5-final": {
+      "round": "D5",
+      "n_files": 1570,
+      "bytes": 408624400,
+      "n_facts": 1011,
+      "n_md": 16,
+      "n_sqlite": 9,
+      "n_containers": 9,
+      "n_experiments": 9
+    },
+    "d5-gas": {
+      "round": "D5",
+      "n_files": 168,
+      "bytes": 138348844,
+      "n_facts": 104,
+      "n_md": 10,
+      "n_sqlite": 1,
+      "n_containers": 1,
+      "n_experiments": 1
+    },
+    "d5-qwen": {
+      "round": "D5",
+      "n_files": 1259,
+      "bytes": 254825908,
+      "n_facts": 754,
+      "n_md": 12,
+      "n_sqlite": 10,
+      "n_containers": 10,
+      "n_experiments": 10
+    },
+    "d5r10": {
+      "round": "R10",
+      "n_files": 3835,
+      "bytes": 1213400830,
+      "n_facts": 1509,
+      "n_md": 19,
+      "n_sqlite": 20,
+      "n_containers": 19,
+      "n_experiments": 19
+    },
+    "d5r11": {
+      "round": "R11",
+      "n_files": 13273,
+      "bytes": 5830951535,
+      "n_facts": 5226,
+      "n_md": 91,
+      "n_sqlite": 61,
+      "n_containers": 17,
+      "n_experiments": 7
+    },
+    "d5r12": {
+      "round": "R12",
+      "n_files": 6316,
+      "bytes": 2864693093,
+      "n_facts": 2997,
+      "n_md": 52,
+      "n_sqlite": 40,
+      "n_containers": 4,
+      "n_experiments": 4
+    },
+    "d5r13": {
+      "round": "R13",
+      "n_files": 3781,
+      "bytes": 1835030147,
+      "n_facts": 1628,
+      "n_md": 32,
+      "n_sqlite": 18,
+      "n_containers": 6,
+      "n_experiments": 6
+    },
+    "d5r5-bearing": {
+      "round": "R5",
+      "n_files": 384,
+      "bytes": 45491752,
+      "n_facts": 188,
+      "n_md": 7,
+      "n_sqlite": 2,
+      "n_containers": 5,
+      "n_experiments": 5
+    },
+    "d5r5-check": {
+      "round": "R5",
+      "n_files": 158,
+      "bytes": 75806258,
+      "n_facts": 106,
+      "n_md": 1,
+      "n_sqlite": 1,
+      "n_containers": 1,
+      "n_experiments": 1
+    },
+    "d5r5-engine": {
+      "round": "R5",
+      "n_files": 549,
+      "bytes": 251339688,
+      "n_facts": 350,
+      "n_md": 10,
+      "n_sqlite": 2,
+      "n_containers": 8,
+      "n_experiments": 8
+    },
+    "d5r5-gas": {
+      "round": "R5",
+      "n_files": 373,
+      "bytes": 143413885,
+      "n_facts": 215,
+      "n_md": 17,
+      "n_sqlite": 2,
+      "n_containers": 2,
+      "n_experiments": 2
+    },
+    "d5r5-lead": {
+      "round": "R5",
+      "n_files": 1077,
+      "bytes": 275472346,
+      "n_facts": 679,
+      "n_md": 15,
+      "n_sqlite": 7,
+      "n_containers": 7,
+      "n_experiments": 7
+    },
+    "d5r5-qwen": {
+      "round": "R5",
+      "n_files": 307,
+      "bytes": 3236784,
+      "n_facts": 233,
+      "n_md": 4,
+      "n_sqlite": 4,
+      "n_containers": 4,
+      "n_experiments": 4
+    },
+    "d5r5-verify": {
+      "round": "R5",
+      "n_files": 710,
+      "bytes": 231943165,
+      "n_facts": 448,
+      "n_md": 6,
+      "n_sqlite": 4,
+      "n_containers": 4,
+      "n_experiments": 4
+    },
+    "d5r6": {
+      "round": "R6",
+      "n_files": 3128,
+      "bytes": 1320848185,
+      "n_facts": 1351,
+      "n_md": 16,
+      "n_sqlite": 18,
+      "n_containers": 23,
+      "n_experiments": 23
+    },
+    "d5r7": {
+      "round": "R7",
+      "n_files": 2182,
+      "bytes": 986086256,
+      "n_facts": 1002,
+      "n_md": 12,
+      "n_sqlite": 12,
+      "n_containers": 15,
+      "n_experiments": 15
+    },
+    "d5r8": {
+      "round": "R8",
+      "n_files": 1276,
+      "bytes": 1055301240,
+      "n_facts": 499,
+      "n_md": 6,
+      "n_sqlite": 6,
+      "n_containers": 9,
+      "n_experiments": 9
+    },
+    "d5r9": {
+      "round": "R9",
+      "n_files": 15809,
+      "bytes": 3245361518,
+      "n_facts": 2489,
+      "n_md": 42,
+      "n_sqlite": 40,
+      "n_containers": 30,
+      "n_experiments": 30
+    },
+    "llm-harness-ablation": {
+      "round": "R14",
+      "n_files": 4265,
+      "bytes": 1826370720,
+      "n_facts": 1914,
+      "n_md": 50,
+      "n_sqlite": 24,
+      "n_containers": 30,
+      "n_experiments": 28
+    },
+    "next-stage-20261118-audit": {
+      "round": "R5",
+      "n_files": 6,
+      "bytes": 85614,
+      "n_facts": 4,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 0,
+      "n_experiments": 0
+    },
+    "next-stage-20261118-preflight": {
+      "round": "R5",
+      "n_files": 6,
+      "bytes": 85386,
+      "n_facts": 4,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 0,
+      "n_experiments": 0
+    },
+    "next-stage-20261118-reviewed": {
+      "round": "R5",
+      "n_files": 100,
+      "bytes": 73838235,
+      "n_facts": 79,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 6,
+      "n_experiments": 6
+    },
+    "r15-multitask-autonomy": {
+      "round": "R15",
+      "n_files": 1758,
+      "bytes": 244193514,
+      "n_facts": 979,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 21,
+      "n_experiments": 18
+    },
+    "r16-trial2-root-cause": {
+      "round": "R16",
+      "n_files": 6613,
+      "bytes": 269834411,
+      "n_facts": 51,
+      "n_md": 27,
+      "n_sqlite": 0,
+      "n_containers": 6,
+      "n_experiments": 6
+    },
+    "r17-performance-efficiency": {
+      "round": "R17",
+      "n_files": 1715,
+      "bytes": 358984661,
+      "n_facts": 964,
+      "n_md": 25,
+      "n_sqlite": 0,
+      "n_containers": 97,
+      "n_experiments": 97
+    },
+    "r18-multimodel-autotrain": {
+      "round": "R18",
+      "n_files": 3764,
+      "bytes": 1406064384,
+      "n_facts": 2334,
+      "n_md": 28,
+      "n_sqlite": 0,
+      "n_containers": 103,
+      "n_experiments": 101
+    },
+    "r19-a-simulated": {
+      "round": "R19",
+      "n_files": 3434,
+      "bytes": 202447906,
+      "n_facts": 2480,
+      "n_md": 2,
+      "n_sqlite": 0,
+      "n_containers": 750,
+      "n_experiments": 84
+    },
+    "r2-20261118": {
+      "round": "R2",
+      "n_files": 308,
+      "bytes": 6899083,
+      "n_facts": 107,
+      "n_md": 10,
+      "n_sqlite": 0,
+      "n_containers": 14,
+      "n_experiments": 14
+    },
+    "r20-formal-dry-run": {
+      "round": "R20",
+      "n_files": 1151,
+      "bytes": 106093342,
+      "n_facts": 871,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 258,
+      "n_experiments": 33
+    },
+    "r20-formal-preflight": {
+      "round": "R20",
+      "n_files": 33,
+      "bytes": 80992537,
+      "n_facts": 31,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 1,
+      "n_experiments": 1
+    },
+    "r20-gas-f1": {
+      "round": "R20",
+      "n_files": 134,
+      "bytes": 5292181,
+      "n_facts": 101,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 30,
+      "n_experiments": 3
+    },
+    "r20-gas-gate": {
+      "round": "R20",
+      "n_files": 126,
+      "bytes": 5139851,
+      "n_facts": 93,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 30,
+      "n_experiments": 3
+    },
+    "r22-receipt-safe": {
+      "round": "R22",
+      "n_files": 44,
+      "bytes": 81207774,
+      "n_facts": 41,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 3,
+      "n_experiments": 3
+    },
+    "r23-formal": {
+      "round": "R23",
+      "n_files": 207,
+      "bytes": 85094820,
+      "n_facts": 170,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 41,
+      "n_experiments": 14
+    },
+    "r24-phase2-20261123": {
+      "round": "R24",
+      "n_files": 2002,
+      "bytes": 29913085,
+      "n_facts": 1793,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 10,
+      "n_experiments": 10
+    },
+    "r2b-20261118": {
+      "round": "R2",
+      "n_files": 356,
+      "bytes": 115629682,
+      "n_facts": 149,
+      "n_md": 11,
+      "n_sqlite": 0,
+      "n_containers": 34,
+      "n_experiments": 34
+    },
+    "r3-20261118": {
+      "round": "R3",
+      "n_files": 18,
+      "bytes": 313293852,
+      "n_facts": 5,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 0,
+      "n_experiments": 0
+    },
+    "r4-20261118": {
+      "round": "R4",
+      "n_files": 2257,
+      "bytes": 1482225674,
+      "n_facts": 1769,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 166,
+      "n_experiments": 166
+    },
+    "r5-batch9-incremental": {
+      "round": "R5",
+      "n_files": 95,
+      "bytes": 73346242,
+      "n_facts": 76,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 6,
+      "n_experiments": 6
+    },
+    "second-trial-prep-20261118": {
+      "round": null,
+      "n_files": 3,
+      "bytes": 939017728,
+      "n_facts": 0,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 0,
+      "n_experiments": 0
+    },
+    "swanlab-summary-sync": {
+      "round": null,
+      "n_files": 122,
+      "bytes": 107636,
+      "n_facts": 30,
+      "n_md": 0,
+      "n_sqlite": 0,
+      "n_containers": 0,
+      "n_experiments": 0
+    },
+    "system": {
+      "round": null,
+      "n_files": 331,
+      "bytes": 4499319,
+      "n_facts": 107,
+      "n_md": 2,
+      "n_sqlite": 3,
+      "n_containers": 10,
+      "n_experiments": 10
+    }
+  },
+  "selfcheck": {
+    "ok": true,
+    "n_records": 17668,
+    "n_unique_record_ids": 17668,
+    "duplicate_record_ids": 0,
+    "source_refs_checked": 18060,
+    "source_refs_missing": 0,
+    "protocol_conflicts": 0,
+    "mock_mislabeled": 0,
+    "hard_errors": [],
+    "warnings": []
+  }
+}

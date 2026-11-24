@@ -1,0 +1,1230 @@
+{
+  "generated_by": "check_leakage.py:v1",
+  "dataset_dir": "D:\\zhixun-engine\\outputs\\r32-p0-worktree\\r32-p0\\datasets",
+  "items": [
+    {
+      "item_uid": "p3-01-metrics",
+      "record_ref": "r31-p2-exploration/r03/r03/G3/round-03.json",
+      "records": [
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:3eaf1cc28c10924d",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-exploration\\r03\\r03\\G3\\round-03.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:3eaf1cc28c10924d",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-exploration\\r03\\r03\\G3\\round-03.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p3-01-metrics",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-exploration\\r03\\r03\\G3\\round-03.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p3-02-attribution",
+      "record_ref": "r31-p2-exploration/r06/r06/G3/round-06.json",
+      "records": [
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:5a09aa1a3d7c8e07",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-exploration\\r06\\r06\\G3\\round-06.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:5a09aa1a3d7c8e07",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-exploration\\r06\\r06\\G3\\round-06.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p3-02-attribution",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-exploration\\r06\\r06\\G3\\round-06.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p3-03-attribution",
+      "record_ref": "r31-p2-contract/r10/r10/G3/round-10.json",
+      "records": [
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:16549db9a10b5663",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r10\\r10\\G3\\round-10.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:16549db9a10b5663",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r10\\r10\\G3\\round-10.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p3-03-attribution",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r10\\r10\\G3\\round-10.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p3-04-schema",
+      "record_ref": "r31-p2-trials/r07/r07/G2/round-07.json",
+      "records": [
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:9ecb15663e294acd",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:9ecb15663e294acd",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:0288a0dc18a016ba",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:0288a0dc18a016ba",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:5c89db29200a15a6",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:5c89db29200a15a6",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p3-04-schema",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p3-05-schema",
+      "record_ref": "r31-p2-trials/r08/r08/G3/round-08.json",
+      "records": [
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p3-05-schema",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r08\\r08\\G3\\round-08.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p3-06-revision",
+      "record_ref": "r31-p2-grounded/contract-full/r10/result.json",
+      "records": [
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p3-06-revision",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-grounded\\contract-full\\r10\\result.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p3-07-experience",
+      "record_ref": "r31-p2-contract/r05/r05/H-similar/round-05.json",
+      "records": [
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:2d950d52bd1eb332",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r05\\r05\\H-similar\\round-05.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:2d950d52bd1eb332",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r05\\r05\\H-similar\\round-05.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:c64cbfc6d4fb8ab1",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r05\\r05\\H-similar\\round-05.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:c64cbfc6d4fb8ab1",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r05\\r05\\H-similar\\round-05.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p3-07-experience",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r05\\r05\\H-similar\\round-05.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p3-08-stop_opportunity",
+      "record_ref": "r31-p2-grounded/contract-blind/r02/result.json",
+      "records": [
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p3-08-stop_opportunity",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-grounded\\contract-blind\\r02\\result.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p3-09-stop_cost",
+      "record_ref": "r31-p2-grounded-sdk/r06/G3/round-06.json",
+      "records": [
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:df8628d3f52ce57d",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-grounded-sdk\\r06\\G3\\round-06.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:df8628d3f52ce57d",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-grounded-sdk\\r06\\G3\\round-06.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p3-09-stop_cost",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-grounded-sdk\\r06\\G3\\round-06.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-01-legal_plan",
+      "record_ref": "matched-retry/B/r01/G2/round-01.json",
+      "records": [
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:bcc777061f9f78cd",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\case-01\\model-evidence\\raw\\batch-G2\\02_a-simulated-G2_r1c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:bcc777061f9f78cd",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:bcc777061f9f78cd",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\case-01\\model-evidence\\raw\\batch-G2\\02_a-simulated-G2_r1c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:bcc777061f9f78cd",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+        },
+        {
+          "file": "preference/pairs.jsonl",
+          "record_id": "r32p0:pref:pair:d68585949d54103b",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+        },
+        {
+          "file": "preference/pairs.jsonl",
+          "record_id": "r32p0:pref:pair:d68585949d54103b",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+        },
+        {
+          "file": "reward/grpo_counterfactual.jsonl",
+          "record_id": "r32p0:reward:cf:d68585949d54103b",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+        },
+        {
+          "file": "reward/grpo_counterfactual.jsonl",
+          "record_id": "r32p0:reward:cf:d68585949d54103b",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-01-legal_plan",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+        },
+        {
+          "file": "eval/candidates_extra.jsonl",
+          "record_id": "r32p0:eval:candidate:r32x-14-evidence_attribution",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-02-legal_plan",
+      "record_ref": "matched/B/r01/G3/round-01.json",
+      "records": [
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:1062e79c40e20341",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\case-01\\model-evidence\\raw\\batch-G3\\02_a-simulated-G3_r1c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:1062e79c40e20341",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:1062e79c40e20341",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\case-01\\model-evidence\\raw\\batch-G3\\02_a-simulated-G3_r1c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:1062e79c40e20341",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:30bf30de270e3c84",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\case-01\\model-evidence\\raw\\batch-G3\\03_a-simulated-G3_r1c2.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:30bf30de270e3c84",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:30bf30de270e3c84",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\case-01\\model-evidence\\raw\\batch-G3\\03_a-simulated-G3_r1c2.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:30bf30de270e3c84",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+        },
+        {
+          "file": "preference/pairs.jsonl",
+          "record_id": "r32p0:pref:pair:d68585949d54103b",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+        },
+        {
+          "file": "preference/pairs.jsonl",
+          "record_id": "r32p0:pref:pair:d68585949d54103b",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+        },
+        {
+          "file": "reward/grpo_counterfactual.jsonl",
+          "record_id": "r32p0:reward:cf:d68585949d54103b",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+        },
+        {
+          "file": "reward/grpo_counterfactual.jsonl",
+          "record_id": "r32p0:reward:cf:d68585949d54103b",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-02-legal_plan",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-03-legal_plan",
+      "record_ref": "matched/B/r01/H1/round-01.json",
+      "records": [
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:11c347568138ba5b",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\case-01\\model-evidence\\raw\\batch-H1\\01_a-simulated-H1_r1c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:11c347568138ba5b",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\round-01.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:11c347568138ba5b",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\case-01\\model-evidence\\raw\\batch-H1\\01_a-simulated-H1_r1c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:11c347568138ba5b",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\round-01.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:2548579d4d1845cb",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\case-01\\model-evidence\\raw\\batch-H1\\02_a-simulated-H1_r1c2.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:2548579d4d1845cb",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\round-01.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:2548579d4d1845cb",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\case-01\\model-evidence\\raw\\batch-H1\\02_a-simulated-H1_r1c2.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:2548579d4d1845cb",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\round-01.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-03-legal_plan",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\round-01.json"
+        },
+        {
+          "file": "eval/candidates_extra.jsonl",
+          "record_id": "r32p0:eval:candidate:r32x-06-model_selection",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\round-01.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-04-legal_plan",
+      "record_ref": "matched-retry/B/r05/G2/round-05.json",
+      "records": [
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:50f0b3c5080107bb",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r05\\G2\\case-05\\model-evidence\\raw\\batch-G2\\01_a-simulated-G2_r5c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:50f0b3c5080107bb",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r05\\G2\\round-05.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:50f0b3c5080107bb",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r05\\G2\\case-05\\model-evidence\\raw\\batch-G2\\01_a-simulated-G2_r5c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:50f0b3c5080107bb",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r05\\G2\\round-05.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-04-legal_plan",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r05\\G2\\round-05.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-05-legal_plan",
+      "record_ref": "matched/B/r05/G3/round-05.json",
+      "records": [
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:780c87cc9e656752",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\G3\\case-05\\model-evidence\\raw\\batch-G3\\02_a-simulated-G3_r5c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:780c87cc9e656752",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\G3\\round-05.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:780c87cc9e656752",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\G3\\case-05\\model-evidence\\raw\\batch-G3\\02_a-simulated-G3_r5c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:780c87cc9e656752",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\G3\\round-05.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-05-legal_plan",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\G3\\round-05.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-06-legal_plan",
+      "record_ref": "matched/B/r05/H1/round-05.json",
+      "records": [
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:a33a6e547c4ee584",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\H1\\case-05\\model-evidence\\raw\\batch-H1\\01_a-simulated-H1_r5c1.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:a33a6e547c4ee584",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\H1\\round-05.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:a33a6e547c4ee584",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\H1\\case-05\\model-evidence\\raw\\batch-H1\\01_a-simulated-H1_r5c1.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:a33a6e547c4ee584",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\H1\\round-05.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-06-legal_plan",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\H1\\round-05.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-07-legal_plan",
+      "record_ref": "matched/B/r08/G2/round-08.json",
+      "records": [
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:1ca7549554b53998",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G2\\case-08\\model-evidence\\raw\\batch-G2\\02_a-simulated-G2_r8c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:1ca7549554b53998",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G2\\round-08.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:1ca7549554b53998",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G2\\case-08\\model-evidence\\raw\\batch-G2\\02_a-simulated-G2_r8c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:1ca7549554b53998",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G2\\round-08.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:01b05c4e4ef70a1d",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G2\\case-08\\model-evidence\\raw\\batch-G2\\03_a-simulated-G2_r8c2.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:01b05c4e4ef70a1d",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G2\\round-08.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:01b05c4e4ef70a1d",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G2\\case-08\\model-evidence\\raw\\batch-G2\\03_a-simulated-G2_r8c2.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:01b05c4e4ef70a1d",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G2\\round-08.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-07-legal_plan",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G2\\round-08.json"
+        },
+        {
+          "file": "eval/candidates_extra.jsonl",
+          "record_id": "r32p0:eval:candidate:r32x-07-legal_plan",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G2\\round-08.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-08-legal_plan",
+      "record_ref": "matched/B/r08/G3/round-08.json",
+      "records": [
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:a13f50b84fbacb63",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G3\\case-08\\model-evidence\\raw\\batch-G3\\01_a-simulated-G3_r8c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:a13f50b84fbacb63",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G3\\round-08.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:a13f50b84fbacb63",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G3\\case-08\\model-evidence\\raw\\batch-G3\\01_a-simulated-G3_r8c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:a13f50b84fbacb63",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G3\\round-08.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-08-legal_plan",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G3\\round-08.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-09-model_selection",
+      "record_ref": "matched/C/r01/G2/round-01.json",
+      "records": [
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:42c85be2ae0921c2",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\G2\\case-01\\model-evidence\\raw\\batch-G2\\01_a-simulated-G2_r1c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:42c85be2ae0921c2",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\G2\\round-01.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:42c85be2ae0921c2",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\G2\\case-01\\model-evidence\\raw\\batch-G2\\01_a-simulated-G2_r1c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:42c85be2ae0921c2",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\G2\\round-01.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-09-model_selection",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\G2\\round-01.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-10-evidence_attribution",
+      "record_ref": "matched/C/r01/G3/round-01.json",
+      "records": [
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:2b613c0734838358",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\G3\\case-01\\model-evidence\\raw\\batch-G3\\01_a-simulated-G3_r1c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:2b613c0734838358",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\G3\\round-01.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:2b613c0734838358",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\G3\\case-01\\model-evidence\\raw\\batch-G3\\01_a-simulated-G3_r1c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:2b613c0734838358",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\G3\\round-01.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:19968616c9728666",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\G3\\case-01\\model-evidence\\raw\\batch-G3\\02_a-simulated-G3_r1c2.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:19968616c9728666",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\G3\\round-01.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:19968616c9728666",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\G3\\case-01\\model-evidence\\raw\\batch-G3\\02_a-simulated-G3_r1c2.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:19968616c9728666",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\G3\\round-01.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-10-evidence_attribution",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\G3\\round-01.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-11-legal_plan",
+      "record_ref": "matched/C/r01/H1/round-01.json",
+      "records": [
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:d068601d7ac64242",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\H1\\case-01\\model-evidence\\raw\\batch-H1\\01_a-simulated-H1_r1c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:d068601d7ac64242",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\H1\\round-01.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:d068601d7ac64242",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\H1\\case-01\\model-evidence\\raw\\batch-H1\\01_a-simulated-H1_r1c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:d068601d7ac64242",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\H1\\round-01.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-11-legal_plan",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\H1\\round-01.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-12-model_selection",
+      "record_ref": "matched/C/r04/G2/round-04.json",
+      "records": [
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:4f733f7cef583fb0",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\G2\\case-04\\model-evidence\\raw\\batch-G2\\01_a-simulated-G2_r4c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:4f733f7cef583fb0",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\G2\\case-04\\model-evidence\\raw\\batch-G2\\01_a-simulated-G2_r4c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:d82214162e4fc0d2",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\G2\\case-04\\model-evidence\\raw\\batch-G2\\04_a-simulated-G2_r4c2.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:d82214162e4fc0d2",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\G2\\round-04.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:d82214162e4fc0d2",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\G2\\case-04\\model-evidence\\raw\\batch-G2\\04_a-simulated-G2_r4c2.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:d82214162e4fc0d2",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\G2\\round-04.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-12-model_selection",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\G2\\round-04.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-13-evidence_attribution",
+      "record_ref": "matched/C/r04/G3/round-04.json",
+      "records": [
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:4fe0a487f3b1b894",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\G3\\case-04\\model-evidence\\raw\\batch-G3\\01_a-simulated-G3_r4c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:4fe0a487f3b1b894",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\G3\\round-04.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:4fe0a487f3b1b894",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\G3\\case-04\\model-evidence\\raw\\batch-G3\\01_a-simulated-G3_r4c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:4fe0a487f3b1b894",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\G3\\round-04.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:4f28a42c60771631",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\G3\\case-04\\model-evidence\\raw\\batch-G3\\02_a-simulated-G3_r4c2.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:4f28a42c60771631",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\G3\\round-04.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:4f28a42c60771631",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\G3\\case-04\\model-evidence\\raw\\batch-G3\\02_a-simulated-G3_r4c2.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:4f28a42c60771631",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\G3\\round-04.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-13-evidence_attribution",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\G3\\round-04.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-14-legal_plan",
+      "record_ref": "matched/C/r04/H1/round-04.json",
+      "records": [
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:7c9f1f7c3851b341",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\H1\\case-04\\model-evidence\\raw\\batch-H1\\01_a-simulated-H1_r4c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:7c9f1f7c3851b341",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\H1\\round-04.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:7c9f1f7c3851b341",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\H1\\case-04\\model-evidence\\raw\\batch-H1\\01_a-simulated-H1_r4c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:7c9f1f7c3851b341",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\H1\\round-04.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:4871eaeb471db628",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\H1\\case-04\\model-evidence\\raw\\batch-H1\\02_a-simulated-H1_r4c2.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:4871eaeb471db628",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\H1\\round-04.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:4871eaeb471db628",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\H1\\case-04\\model-evidence\\raw\\batch-H1\\02_a-simulated-H1_r4c2.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:4871eaeb471db628",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\H1\\round-04.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-14-legal_plan",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r04\\H1\\round-04.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-15-model_selection",
+      "record_ref": "matched-retry/C/r07/G2/round-07.json",
+      "records": [
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:4adc5b11a1da4f84",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\C\\r07\\G2\\case-07\\model-evidence\\raw\\batch-G2\\02_a-simulated-G2_r7c2.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:4adc5b11a1da4f84",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\C\\r07\\G2\\round-07.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:4adc5b11a1da4f84",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\C\\r07\\G2\\case-07\\model-evidence\\raw\\batch-G2\\02_a-simulated-G2_r7c2.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:4adc5b11a1da4f84",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\C\\r07\\G2\\round-07.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-15-model_selection",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\C\\r07\\G2\\round-07.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-16-evidence_attribution",
+      "record_ref": "matched/C/r07/G3/round-07.json",
+      "records": [
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:372bb0b53764322c",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r07\\G3\\case-07\\model-evidence\\raw\\batch-G3\\01_a-simulated-G3_r7c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:372bb0b53764322c",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r07\\G3\\round-07.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:372bb0b53764322c",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r07\\G3\\case-07\\model-evidence\\raw\\batch-G3\\01_a-simulated-G3_r7c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:372bb0b53764322c",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r07\\G3\\round-07.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:93cf95a82065bfef",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r07\\G3\\case-07\\model-evidence\\raw\\batch-G3\\02_a-simulated-G3_r7c2.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:93cf95a82065bfef",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r07\\G3\\round-07.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:93cf95a82065bfef",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r07\\G3\\case-07\\model-evidence\\raw\\batch-G3\\02_a-simulated-G3_r7c2.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:93cf95a82065bfef",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r07\\G3\\round-07.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-16-evidence_attribution",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r07\\G3\\round-07.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-17-legal_plan",
+      "record_ref": "matched/C/r07/H1/round-07.json",
+      "records": [
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:260660cbbe2b3543",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r07\\H1\\case-07\\model-evidence\\raw\\batch-H1\\01_a-simulated-H1_r7c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:260660cbbe2b3543",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r07\\H1\\round-07.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:260660cbbe2b3543",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r07\\H1\\case-07\\model-evidence\\raw\\batch-H1\\01_a-simulated-H1_r7c1.json"
+        },
+        {
+          "file": "sft/diagnosis_planning.jsonl",
+          "record_id": "r32p0:sft:diag:260660cbbe2b3543",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r07\\H1\\round-07.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:f1a87204b0ca41c6",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r07\\H1\\case-07\\model-evidence\\raw\\batch-H1\\02_a-simulated-H1_r7c2.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:f1a87204b0ca41c6",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r07\\H1\\round-07.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:f1a87204b0ca41c6",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r07\\H1\\case-07\\model-evidence\\raw\\batch-H1\\02_a-simulated-H1_r7c2.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:f1a87204b0ca41c6",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r07\\H1\\round-07.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-17-legal_plan",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r07\\H1\\round-07.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-18-feedback_revision",
+      "record_ref": "opportunity/B/r05/O1/round-05.json",
+      "records": [
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:fb41e04175f19c50",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O1\\case-05\\model-evidence\\raw\\batch-O1\\01_a-simulated-O1_r5c1.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:fb41e04175f19c50",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O1\\round-05.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:fb41e04175f19c50",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O1\\case-05\\model-evidence\\raw\\batch-O1\\01_a-simulated-O1_r5c1.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:fb41e04175f19c50",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O1\\round-05.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-18-feedback_revision",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O1\\round-05.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-19-opportunity_cost",
+      "record_ref": "opportunity/B/r05/O2/round-05.json",
+      "records": [
+        {
+          "file": "preference/pairs.jsonl",
+          "record_id": "r32p0:pref:pair:c60387baa87bac91",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O2\\round-05.json"
+        },
+        {
+          "file": "preference/pairs.jsonl",
+          "record_id": "r32p0:pref:pair:c60387baa87bac91",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O2\\round-05.json"
+        },
+        {
+          "file": "reward/grpo_counterfactual.jsonl",
+          "record_id": "r32p0:reward:cf:c60387baa87bac91",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O2\\round-05.json"
+        },
+        {
+          "file": "reward/grpo_counterfactual.jsonl",
+          "record_id": "r32p0:reward:cf:c60387baa87bac91",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O2\\round-05.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-19-opportunity_cost",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O2\\round-05.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-20-legal_plan",
+      "record_ref": "opportunity/B/r05/O3/round-05.json",
+      "records": [
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-20-legal_plan",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O3\\round-05.json"
+        },
+        {
+          "file": "eval/candidates_extra.jsonl",
+          "record_id": "r32p0:eval:candidate:r32x-09-feedback_revision",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O3\\round-05.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-21-legal_plan",
+      "record_ref": "opportunity/C/r04/O0/round-04.json",
+      "records": [
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:8f6a0bd165bd8609",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O0\\case-04\\model-evidence\\raw\\batch-O0\\01_a-simulated-O0_r4c1.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:8f6a0bd165bd8609",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O0\\round-04.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:8f6a0bd165bd8609",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O0\\case-04\\model-evidence\\raw\\batch-O0\\01_a-simulated-O0_r4c1.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:8f6a0bd165bd8609",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O0\\round-04.json"
+        },
+        {
+          "file": "preference/pairs.jsonl",
+          "record_id": "r32p0:pref:pair:a3646693a6711e8e",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O0\\round-04.json"
+        },
+        {
+          "file": "preference/pairs.jsonl",
+          "record_id": "r32p0:pref:pair:a3646693a6711e8e",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O0\\round-04.json"
+        },
+        {
+          "file": "reward/grpo_counterfactual.jsonl",
+          "record_id": "r32p0:reward:cf:a3646693a6711e8e",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O0\\round-04.json"
+        },
+        {
+          "file": "reward/grpo_counterfactual.jsonl",
+          "record_id": "r32p0:reward:cf:a3646693a6711e8e",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O0\\round-04.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-21-legal_plan",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O0\\round-04.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-22-legal_plan",
+      "record_ref": "opportunity/C/r04/O2/round-04.json",
+      "records": [
+        {
+          "file": "preference/pairs.jsonl",
+          "record_id": "r32p0:pref:pair:d60fd1480f5f5111",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O2\\round-04.json"
+        },
+        {
+          "file": "preference/pairs.jsonl",
+          "record_id": "r32p0:pref:pair:d60fd1480f5f5111",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O2\\round-04.json"
+        },
+        {
+          "file": "reward/grpo_counterfactual.jsonl",
+          "record_id": "r32p0:reward:cf:d60fd1480f5f5111",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O2\\round-04.json"
+        },
+        {
+          "file": "reward/grpo_counterfactual.jsonl",
+          "record_id": "r32p0:reward:cf:d60fd1480f5f5111",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O2\\round-04.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-22-legal_plan",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O2\\round-04.json"
+        },
+        {
+          "file": "eval/candidates_extra.jsonl",
+          "record_id": "r32p0:eval:candidate:r32x-08-opportunity_cost",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O2\\round-04.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-23-rule_attribution",
+      "record_ref": "opportunity/C/r04/O3/round-04.json",
+      "records": [
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:d37ae7a1c3a8f766",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\case-04\\model-evidence\\raw\\batch-O3\\01_a-simulated-O3_r4c1.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:d37ae7a1c3a8f766",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\round-04.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:d37ae7a1c3a8f766",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\case-04\\model-evidence\\raw\\batch-O3\\01_a-simulated-O3_r4c1.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:d37ae7a1c3a8f766",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\round-04.json"
+        },
+        {
+          "file": "preference/pairs.jsonl",
+          "record_id": "r32p0:pref:pair:a3646693a6711e8e",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\round-04.json"
+        },
+        {
+          "file": "preference/pairs.jsonl",
+          "record_id": "r32p0:pref:pair:a3646693a6711e8e",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\round-04.json"
+        },
+        {
+          "file": "reward/grpo_counterfactual.jsonl",
+          "record_id": "r32p0:reward:cf:a3646693a6711e8e",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\round-04.json"
+        },
+        {
+          "file": "reward/grpo_counterfactual.jsonl",
+          "record_id": "r32p0:reward:cf:a3646693a6711e8e",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\round-04.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-23-rule_attribution",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\round-04.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-24-legal_plan",
+      "record_ref": "opportunity-retry/B/r05/O0/round-05.json",
+      "records": [
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:eeefd1cf39c9aa2a",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity-retry\\B\\r05\\O0\\case-05\\model-evidence\\raw\\batch-O0\\01_a-simulated-O0_r5c1.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:eeefd1cf39c9aa2a",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity-retry\\B\\r05\\O0\\round-05.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:eeefd1cf39c9aa2a",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity-retry\\B\\r05\\O0\\case-05\\model-evidence\\raw\\batch-O0\\01_a-simulated-O0_r5c1.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:eeefd1cf39c9aa2a",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity-retry\\B\\r05\\O0\\round-05.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-24-legal_plan",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity-retry\\B\\r05\\O0\\round-05.json"
+        }
+      ]
+    },
+    {
+      "item_uid": "p4-25-legal_plan",
+      "record_ref": "opportunity-retry/C/r04/O1/round-04.json",
+      "records": [
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:19e044775867e74f",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity-retry\\C\\r04\\O1\\case-04\\model-evidence\\raw\\batch-O1\\01_a-simulated-O1_r4c1.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:19e044775867e74f",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity-retry\\C\\r04\\O1\\round-04.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:19e044775867e74f",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity-retry\\C\\r04\\O1\\case-04\\model-evidence\\raw\\batch-O1\\01_a-simulated-O1_r4c1.json"
+        },
+        {
+          "file": "sft/feedback_stop.jsonl",
+          "record_id": "r32p0:sft:fb:19e044775867e74f",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity-retry\\C\\r04\\O1\\round-04.json"
+        },
+        {
+          "file": "eval/specialty_34.jsonl",
+          "record_id": "r32p0:eval:item:p4-25-legal_plan",
+          "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity-retry\\C\\r04\\O1\\round-04.json"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "items_with_overlap_in_datasets": 30,
+    "note": "34 题自身与 pair_validation 不计入训练数据重叠；训练前可按题剔除对应 SFT/偏好/奖励行。"
+  },
+  "note": "每个 34 题条目被哪些数据集行以 record/dir/sha 级引用；用于训练/评估隔离。"
+}

@@ -1,0 +1,30 @@
+# R32-P0 交付物入库策略：大文件/可再生成文件不入 Git，交付包见
+# 配套材料/项目工作资料/2026-11-24_R32-P0/（package_delivery.py 生成）
+data/*.sqlite
+data/*.sqlite-wal
+data/*.sqlite-shm
+data/*.bak.sqlite
+data/source_index.json
+
+# 原始提取 JSONL 体积大且可由 extract_*.py 从原始资产重建；入库保留 summary/coverage/selfcheck/脚本
+extraction/local/*.jsonl
+extraction/swanlab_qwen/*.jsonl
+extraction/modern/*.jsonl
+extraction/*/raw/
+extraction/*/_cache/
+extraction/*/__pycache__/
+extraction/*/*.pyc
+extraction/local/_recon_out.txt
+extraction/*/_probe*.py
+extraction/*/_patch*.py
+
+# 工作区中间产物
+work/file_inventory.jsonl.gz*
+work/*.jsonl.gz
+work/patch_*.py
+work/notes_*.md
+
+# KB/数据集构建中间产物
+kb/seeds/*.jsonl.bak
+kb/__pycache__/
+datasets/__pycache__/

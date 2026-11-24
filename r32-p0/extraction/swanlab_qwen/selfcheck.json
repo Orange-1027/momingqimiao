@@ -1,0 +1,278 @@
+{
+  "checked_at": "2026-11-24T15:20:18+08:00",
+  "files": {
+    "swanlab_runs.jsonl": {
+      "file": "swanlab_runs.jsonl",
+      "exists": true,
+      "size_bytes": 551714,
+      "records": 99,
+      "parse_errors": [],
+      "n_parse_errors": 0,
+      "unique_record_id": 99,
+      "duplicate_record_id_samples": [],
+      "missing_common_fields": 0,
+      "wrong_kind": 0,
+      "empty_source_refs": 0,
+      "ok": true
+    },
+    "qwen_calls.jsonl": {
+      "file": "qwen_calls.jsonl",
+      "exists": true,
+      "size_bytes": 2495738,
+      "records": 700,
+      "parse_errors": [],
+      "n_parse_errors": 0,
+      "unique_record_id": 700,
+      "duplicate_record_id_samples": [],
+      "missing_common_fields": 0,
+      "wrong_kind": 0,
+      "empty_source_refs": 0,
+      "ok": true
+    },
+    "qwen_round_records.jsonl": {
+      "file": "qwen_round_records.jsonl",
+      "exists": true,
+      "size_bytes": 1443675,
+      "records": 557,
+      "parse_errors": [],
+      "n_parse_errors": 0,
+      "unique_record_id": 557,
+      "duplicate_record_id_samples": [],
+      "missing_common_fields": 0,
+      "wrong_kind": 0,
+      "empty_source_refs": 0,
+      "ok": true
+    },
+    "eval_items.jsonl": {
+      "file": "eval_items.jsonl",
+      "exists": true,
+      "size_bytes": 182760,
+      "records": 34,
+      "parse_errors": [],
+      "n_parse_errors": 0,
+      "unique_record_id": 34,
+      "duplicate_record_id_samples": [],
+      "missing_common_fields": 0,
+      "wrong_kind": 0,
+      "empty_source_refs": 0,
+      "ok": true
+    },
+    "dataset_seeds.jsonl": {
+      "file": "dataset_seeds.jsonl",
+      "exists": true,
+      "size_bytes": 80988,
+      "records": 60,
+      "parse_errors": [],
+      "n_parse_errors": 0,
+      "unique_record_id": 60,
+      "duplicate_record_id_samples": [],
+      "missing_common_fields": 0,
+      "wrong_kind": 0,
+      "empty_source_refs": 0,
+      "ok": true
+    },
+    "missing_assets.jsonl": {
+      "file": "missing_assets.jsonl",
+      "exists": true,
+      "size_bytes": 30604,
+      "records": 28,
+      "parse_errors": [],
+      "n_parse_errors": 0,
+      "unique_record_id": 28,
+      "duplicate_record_id_samples": [],
+      "missing_common_fields": 0,
+      "wrong_kind": 0,
+      "empty_source_refs": 0,
+      "ok": true
+    }
+  },
+  "swanlab": {
+    "n_runs": 99,
+    "by_project": {
+      "zhixun-momingqimiao-2026/zhixun-engine-pre": 14,
+      "zhixun-momingqimiao-2026/zhixun-engine": 85
+    },
+    "api_counts": {
+      "zhixun-momingqimiao-2026/zhixun-engine-pre": 14,
+      "zhixun-momingqimiao-2026/zhixun-engine": 85
+    },
+    "project_counts_match_api": true,
+    "runs_by_kind": {
+      "training": 34,
+      "connectivity-only": 2,
+      "system": 5,
+      "qwen": 1,
+      "summary": 12,
+      "archive": 45
+    },
+    "unique_run_ids": 99,
+    "n_with_url": 99,
+    "n_with_config": 98,
+    "n_with_summary": 98,
+    "n_linked": 90,
+    "state_counts": {
+      "FINISHED": 98,
+      "RUNNING": 1
+    }
+  },
+  "qwen_calls": {
+    "n_calls_total": 700,
+    "n_gateway": 547,
+    "n_local_mock": 153,
+    "status_counts": {
+      "success": 503,
+      "timeout": 30,
+      "rejected": 150,
+      "error": 17
+    },
+    "gateway_status_counts": {
+      "success": 500,
+      "timeout": 30,
+      "error": 17
+    },
+    "n_gateway_failures": 47,
+    "n_gateway_timeout": 30,
+    "n_gateway_error": 17,
+    "tokens_in_gateway": 1260609,
+    "tokens_out_gateway": 134233,
+    "tokens_total_gateway": 1394842,
+    "latency_total_s_gateway": 11155.555,
+    "request_sha_recomputed": 653,
+    "request_sha_recorded_compared": 246,
+    "request_sha_match": 246,
+    "response_sha_checked": 438,
+    "response_sha_match": 438,
+    "response_sha_mismatch": 0,
+    "responses_with_text": 442,
+    "models": {
+      "Qwen/Qwen3.8-27B": 561,
+      "Qwen/Qwen3.5-4B": 81
+    },
+    "rounds": {
+      "D4": 7,
+      "D5": 2,
+      "D5R5": 6,
+      "D5R6": 3,
+      "D5R7": 3,
+      "R14": 35,
+      "R17": 39,
+      "R18": 7,
+      "R19": 15,
+      "R23": 3,
+      "R25": 124,
+      "R26": 150,
+      "R27": 30,
+      "R28": 60,
+      "R31-P12": 18,
+      "R31-P2": 91,
+      "R31-P3": 57,
+      "R31-P4": 50
+    },
+    "n_identity_duplicate_calls": 136,
+    "n_unique_gateway_request_response": 412,
+    "call_uids_unique": true
+  },
+  "qwen_round_records": {
+    "n_steps": 557,
+    "step_kinds": {
+      "decision": 557
+    },
+    "decided_by": {
+      "qwen": 404,
+      "none": 153
+    },
+    "rounds": {
+      "D4": 7,
+      "D5": 2,
+      "D5R5": 6,
+      "D5R6": 1,
+      "D5R7": 1,
+      "R14": 35,
+      "R17": 31,
+      "R18": 2,
+      "R19": 5,
+      "R23": 3,
+      "R25": 124,
+      "R26": 150,
+      "R27": 30,
+      "R28": 60,
+      "R31-P12": 4,
+      "R31-P2": 22,
+      "R31-P3": 45,
+      "R31-P4": 29
+    }
+  },
+  "eval_items": {
+    "n_items": 34,
+    "n_p3": 9,
+    "n_p4": 25,
+    "sha256_verified": 34,
+    "p4_raw_evidence_checked": 40,
+    "p4_raw_evidence_sha_match": 40,
+    "all_sha_ok": true,
+    "abilities": [
+      "attribution",
+      "evidence_attribution",
+      "experience",
+      "feedback_revision",
+      "legal_plan",
+      "metrics",
+      "model_selection",
+      "opportunity_cost",
+      "revision",
+      "rule_attribution",
+      "schema",
+      "stop_cost",
+      "stop_opportunity"
+    ],
+    "standard_invariant_34": true
+  },
+  "missing_assets": {
+    "n": 28,
+    "by_reason": {
+      "never_saved": 16,
+      "external_only": 1,
+      "overwritten": 2,
+      "unknown": 9
+    }
+  },
+  "dataset_seeds": {
+    "n_seeds": 60,
+    "n_usable": 31,
+    "by_kind": {
+      "raw": 42,
+      "sft": 15,
+      "eval": 3
+    },
+    "by_round": {
+      "R31-P4": 5,
+      "R27": 2,
+      "R31-P2": 13,
+      "R31-P3": 2,
+      "R17": 1,
+      "R31-P12": 4,
+      "R26": 6,
+      "R14": 12,
+      "D5R5": 2,
+      "D5": 1,
+      "R28": 2,
+      "R25": 4
+    }
+  },
+  "reconciliation": {
+    "r31_model_evidence_calls_jsonl": 216,
+    "r31_calls_extracted": 216,
+    "r17_ledger_calls": 30,
+    "r17_calls_extracted": 30,
+    "r25_manifest_total_tokens": 43569,
+    "r25_final_calls_tokens": 43569,
+    "r25_final_manifest_calls": 30,
+    "r25_final_extracted_calls": 30
+  },
+  "secret_scan": {
+    "matches": [],
+    "n_matches": 0,
+    "ok": true
+  },
+  "ok": true
+}

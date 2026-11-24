@@ -1,0 +1,409 @@
+{
+  "generated_at": "2026-11-24T15:49:43+08:00",
+  "dir": "D:\\zhixun-engine\\outputs\\r32-p0-worktree\\r32-p0\\datasets",
+  "summary_generated_at": "2026-11-24T15:47:51+08:00",
+  "summary_headline": {
+    "sft_samples": 234,
+    "sft_high_quality": 233,
+    "preference_pairs_total": 4,
+    "preference_pairs_valid": 4,
+    "reward_records": 49,
+    "eval_34": 34,
+    "eval_candidates_extra": 14,
+    "sft_label_kind_distribution": {
+      "raw_fact": 204,
+      "curated_label": 30
+    },
+    "sft_quality_grade_distribution": {
+      "A": 128,
+      "B": 105,
+      "C": 1
+    },
+    "sft_overlap_withheld_recommended": 47,
+    "qwen_posttraining_ready": false
+  },
+  "summary_temporal_leakage_check": {
+    "pass": true,
+    "n_errors": 0,
+    "n_warnings": 6,
+    "checks": {
+      "structure": true,
+      "traceability": true,
+      "temporal_leakage": true,
+      "terminal_isolation": true,
+      "eval_overlap_declared": true,
+      "pair_validation": true,
+      "eval_34_sha256": true
+    },
+    "report": "checks/leakage_report.json"
+  },
+  "summary_selfcheck": {
+    "n_errors": 0,
+    "n_warnings": 0,
+    "n_record_ids": 339,
+    "errors": [],
+    "warnings": []
+  },
+  "manifest_generated_at": "2026-11-24T15:47:51+08:00",
+  "manifest_file_count": 8,
+  "manifest_sha_verified": [
+    {
+      "path": "sft/industrial_facts.jsonl",
+      "declared": "770ce031652ec3044493510b18a361ca0d4ef7c517a8d90f15c24174c83a7de5",
+      "actual": "770ce031652ec3044493510b18a361ca0d4ef7c517a8d90f15c24174c83a7de5",
+      "match": true,
+      "records_declared": 74,
+      "leakage_check": true,
+      "n_leakage_errors": 0
+    },
+    {
+      "path": "sft/diagnosis_planning.jsonl",
+      "declared": "64e4ce02d9c7d7d7fa09fe03a707af8299c2355ca7a101dce067f4aeeab8d39c",
+      "actual": "64e4ce02d9c7d7d7fa09fe03a707af8299c2355ca7a101dce067f4aeeab8d39c",
+      "match": true,
+      "records_declared": 94,
+      "leakage_check": true,
+      "n_leakage_errors": 0
+    },
+    {
+      "path": "sft/feedback_stop.jsonl",
+      "declared": "8a8c00c4e36f833b8828361362d2ae5e85c24765d86278d773f8c26f72160eef",
+      "actual": "8a8c00c4e36f833b8828361362d2ae5e85c24765d86278d773f8c26f72160eef",
+      "match": true,
+      "records_declared": 66,
+      "leakage_check": true,
+      "n_leakage_errors": 0
+    },
+    {
+      "path": "preference/pairs.jsonl",
+      "declared": "3cda54e4097e8ee103cc3b380c3676dadbb10287ce4f18367c1e9bf0a4103cbb",
+      "actual": "3cda54e4097e8ee103cc3b380c3676dadbb10287ce4f18367c1e9bf0a4103cbb",
+      "match": true,
+      "records_declared": 4,
+      "leakage_check": true,
+      "n_leakage_errors": 0
+    },
+    {
+      "path": "preference/pair_validation.jsonl",
+      "declared": "c00d0174a3489a05d8c16084792f050d3b83a783493d700dfd7cfcfd8975da5e",
+      "actual": "c00d0174a3489a05d8c16084792f050d3b83a783493d700dfd7cfcfd8975da5e",
+      "match": true,
+      "records_declared": 4,
+      "leakage_check": true,
+      "n_leakage_errors": 0
+    },
+    {
+      "path": "reward/grpo_counterfactual.jsonl",
+      "declared": "d7641333bcf8ec5ef162d3227ca316b52197395db702ea3e44ce94753431892d",
+      "actual": "d7641333bcf8ec5ef162d3227ca316b52197395db702ea3e44ce94753431892d",
+      "match": true,
+      "records_declared": 49,
+      "leakage_check": true,
+      "n_leakage_errors": 0
+    },
+    {
+      "path": "eval/specialty_34.jsonl",
+      "declared": "f83070d7c9192c32c53ba7b6fa8986c5ca99e5e540113a3b570acf0a663a4aa2",
+      "actual": "f83070d7c9192c32c53ba7b6fa8986c5ca99e5e540113a3b570acf0a663a4aa2",
+      "match": true,
+      "records_declared": 34,
+      "leakage_check": true,
+      "n_leakage_errors": 0
+    },
+    {
+      "path": "eval/candidates_extra.jsonl",
+      "declared": "46270b686211c411b17e48e43ccceab64ce7fa9cf30df86f0f5a869905ac5d4c",
+      "actual": "46270b686211c411b17e48e43ccceab64ce7fa9cf30df86f0f5a869905ac5d4c",
+      "match": true,
+      "records_declared": 14,
+      "leakage_check": true,
+      "n_leakage_errors": 0
+    }
+  ],
+  "files": {
+    "sft/industrial_facts.jsonl": {
+      "path": "sft\\industrial_facts.jsonl",
+      "rows": 74,
+      "bad_json": 0,
+      "dup_ids": 0,
+      "records_missing_task": 0,
+      "records_without_temporal_available_at_or_before": 74,
+      "label_kind": {
+        "raw_fact": 50,
+        "curated_label": 24
+      },
+      "quality_grade": {
+        "A": 50,
+        "B": 24
+      },
+      "overlap_flagged_rows": 0,
+      "bad_message_roles": 0,
+      "bad_message_roles_examples": [],
+      "round_values_top": {
+        "None": 74
+      },
+      "temporal_field_presence": {}
+    },
+    "sft/diagnosis_planning.jsonl": {
+      "path": "sft\\diagnosis_planning.jsonl",
+      "rows": 94,
+      "bad_json": 0,
+      "dup_ids": 0,
+      "records_missing_task": 0,
+      "records_without_temporal_available_at_or_before": 94,
+      "label_kind": {
+        "raw_fact": 94
+      },
+      "quality_grade": {
+        "B": 58,
+        "A": 35,
+        "C": 1
+      },
+      "overlap_flagged_rows": 25,
+      "bad_message_roles": 0,
+      "bad_message_roles_examples": [],
+      "round_values_top": {
+        "None": 94
+      },
+      "temporal_field_presence": {}
+    },
+    "sft/feedback_stop.jsonl": {
+      "path": "sft\\feedback_stop.jsonl",
+      "rows": 66,
+      "bad_json": 0,
+      "dup_ids": 0,
+      "records_missing_task": 0,
+      "records_without_temporal_available_at_or_before": 66,
+      "label_kind": {
+        "raw_fact": 60,
+        "curated_label": 6
+      },
+      "quality_grade": {
+        "A": 43,
+        "B": 23
+      },
+      "overlap_flagged_rows": 27,
+      "bad_message_roles": 0,
+      "bad_message_roles_examples": [],
+      "round_values_top": {
+        "None": 66
+      },
+      "temporal_field_presence": {}
+    },
+    "eval/specialty_34.jsonl": {
+      "rows": 34,
+      "bad_json": 0,
+      "dup_ids": 0,
+      "top_fields": {
+        "ability": 34,
+        "derivation": 34,
+        "extra": 34,
+        "item_uid": 34,
+        "kind": 34,
+        "overlap_flags": 34,
+        "provenance": 34,
+        "question": 34,
+        "record_id": 34,
+        "record_ref": 34,
+        "rubric": 34,
+        "schema_version": 34,
+        "sha256": 34,
+        "source_stage": 34,
+        "use": 34
+      }
+    },
+    "eval/candidates_extra.jsonl": {
+      "rows": 14,
+      "bad_json": 0,
+      "dup_ids": 0,
+      "top_fields": {
+        "ability": 14,
+        "derivation": 14,
+        "expected_points": 14,
+        "extra": 14,
+        "item_uid": 14,
+        "kind": 14,
+        "overlap_flags": 14,
+        "provenance": 14,
+        "question": 14,
+        "record_id": 14,
+        "record_ref": 14,
+        "rubric": 14,
+        "schema_version": 14,
+        "sha256": 14,
+        "source_stage": 14,
+        "use": 14
+      }
+    },
+    "reward/grpo_counterfactual.jsonl": {
+      "rows": 49,
+      "bad_json": 0,
+      "dup_ids": 0,
+      "top_fields": {
+        "dataset": 49,
+        "derivation": 49,
+        "evidence_refs": 49,
+        "grpo": 49,
+        "kind": 49,
+        "label_kind": 49,
+        "notes": 49,
+        "overlap_flags": 49,
+        "protocol_tag": 49,
+        "provenance": 49,
+        "record_id": 49,
+        "record_type": 49,
+        "repeatability": 49,
+        "reward_definition": 49,
+        "schema_version": 49,
+        "source_round": 49,
+        "task": 49,
+        "used_for_training_recommended": 49,
+        "state": 42,
+        "repeated_runs": 36
+      }
+    }
+  },
+  "preference": {
+    "pairs": 4,
+    "valid_flag_true": 0,
+    "same_parent_sha_pairs": 4,
+    "same_budget_pairs": 2,
+    "both_sides_have_metrics": 4,
+    "invalid_examples": [
+      {
+        "row": 0,
+        "pair_id": "B-r01-device_balanced-vs-natural",
+        "strict_valid": null,
+        "overlap_flags": [
+          "overlaps_specialty_eval",
+          "single_execution"
+        ],
+        "budget_equal": true,
+        "failed_checks": null
+      },
+      {
+        "row": 1,
+        "pair_id": "B-r05-stop-vs-continue",
+        "strict_valid": null,
+        "overlap_flags": [
+          "overlaps_specialty_eval",
+          "counterfactual_executed_separately"
+        ],
+        "budget_equal": false,
+        "failed_checks": null
+      },
+      {
+        "row": 2,
+        "pair_id": "C-r04-stop-vs-continue",
+        "strict_valid": null,
+        "overlap_flags": [
+          "overlaps_specialty_eval",
+          "counterfactual_executed_separately"
+        ],
+        "budget_equal": false,
+        "failed_checks": null
+      },
+      {
+        "row": 3,
+        "pair_id": "C-r04-revision-hgb-vs-overestimate_mlp",
+        "strict_valid": null,
+        "overlap_flags": [
+          "overlaps_specialty_eval",
+          "feedback_stage_action_pair"
+        ],
+        "budget_equal": true,
+        "failed_checks": null
+      }
+    ],
+    "pair_validation_summary": {}
+  },
+  "leakage_report": {
+    "checker": "check_leakage.py:v1",
+    "files": {
+      "sft/industrial_facts.jsonl": {
+        "pass": true,
+        "n_errors": 0,
+        "n_warnings": 0,
+        "overlap_rows": 0,
+        "error_examples": []
+      },
+      "sft/diagnosis_planning.jsonl": {
+        "pass": true,
+        "n_errors": 0,
+        "n_warnings": 0,
+        "overlap_rows": 36,
+        "error_examples": []
+      },
+      "sft/feedback_stop.jsonl": {
+        "pass": true,
+        "n_errors": 0,
+        "n_warnings": 6,
+        "overlap_rows": 30,
+        "error_examples": []
+      },
+      "preference/pairs.jsonl": {
+        "pass": true,
+        "n_errors": 0,
+        "n_warnings": 0,
+        "overlap_rows": 6,
+        "error_examples": []
+      },
+      "preference/pair_validation.jsonl": {
+        "pass": true,
+        "n_errors": 0,
+        "n_warnings": 0,
+        "overlap_rows": 0,
+        "error_examples": []
+      },
+      "reward/grpo_counterfactual.jsonl": {
+        "pass": true,
+        "n_errors": 0,
+        "n_warnings": 0,
+        "overlap_rows": 6,
+        "error_examples": []
+      },
+      "eval/specialty_34.jsonl": {
+        "pass": true,
+        "n_errors": 0,
+        "n_warnings": 0,
+        "overlap_rows": 34,
+        "error_examples": []
+      },
+      "eval/candidates_extra.jsonl": {
+        "pass": true,
+        "n_errors": 0,
+        "n_warnings": 0,
+        "overlap_rows": 5,
+        "error_examples": []
+      }
+    },
+    "failing_files": {},
+    "summary_pass_field": true,
+    "summary_selfcheck_n_errors": 0,
+    "consistency": {
+      "summary_pass_null_but_leak_errors": false,
+      "summary_selfcheck_0_vs_leak_errors": false
+    }
+  },
+  "source_overlap_matrix": {
+    "preference_pairs_overlap_declared": 4,
+    "preference_pairs_overlap_detail_count": 4,
+    "consistent": true,
+    "sft_diagnosis_overlap_rows": 23,
+    "sft_feedback_overlap_rows": 23,
+    "eval_candidates_extra_overlap_sources": 5
+  },
+  "eval34_declared_sha_verified": 34,
+  "temporal_marker_scan": {
+    "eval\\candidates_extra.jsonl::terminal": 14,
+    "eval\\specialty_34.jsonl::terminal": 34,
+    "preference\\pair_validation.jsonl::terminal": 4,
+    "preference\\pair_validation.jsonl::锁定终测": 4,
+    "preference\\pairs.jsonl::terminal": 4,
+    "reward\\grpo_counterfactual.jsonl::terminal": 4,
+    "sft\\feedback_stop.jsonl::terminal": 5,
+    "sft\\feedback_stop.jsonl::锁定终测": 6,
+    "sft\\industrial_facts.jsonl::锁定终测": 74,
+    "sft\\industrial_facts.jsonl::terminal": 6
+  }
+}

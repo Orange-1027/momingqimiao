@@ -1,0 +1,40 @@
+{
+  "family": "r29",
+  "counts": {
+    "containers": 21,
+    "experiments": 17,
+    "steps": 100,
+    "candidates": 83,
+    "lineage": 70,
+    "missing": 1
+  },
+  "roots": [
+    {
+      "root": "r29-a-on-demand-20261124",
+      "found": true,
+      "units": 2
+    },
+    {
+      "root": "r29-b-on-demand-20261124",
+      "found": true,
+      "units": 3
+    },
+    {
+      "root": "r29-c-on-demand-20261124",
+      "found": true,
+      "units": 1
+    },
+    {
+      "root": "r29-c-full-replay-20261124",
+      "found": true,
+      "units": 2
+    },
+    {
+      "root": "r29-c-epoch-paired-20261124",
+      "found": true,
+      "units": 0
+    }
+  ],
+  "derived_at": "2026-11-24T15:23:02+08:00",
+  "derivation": "extract_modern.py:v1"
+}

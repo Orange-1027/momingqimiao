@@ -1,0 +1,228 @@
+{
+  "generated_at": "2026-11-24T15:50:23+08:00",
+  "sources": {
+    "trajectory_db": "D:\\zhixun-engine\\outputs\\r32-p0-worktree\\r32-p0\\data\\r32p0_experiments.sqlite",
+    "kb": "D:\\zhixun-engine\\outputs\\r32-p0-worktree\\r32-p0\\kb\\r32p0_kb.sqlite"
+  },
+  "counts": {
+    "files_indexed": 165525,
+    "report_assets": 1421,
+    "report_assets_docs": 1379,
+    "git_commits": 42,
+    "swanlab_runs": 99,
+    "swanlab_runs_by_kind": {
+      "archive": 45,
+      "connectivity-only": 2,
+      "qwen": 1,
+      "summary": 12,
+      "system": 5,
+      "training": 34
+    },
+    "experiment_units_total": 1491,
+    "experiment_units_training_related": 1337,
+    "real_industrial_training_units": 1143,
+    "real_training_by_task": {
+      "A": 556,
+      "B": 127,
+      "C": 165,
+      "mixed": 295
+    },
+    "real_training_by_round": {
+      "unknown": 3,
+      "D0": 17,
+      "D1": 4,
+      "D2": 55,
+      "R2": 47,
+      "D3": 4,
+      "D4": 17,
+      "R4": 166,
+      "D5": 17,
+      "R5": 116,
+      "R6": 16,
+      "R7": 12,
+      "R8": 6,
+      "R9": 25,
+      "R10": 6,
+      "R11": 3,
+      "R12": 2,
+      "R13": 4,
+      "R14": 23,
+      "R15": 16,
+      "R16": 6,
+      "R17": 94,
+      "R18": 99,
+      "R19": 80,
+      "R20": 6,
+      "R23": 5,
+      "R24": 10,
+      "R25": 35,
+      "R26": 23,
+      "R27": 9,
+      "R28": 29,
+      "R29": 17,
+      "R30": 6,
+      "R31": 165
+    },
+    "experiment_kind_distribution": {
+      "industrial_training_run": 1004,
+      "sdk_round": 188,
+      "qwen_session": 154,
+      "mock_run": 75,
+      "candidate_experiment": 69,
+      "eval_run": 1
+    },
+    "protocol_distribution": {
+      "R20_high_utilization": 368,
+      "pre_R20_legacy": 969,
+      "unknown": 154
+    },
+    "recoverable_full_trajectories_q2q3": 1009,
+    "recoverable_full_trajectories_q3": 631,
+    "quality_grade_distribution": {
+      "Q0": 6,
+      "Q1": 235,
+      "Q2": 399,
+      "Q3": 851
+    },
+    "steps": 11889,
+    "candidates": 9746,
+    "lineage_edges": 1020,
+    "experiments_with_steps": 1185,
+    "promotion_distribution": {
+      "failed": 5,
+      "held": 87,
+      "promoted": 673,
+      "rejected": 163,
+      "unknown": 563
+    },
+    "qwen_calls_total": 700,
+    "qwen_calls_gateway": 547,
+    "qwen_calls_gateway_success": 500,
+    "qwen_calls_by_status": {
+      "error": 17,
+      "rejected": 150,
+      "success": 503,
+      "timeout": 30
+    },
+    "qwen_tokens_total": 1394842,
+    "qwen_models": {
+      "Qwen/Qwen3.8-27B": 561,
+      "Qwen/Qwen3.5-4B": 81,
+      "null": 58
+    },
+    "qwen_calls_by_round": {
+      "D4": 7,
+      "D5": 2,
+      "D5R5": 6,
+      "D5R6": 3,
+      "D5R7": 3,
+      "R14": 35,
+      "R17": 39,
+      "R18": 7,
+      "R19": 15,
+      "R23": 3,
+      "R25": 124,
+      "R26": 150,
+      "R27": 30,
+      "R28": 60,
+      "R31-P12": 18,
+      "R31-P2": 91,
+      "R31-P3": 57,
+      "R31-P4": 50
+    },
+    "independent_legal_eval_states": 381,
+    "independent_legal_eval_states_independent_counter": 381,
+    "independent_legal_eval_states_by_task": {
+      "A": 211,
+      "B": 79,
+      "C": 91
+    },
+    "eval_items_34": 34,
+    "eval_items_by_stage": {
+      "P3": 9,
+      "P4": 25
+    },
+    "missing_assets": 582,
+    "dataset_assets": 643,
+    "knowledge_items": 124,
+    "knowledge_by_category": {
+      "comparison": 17,
+      "constraint": 15,
+      "failure": 26,
+      "mechanism": 23,
+      "procedure": 24,
+      "risk_boundary": 4,
+      "success": 15
+    },
+    "knowledge_by_task": {
+      "A": 25,
+      "B": 22,
+      "C": 20,
+      "common": 14,
+      "harness": 43
+    },
+    "knowledge_items_with_evidence": null,
+    "sft_candidates": 234,
+    "preference_pairs_valid": 4,
+    "reward_records": 49,
+    "dataset_counts": {
+      "sft_samples": 234,
+      "preference_pairs_total": 4,
+      "preference_pairs_valid": 4,
+      "reward_records": 49,
+      "eval_34": 34,
+      "eval_candidates_extra": 14
+    },
+    "independent_legal_eval_states_db_fitval": 59,
+    "independent_legal_eval_states_by_protocol": {
+      "pre_R20_legacy": 149,
+      "unknown": 1,
+      "R20_high_utilization": 231
+    },
+    "independent_legal_eval_states_by_task_independent": {
+      "A": 211,
+      "B": 79,
+      "C": 91
+    },
+    "independent_legal_eval_states_by_protocol_independent": {
+      "pre_R20_legacy": 149,
+      "unknown": 1,
+      "R20_high_utilization": 231
+    }
+  },
+  "definitions": {
+    "experiment_units_total": "统一实验库中的实验单元总数（含 qwen_session 会话 stub；不含 SwanLab run）",
+    "real_industrial_training_units": "有工业数据+训练产物/训练记录+工业验证指标，且非 mock/smoke/preflight/compat/eval-only 的实验单元",
+    "recoverable_full_trajectories": "quality_grade Q2/Q3 且至少 1 条轨迹步（或容器完整）的实验单元",
+    "independent_legal_eval_states": "按 (task, fit_sha256, validation_sha256, protocol) 去重的可核验评估状态数（不区分是否同一链）",
+    "knowledge_items": "知识库中通过证据校验的知识条目数",
+    "sft_candidates": "SFT 候选样本总数（全部为候选资产，未用于训练）",
+    "preference_pairs_valid": "通过同父/同投影/同预算/同口径校验的严格有效偏好对",
+    "qwen_gateway_calls": "真实 PyTRiO Gateway 调用数（local_mock 不计）"
+  },
+  "reconciliation": {
+    "independent_training_events_deduped": 950,
+    "independent_training_events_by_task": {
+      "A": 465,
+      "B": 233,
+      "C": 252
+    },
+    "independent_distinct_checkpoints": 920,
+    "independent_parent_validation_states": 381,
+    "training_json_files_scanned": 14451,
+    "note": "independent counter dedupes by (task, train_sha, val_sha, parent, checkpoint, lr, steps); experiment_units counts chains/runs as units, so units >= events is expected when a unit contains one trained candidate or when several units are copies of one training event."
+  },
+  "acceptance_gate": {
+    "qwen_posttraining_ready": false,
+    "reasons": [
+      "所有训练数据均为候选资产，需 Sol 独立审计后决定准入",
+      "偏好对数量与跨任务/跨链留出仍有限，需补充独立合法机会",
+      "本轮禁止启动 SFT/DPO/GRPO，未做训练准入验证"
+    ],
+    "pending_data": [
+      "更多同父同预算的真实反事实对（当前仅少量严格有效）",
+      "跨设备/跨工况独立合法状态（B/C 的 OOD 与冻结公开验证）",
+      "低方差、可重复、计入风险与训练开销的工件级奖励轨迹（GRPO 前提）"
+    ]
+  }
+}

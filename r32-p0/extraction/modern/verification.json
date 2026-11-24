@@ -1,0 +1,953 @@
+{
+  "checks": [
+    {
+      "unit": "experiment",
+      "id": "exp:modern:c7c82cfb5bdbc56c",
+      "path": "r25-runs/R25-A1-hist_equal",
+      "ok": true,
+      "check": "rounds.jsonl rows=10 vs extra.rounds_present=10",
+      "family": "r25"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:99fa7b543984055a",
+      "path": "r25-runs/R25-C2-ep2",
+      "ok": true,
+      "check": "rounds.jsonl rows=10 vs extra.rounds_present=10",
+      "family": "r25"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:9164c98aa8742289",
+      "path": "r25-final-20261123/E2-C",
+      "ok": true,
+      "check": "rounds.jsonl rows=10 vs extra.rounds_present=10",
+      "family": "r25"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:4f59c35898a1a825",
+      "path": "r25-runs/R25-A1-hist_equal/rounds.jsonl",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r25"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:a7a4fe3b8a58cb55",
+      "path": "r25-runs/R25-C2-ep2/host-state/round-07/C-r02",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r25"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:4e8ba937897309e6",
+      "path": "r25-final-20261123/E2-C/host-state/round-10/C-r10",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r25"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:74ce5793065649a9",
+      "path": "r25-runs/R25-A1-hist_equal/artifacts/r25-R25-A1-hist_equal-A-candidate-r01/checkpoint.npz",
+      "ok": true,
+      "check": "artifact sha match=True",
+      "family": "r25"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:afc7194cd88242b4",
+      "path": "r25-runs/R25-B7-matched_r2_guard/work/sdk-B-r1-tl54figq/candidate/checkpoint.npz",
+      "ok": true,
+      "check": "artifact sha match=True",
+      "family": "r25"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:b3d48d690f1e94a7",
+      "path": "r25-final-20261123/E2-C/work/sdk-C-r9-e1skaa2v/candidate/checkpoint.npz",
+      "ok": true,
+      "check": "artifact sha match=True",
+      "family": "r25"
+    },
+    {
+      "unit": "container",
+      "id": "local_fs:run_container:f77d8a864ee08156",
+      "path": "r25-runs",
+      "ok": true,
+      "check": "container path exists",
+      "family": "r25"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:8f39368a556cc684",
+      "path": "r25-analysis/A/ablations.json",
+      "ok": true,
+      "check": "source exists",
+      "family": "r25-analysis"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:63991eb4a0d8601e",
+      "path": "r25-analysis/B/ablations.json",
+      "ok": true,
+      "check": "source exists",
+      "family": "r25-analysis"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:ac918b4b3921061a",
+      "path": "r25-analysis/C/offline_ablation_c.json",
+      "ok": true,
+      "check": "source exists",
+      "family": "r25-analysis"
+    },
+    {
+      "unit": "container",
+      "id": "local_fs:run_container:71002a0b2e10cd39",
+      "path": "r25-analysis",
+      "ok": true,
+      "check": "container path exists",
+      "family": "r25-analysis"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:6504c71cd6c1e390",
+      "path": "r25-smoke/E1/A",
+      "ok": true,
+      "check": "rounds.jsonl rows=10 vs extra.rounds_present=10",
+      "family": "r25-smoke"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:41c48d5450376c34",
+      "path": "r25-smoke/E1/A/rounds.jsonl",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r25-smoke"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:9781fe63a6718abf",
+      "path": "r25-smoke/E1/A/host-state/round-07/A-r02",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r25-smoke"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:f8180a25d9176cf4",
+      "path": "r25-smoke/E1/A/host-state/round-10/A-r10",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r25-smoke"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:7f734fed3c8b70d4",
+      "path": "r25-smoke/E1/A/artifacts/r24-E1-A-candidate-r01/checkpoint.npz",
+      "ok": true,
+      "check": "artifact sha match=True",
+      "family": "r25-smoke"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:948027dfa19b57d5",
+      "path": "r25-smoke/E1/A/work/sdk-A-r1-dv6h3jiy/candidate/checkpoint.npz",
+      "ok": true,
+      "check": "artifact sha match=True",
+      "family": "r25-smoke"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:cb07b940cc97d722",
+      "path": "r25-smoke/E1/A/work/sdk-A-r9-8q3g0sfj/candidate/checkpoint.npz",
+      "ok": true,
+      "check": "artifact sha match=True",
+      "family": "r25-smoke"
+    },
+    {
+      "unit": "container",
+      "id": "local_fs:run_container:1d90264e497a9d03",
+      "path": "r25-smoke",
+      "ok": true,
+      "check": "container path exists",
+      "family": "r25-smoke"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:00a5ba173bead3d4",
+      "path": "r26-runs/R26-A1-hist_share50",
+      "ok": true,
+      "check": "rounds.jsonl rows=10 vs extra.rounds_present=10",
+      "family": "r26"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:c8b5081a52a6dfb4",
+      "path": "r26-runs/R26-C1-ep5_overest12",
+      "ok": true,
+      "check": "rounds.jsonl rows=10 vs extra.rounds_present=10",
+      "family": "r26"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:8e161d0ade34b83e",
+      "path": "r26-final-20261123/E2-C",
+      "ok": true,
+      "check": "rounds.jsonl rows=10 vs extra.rounds_present=10",
+      "family": "r26"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:e1e862fcfa097a28",
+      "path": "r26-runs/R26-A1-hist_share50/rounds.jsonl",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r26"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:0a520bce398870a3",
+      "path": "r26-runs/R26-C1-ep5_overest12/host-state/round-07/C-r02",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r26"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:c9931a42d3ba6975",
+      "path": "r26-final-20261123/E2-C/host-state/round-10/C-r10",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r26"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:926babf5fe60ee64",
+      "path": "r26-runs/R26-A1-hist_share50/artifacts/r25-R26-A1-hist_share50-A-candidate-r01/checkpoint.npz",
+      "ok": true,
+      "check": "artifact sha match=True",
+      "family": "r26"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:90d4af93f5aa7a8d",
+      "path": "r26-runs/R26-B6-long15_noguard_diag/work/sdk-B-r1-amojjzf0/candidate/checkpoint.npz",
+      "ok": true,
+      "check": "artifact sha match=True",
+      "family": "r26"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:b709d00f6c9d0208",
+      "path": "r26-final-20261123/E2-C/work/sdk-C-r9-ampx4dnc/candidate/checkpoint.npz",
+      "ok": true,
+      "check": "artifact sha match=True",
+      "family": "r26"
+    },
+    {
+      "unit": "container",
+      "id": "local_fs:run_container:5dee7627b3c5707b",
+      "path": "r26-runs",
+      "ok": true,
+      "check": "container path exists",
+      "family": "r26"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:4b59450a74bda9dd",
+      "path": "r27-runs/R27-B-test2",
+      "ok": true,
+      "check": "rounds.jsonl rows=10 vs extra.rounds_present=10",
+      "family": "r27"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:ad05d58d7d7923de",
+      "path": "r27-final-20261123/E1f-B",
+      "ok": true,
+      "check": "rounds.jsonl rows=10 vs extra.rounds_present=10",
+      "family": "r27"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:50967c071ee69911",
+      "path": "r27-final-20261123/E2-C",
+      "ok": true,
+      "check": "rounds.jsonl rows=10 vs extra.rounds_present=10",
+      "family": "r27"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:c407b1380af652dc",
+      "path": "r27-runs/R27-B-test2/rounds.jsonl",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r27"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:72a24c3c921b3eaf",
+      "path": "r27-final-20261123/E1f-B/rounds.jsonl",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r27"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:51f50bfb5296103f",
+      "path": "r27-final-20261123/E2-C/host-state/round-10/C-r10",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r27"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:11e8887764df7fab",
+      "path": "r27-runs/R27-B-test2/artifacts/r25-R27-B-test2-B-candidate-r01/checkpoint.npz",
+      "ok": true,
+      "check": "artifact sha match=True",
+      "family": "r27"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:eea51d4479de81c0",
+      "path": "r27-final-20261123/E1f-A/work/sdk-A-r6-4859dhke/candidate/checkpoint.npz",
+      "ok": true,
+      "check": "artifact sha match=True",
+      "family": "r27"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:27dc8e07a686214c",
+      "path": "r27-final-20261123/E2-C/work/sdk-C-r9-hp2yzwm2/candidate/checkpoint.npz",
+      "ok": true,
+      "check": "artifact sha match=True",
+      "family": "r27"
+    },
+    {
+      "unit": "container",
+      "id": "local_fs:run_container:b28792b5ac760f51",
+      "path": "r27-runs",
+      "ok": true,
+      "check": "container path exists",
+      "family": "r27"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:7140f75c542ada81",
+      "path": "r27-family/bench_results.json",
+      "ok": true,
+      "check": "source exists",
+      "family": "r27-bench"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:bf7c5ffaac11dc27",
+      "path": "r27-screening/results.json",
+      "ok": true,
+      "check": "source exists",
+      "family": "r27-bench"
+    },
+    {
+      "unit": "container",
+      "id": "local_fs:run_container:ddbaec15e3c3835f",
+      "path": "r27-family",
+      "ok": true,
+      "check": "container path exists",
+      "family": "r27-bench"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:e383fd7e24bad614",
+      "path": "r28-b/CB1-B",
+      "ok": true,
+      "check": "rounds.jsonl rows=10 vs extra.rounds_present=10",
+      "family": "r28"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:1c088d35714c957f",
+      "path": "r28-final-20261124/A",
+      "ok": true,
+      "check": "rounds.jsonl rows=10 vs extra.rounds_present=10",
+      "family": "r28"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:07b580213b69e5ec",
+      "path": "r28-preflight/regression/E1h-C",
+      "ok": true,
+      "check": "rounds.jsonl rows=10 vs extra.rounds_present=10",
+      "family": "r28"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:190445354bcd758c",
+      "path": "r28-b/CB1-B/rounds.jsonl",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r28"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:7c6d95af2746e930",
+      "path": "r28-final-20261124/A/rounds.jsonl",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r28"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:7ee37e31ff4be016",
+      "path": "r28-preflight/regression/E1h-C/host-state/round-10/C-r10",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r28"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:fb390195b828c7e1",
+      "path": "r28-b/CB1-B/artifacts/r25-CB1-B-candidate-r01/checkpoint.npz",
+      "ok": true,
+      "check": "artifact sha match=True",
+      "family": "r28"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:4bda8378fef8d7bc",
+      "path": "r28-c/smoke-S1h/work/sdk-C-r6-20xa3xxi/candidate/checkpoint.npz",
+      "ok": true,
+      "check": "artifact sha match=True",
+      "family": "r28"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:765d799dbd5269a8",
+      "path": "r28-preflight/regression/E1h-C/work/sdk-C-r9-oo4907tz/candidate/checkpoint.npz",
+      "ok": true,
+      "check": "artifact sha match=True",
+      "family": "r28"
+    },
+    {
+      "unit": "container",
+      "id": "local_fs:run_container:1ca9ecaf503749a5",
+      "path": "r28-b",
+      "ok": true,
+      "check": "container path exists",
+      "family": "r28"
+    },
+    {
+      "unit": "container",
+      "id": "local_fs:run_container:1098b997fc9ab18f",
+      "path": "r28-efficiency-20261123",
+      "ok": true,
+      "check": "container path exists",
+      "family": "r28-eff"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:6a3c8265177dd0d9",
+      "path": "r29-a-on-demand-20261124/fixed",
+      "ok": true,
+      "check": "round dirs=10 vs extra.rounds_total=10",
+      "family": "r29"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:ea98465a7aa8e8f7",
+      "path": "r29-c-epoch-paired-20261124/anchor-r01",
+      "ok": true,
+      "check": "source exists",
+      "family": "r29"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:742cce86e3742143",
+      "path": "r29-c-epoch-paired-20261124/r10-ep5",
+      "ok": true,
+      "check": "source exists",
+      "family": "r29"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:0838997299f753c6",
+      "path": "r29-a-on-demand-20261124/fixed/round-01/round-summary.json",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r29"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:3792350417af5b66",
+      "path": "r29-c-on-demand-20261124/round-07/round-summary.json",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r29"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:ebeccc97ab0e6d7e",
+      "path": "r29-c-epoch-paired-20261124/r10-ep5/state/C-r10/training.json",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r29"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:887053429df990ab",
+      "path": "r29-a-on-demand-20261124/fixed/round-01/round-summary.json",
+      "ok": true,
+      "check": "candidate source exists (artifact bytes not declared)",
+      "family": "r29"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:d2e82141ee1779b8",
+      "path": "r29-b-on-demand-20261124/on-demand-verified/round-08/round-summary.json",
+      "ok": true,
+      "check": "candidate source exists (artifact bytes not declared)",
+      "family": "r29"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:b5357efa5a738b51",
+      "path": "r29-c-epoch-paired-20261124/r10-ep5/result.json",
+      "ok": true,
+      "check": "candidate source exists (artifact bytes not declared)",
+      "family": "r29"
+    },
+    {
+      "unit": "container",
+      "id": "local_fs:run_container:32375c44039cef82",
+      "path": "r29-a-on-demand-20261124",
+      "ok": true,
+      "check": "container path exists",
+      "family": "r29"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:0b5992188ae9e7a6",
+      "path": "r30-on-demand-20261124/A-off",
+      "ok": true,
+      "check": "round dirs=10 vs extra.rounds_total=10",
+      "family": "r30"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:564f66f46a857b62",
+      "path": "r30-on-demand-20261124/B-on",
+      "ok": true,
+      "check": "round dirs=10 vs extra.rounds_total=10",
+      "family": "r30"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:7cff91ca1a58d2cf",
+      "path": "r30-on-demand-20261124/C-on",
+      "ok": true,
+      "check": "round dirs=10 vs extra.rounds_total=10",
+      "family": "r30"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:915ffedd912cb220",
+      "path": "r30-on-demand-20261124/A-off/round-01/round-summary.json",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r30"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:f07a21f46d8bdfae",
+      "path": "r30-on-demand-20261124/B-on/round-01/round-summary.json",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r30"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:25b45ef0b8df6b80",
+      "path": "r30-on-demand-20261124/C-on/round-10/round-summary.json",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r30"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:4d4deac522909aa0",
+      "path": "r30-on-demand-20261124/A-off/round-01/round-summary.json",
+      "ok": true,
+      "check": "candidate source exists (artifact bytes not declared)",
+      "family": "r30"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:e193c7510923fe1f",
+      "path": "r30-on-demand-20261124/B-on/round-01/round-summary.json",
+      "ok": true,
+      "check": "candidate source exists (artifact bytes not declared)",
+      "family": "r30"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:941044f3adae9148",
+      "path": "r30-on-demand-20261124/C-on/round-10/round-summary.json",
+      "ok": true,
+      "check": "candidate source exists (artifact bytes not declared)",
+      "family": "r30"
+    },
+    {
+      "unit": "container",
+      "id": "local_fs:run_container:e4e96882d1279bf1",
+      "path": "r30-on-demand-20261124",
+      "ok": true,
+      "check": "container path exists",
+      "family": "r30"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:aa7707617bf3b076",
+      "path": "r31-p12-format-check/round-05-format-check/G2-off-2048-compact",
+      "ok": true,
+      "check": "source exists",
+      "family": "r31-p12"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:63bebbc83e288c57",
+      "path": "r31-p12-r02-check/round-02-feedback-replay/G2-off-2048-compact",
+      "ok": true,
+      "check": "source exists",
+      "family": "r31-p12"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:ae17ff43c45e12bc",
+      "path": "r31-p12-states/round-05-paired/G2-off-2048-compact",
+      "ok": true,
+      "check": "source exists",
+      "family": "r31-p12"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:03345d507e80f0c5",
+      "path": "r31-p12-format-check/round-05-format-check/G2-off-2048-compact/round-05.json",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r31-p12"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:23f5c428352a7377",
+      "path": "r31-p12-r02-check/round-02-feedback-replay/G2-off-2048-compact/round-02.json",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r31-p12"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:29c3f0988ec16d99",
+      "path": "r31-p12-states/round-05-paired/G2-off-2048-compact/round-05.json",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r31-p12"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:04cf9a88d2f3c957",
+      "path": "r31-p12-format-check/round-05-format-check/G2-off-2048-compact/work/sdk-A-r5-x6dfpjyu/candidate-1.json",
+      "ok": true,
+      "check": "candidate source exists (artifact bytes not declared)",
+      "family": "r31-p12"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:508b6097f7503913",
+      "path": "r31-p12-r02-check/round-02-feedback-replay/G2-off-2048-compact/work/sdk-A-r2-4wdbhqfg/candidate-1.json",
+      "ok": true,
+      "check": "candidate source exists (artifact bytes not declared)",
+      "family": "r31-p12"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:25c772dcd6ec574e",
+      "path": "r31-p12-states/round-05-paired/G2-off-2048-compact/round-05.json",
+      "ok": true,
+      "check": "candidate source exists (artifact bytes not declared)",
+      "family": "r31-p12"
+    },
+    {
+      "unit": "container",
+      "id": "local_fs:run_container:c7d78e47945c3987",
+      "path": "r31-p12-format-check/round-05-format-check/G2-off-2048-compact",
+      "ok": true,
+      "check": "container path exists",
+      "family": "r31-p12"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:10d46d807a6ab3fe",
+      "path": "r31-p2-acceptance/r05/G0",
+      "ok": true,
+      "check": "source exists",
+      "family": "r31-p2"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:4784782de4896ae1",
+      "path": "r31-p2-final/r05/G1",
+      "ok": true,
+      "check": "source exists",
+      "family": "r31-p2"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:2f715730e501e435",
+      "path": "r31-p2-trials/r09/r09/G3",
+      "ok": true,
+      "check": "source exists",
+      "family": "r31-p2"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:337cd73503f38854",
+      "path": "r31-p2-acceptance/r05/G0/round-05.json",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r31-p2"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:9dde9852bcdcb0c5",
+      "path": "r31-p2-final/r05/G1/round-05.json",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r31-p2"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:940221522a448f9e",
+      "path": "r31-p2-trials/r09/r09/G3/round-09.json",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r31-p2"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:e9a7aee167133166",
+      "path": "r31-p2-acceptance/r05/G0/round-05.json",
+      "ok": true,
+      "check": "candidate source exists (artifact bytes not declared)",
+      "family": "r31-p2"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:a4c3c4b9c1e9cabc",
+      "path": "r31-p2-final/r05/G0/round-05.json",
+      "ok": true,
+      "check": "candidate source exists (artifact bytes not declared)",
+      "family": "r31-p2"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:eb0a58f051a07d33",
+      "path": "r31-p2-trials/r09/r09/G3/round-09.json",
+      "ok": true,
+      "check": "candidate source exists (artifact bytes not declared)",
+      "family": "r31-p2"
+    },
+    {
+      "unit": "container",
+      "id": "local_fs:run_container:0f0b02ef0771cca2",
+      "path": "r31-p2-acceptance/r05/G0",
+      "ok": true,
+      "check": "container path exists",
+      "family": "r31-p2"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:4974020d77958b3d",
+      "path": "r31-p3/chain/G0",
+      "ok": true,
+      "check": "source exists",
+      "family": "r31-p3"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:a1d3db4d3ca529c1",
+      "path": "r31-p3/matched/r05/H1",
+      "ok": true,
+      "check": "source exists",
+      "family": "r31-p3"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:b6124cc7d9f618cc",
+      "path": "r31-p3/reliability/r06/H3",
+      "ok": true,
+      "check": "source exists",
+      "family": "r31-p3"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:c93812bcb3ca9df4",
+      "path": "r31-p3/chain/G0/round-01.json",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r31-p3"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:3cc9484d1716ccf1",
+      "path": "r31-p3/chain/R2rules/round-01.json",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r31-p3"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:71ae9097e65441f1",
+      "path": "r31-p3/reliability/r06/H3/round-06.json",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r31-p3"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:20eb2fb6f413efea",
+      "path": "r31-p3/matched/r02/G0/round-02.json",
+      "ok": true,
+      "check": "candidate source exists (artifact bytes not declared)",
+      "family": "r31-p3"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:aa2339afb229bea7",
+      "path": "r31-p3/matched/r05/H3-old/case-05/work-1/sdk-A-r5-o2v9lv9j/candidate-1.json",
+      "ok": true,
+      "check": "candidate source exists (artifact bytes not declared)",
+      "family": "r31-p3"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:199d9ae709374ab2",
+      "path": "r31-p3/reliability/r06/H3/case-06/work-1/sdk-A-r6-hupfgnm1/candidate-1.json",
+      "ok": true,
+      "check": "candidate source exists (artifact bytes not declared)",
+      "family": "r31-p3"
+    },
+    {
+      "unit": "container",
+      "id": "local_fs:run_container:d42c787145267f82",
+      "path": "r31-p3/chain/G0",
+      "ok": true,
+      "check": "container path exists",
+      "family": "r31-p3"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:7e1f5be754d97979",
+      "path": "r31-p4/chain/B/G0",
+      "ok": true,
+      "check": "source exists",
+      "family": "r31-p4"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:dc7100deb66fd54c",
+      "path": "r31-p4/matched/C/r01/H1-noQwen",
+      "ok": true,
+      "check": "source sha=5721f16b2d7d120a vs extra=5721f16b2d7d120aexperiment|raw promoted=True vs record=promoted",
+      "family": "r31-p4"
+    },
+    {
+      "unit": "experiment",
+      "id": "exp:modern:bff60a58c6f38af1",
+      "path": "r31-p4/compat-verified/C",
+      "ok": true,
+      "check": "source sha=9e66dedcd2238590 vs extra=9e66dedcd2238590experiment|raw promoted=True vs record=promoted",
+      "family": "r31-p4"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:5ed14f282eca224f",
+      "path": "r31-p4/chain/B/G0/round-01.json",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r31-p4"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:4ee9c79c17356c19",
+      "path": "r31-p4/matched/B/r01/H1-noQwen/round-01.json",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r31-p4"
+    },
+    {
+      "unit": "step",
+      "id": "step:modern:d4cfc16476198c76",
+      "path": "r31-p4/compat-verified/C/round-01.json",
+      "ok": true,
+      "check": "step source exists",
+      "family": "r31-p4"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:7c2b6ae72eb66621",
+      "path": "r31-p4/matched/B/r01/G1/case-01/work-1/sdk-B-r1-en8oez_i/candidate-1.json",
+      "ok": true,
+      "check": "candidate source exists (artifact bytes not declared)",
+      "family": "r31-p4"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:838b11baff4555b9",
+      "path": "r31-p4/matched/C/r04/H1/case-04/work-1/sdk-C-r4-tpyb06j3/candidate-2.json",
+      "ok": true,
+      "check": "candidate source exists (artifact bytes not declared)",
+      "family": "r31-p4"
+    },
+    {
+      "unit": "candidate",
+      "id": "cand:modern:3e5d65a242dd2b7a",
+      "path": "r31-p4/compat-verified/C/case-01/work-1/sdk-C-r1-br32usha/candidate-1.json",
+      "ok": true,
+      "check": "candidate source exists (artifact bytes not declared)",
+      "family": "r31-p4"
+    },
+    {
+      "unit": "container",
+      "id": "local_fs:run_container:97bceefa25fa7933",
+      "path": "r31-p4/chain/B/G0",
+      "ok": true,
+      "check": "container path exists",
+      "family": "r31-p4"
+    }
+  ],
+  "summary": {
+    "samples": 116,
+    "failed": 0,
+    "per_family": {
+      "r25": 10,
+      "r25-analysis": 4,
+      "r25-smoke": 8,
+      "r26": 10,
+      "r27": 10,
+      "r27-bench": 3,
+      "r28": 10,
+      "r28-eff": 1,
+      "r29": 10,
+      "r30": 10,
+      "r31-p12": 10,
+      "r31-p2": 10,
+      "r31-p3": 10,
+      "r31-p4": 10
+    }
+  },
+  "at": "2026-11-24T15:23:17+08:00"
+}

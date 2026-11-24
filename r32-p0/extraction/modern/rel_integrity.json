@@ -1,0 +1,17 @@
+{
+  "experiments": 301,
+  "steps_total": 6847,
+  "candidates_total": 2177,
+  "lineage_total": 1026,
+  "orphan_steps": 0,
+  "orphan_candidates": 0,
+  "orphan_lineage": 0,
+  "non_string_experiment_uid_steps": 0,
+  "non_string_experiment_uid_candidates": 0,
+  "non_string_lineage_uid": 0,
+  "step_level_lineage_resolved": 1011,
+  "orphan_step_examples": [],
+  "orphan_candidate_examples": [],
+  "ok": true,
+  "checked_at": "2026-11-24T15:23:07+08:00"
+}

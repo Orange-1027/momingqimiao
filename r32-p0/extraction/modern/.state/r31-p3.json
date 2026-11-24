@@ -1,0 +1,20 @@
+{
+  "family": "r31-p3",
+  "counts": {
+    "containers": 36,
+    "experiments": 35,
+    "steps": 80,
+    "candidates": 34,
+    "lineage": 0,
+    "missing": 0
+  },
+  "roots": [
+    {
+      "root": "r31-p3",
+      "found": true,
+      "units": 30
+    }
+  ],
+  "derived_at": "2026-11-24T15:22:09+08:00",
+  "derivation": "extract_modern.py:v1"
+}

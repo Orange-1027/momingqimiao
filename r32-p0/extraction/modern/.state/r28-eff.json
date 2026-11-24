@@ -1,0 +1,25 @@
+{
+  "family": "r28-eff",
+  "counts": {
+    "containers": 2,
+    "experiments": 0,
+    "steps": 0,
+    "candidates": 0,
+    "lineage": 0,
+    "missing": 0
+  },
+  "roots": [
+    {
+      "root": "r28-efficiency-20261123",
+      "found": true,
+      "units": 0
+    },
+    {
+      "root": "r28-trial-fix-20261123",
+      "found": true,
+      "units": 0
+    }
+  ],
+  "derived_at": "2026-11-24T15:22:06+08:00",
+  "derivation": "extract_modern.py:v1"
+}

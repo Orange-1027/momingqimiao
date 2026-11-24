@@ -1,0 +1,66 @@
+{
+  "ok": true,
+  "issues": [],
+  "files": {
+    "containers": {
+      "rows": 329,
+      "dup_record_id": 0,
+      "bad_kind": 0,
+      "missing_fields": {},
+      "empty_source_refs": 0
+    },
+    "experiments": {
+      "rows": 301,
+      "dup_record_id": 0,
+      "bad_kind": 0,
+      "missing_fields": {},
+      "empty_source_refs": 0
+    },
+    "steps": {
+      "rows": 6847,
+      "dup_record_id": 0,
+      "bad_kind": 0,
+      "missing_fields": {},
+      "empty_source_refs": 0
+    },
+    "candidates": {
+      "rows": 2177,
+      "dup_record_id": 0,
+      "bad_kind": 0,
+      "missing_fields": {},
+      "empty_source_refs": 0
+    },
+    "lineage": {
+      "rows": 1026,
+      "dup_record_id": 0,
+      "bad_kind": 0,
+      "missing_fields": {},
+      "empty_source_refs": 0
+    },
+    "missing": {
+      "rows": 5,
+      "dup_record_id": 0,
+      "bad_kind": 0,
+      "missing_fields": {},
+      "empty_source_refs": 0
+    }
+  },
+  "relationship_integrity": {
+    "experiments": 301,
+    "steps_total": 6847,
+    "candidates_total": 2177,
+    "lineage_total": 1026,
+    "orphan_steps": 0,
+    "orphan_candidates": 0,
+    "orphan_lineage": 0,
+    "non_string_experiment_uid_steps": 0,
+    "non_string_experiment_uid_candidates": 0,
+    "non_string_lineage_uid": 0,
+    "step_level_lineage_resolved": 1011,
+    "orphan_step_examples": [],
+    "orphan_candidate_examples": [],
+    "ok": true,
+    "checked_at": "2026-11-24T15:23:07+08:00"
+  },
+  "checked_at": "2026-11-24T15:23:07+08:00"
+}

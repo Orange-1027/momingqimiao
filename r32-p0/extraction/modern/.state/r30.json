@@ -1,0 +1,20 @@
+{
+  "family": "r30",
+  "counts": {
+    "containers": 7,
+    "experiments": 6,
+    "steps": 60,
+    "candidates": 60,
+    "lineage": 54,
+    "missing": 0
+  },
+  "roots": [
+    {
+      "root": "r30-on-demand-20261124",
+      "found": true,
+      "units": 6
+    }
+  ],
+  "derived_at": "2026-11-24T15:22:07+08:00",
+  "derivation": "extract_modern.py:v1"
+}

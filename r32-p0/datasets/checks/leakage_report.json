@@ -1,0 +1,1705 @@
+{
+  "checker": "check_leakage.py:v1",
+  "schema_version": "r32p0-datasets-v1",
+  "dataset_dir": "D:\\zhixun-engine\\outputs\\r32-p0-worktree\\r32-p0\\datasets",
+  "files": {
+    "sft/industrial_facts.jsonl": {
+      "records": 74,
+      "pass": true,
+      "errors": [],
+      "n_errors": 0,
+      "warnings": [],
+      "n_warnings": 0,
+      "label_kinds": {
+        "raw_fact": 50,
+        "curated_label": 24
+      },
+      "overlap": {
+        "rows": 74,
+        "overlap_rows": 0,
+        "overlap_items": [],
+        "details_sample": []
+      }
+    },
+    "sft/diagnosis_planning.jsonl": {
+      "records": 94,
+      "pass": true,
+      "errors": [],
+      "n_errors": 0,
+      "warnings": [],
+      "n_warnings": 0,
+      "label_kinds": {
+        "raw_fact": 94
+      },
+      "overlap": {
+        "rows": 94,
+        "overlap_rows": 36,
+        "overlap_items": [
+          "p3-04-schema",
+          "p3-07-experience",
+          "p4-01-legal_plan",
+          "p4-02-legal_plan",
+          "p4-03-legal_plan",
+          "p4-04-legal_plan",
+          "p4-05-legal_plan",
+          "p4-07-legal_plan",
+          "p4-08-legal_plan",
+          "p4-09-model_selection",
+          "p4-10-evidence_attribution",
+          "p4-11-legal_plan",
+          "p4-12-model_selection",
+          "p4-13-evidence_attribution",
+          "p4-14-legal_plan",
+          "p4-15-model_selection",
+          "p4-16-evidence_attribution",
+          "p4-17-legal_plan"
+        ],
+        "details_sample": [
+          {
+            "item_uid": "p3-07-experience",
+            "record_ref": "r31-p2-contract/r05/r05/H-similar/round-05.json",
+            "sha256": "c8689d865d6a86017c9bfbfb8857aa333b56ee163222582b42f7103d98700b68",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r05\\r05\\H-similar\\round-05.json"
+          },
+          {
+            "item_uid": "p3-07-experience",
+            "record_ref": "r31-p2-contract/r05/r05/H-similar/round-05.json",
+            "sha256": "c8689d865d6a86017c9bfbfb8857aa333b56ee163222582b42f7103d98700b68",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r05\\r05\\H-similar\\round-05.json"
+          },
+          {
+            "item_uid": "p3-07-experience",
+            "record_ref": "r31-p2-contract/r05/r05/H-similar/round-05.json",
+            "sha256": "c8689d865d6a86017c9bfbfb8857aa333b56ee163222582b42f7103d98700b68",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r05\\r05\\H-similar\\round-05.json"
+          },
+          {
+            "item_uid": "p3-07-experience",
+            "record_ref": "r31-p2-contract/r05/r05/H-similar/round-05.json",
+            "sha256": "c8689d865d6a86017c9bfbfb8857aa333b56ee163222582b42f7103d98700b68",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r05\\r05\\H-similar\\round-05.json"
+          },
+          {
+            "item_uid": "p3-04-schema",
+            "record_ref": "r31-p2-trials/r07/r07/G2/round-07.json",
+            "sha256": "42d61795cca9e31cde60357dac22a330c1ab18b7f2e685cbdfff8300116ffda6",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+          },
+          {
+            "item_uid": "p3-04-schema",
+            "record_ref": "r31-p2-trials/r07/r07/G2/round-07.json",
+            "sha256": "42d61795cca9e31cde60357dac22a330c1ab18b7f2e685cbdfff8300116ffda6",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+          },
+          {
+            "item_uid": "p3-04-schema",
+            "record_ref": "r31-p2-trials/r07/r07/G2/round-07.json",
+            "sha256": "42d61795cca9e31cde60357dac22a330c1ab18b7f2e685cbdfff8300116ffda6",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+          },
+          {
+            "item_uid": "p3-04-schema",
+            "record_ref": "r31-p2-trials/r07/r07/G2/round-07.json",
+            "sha256": "42d61795cca9e31cde60357dac22a330c1ab18b7f2e685cbdfff8300116ffda6",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+          },
+          {
+            "item_uid": "p3-04-schema",
+            "record_ref": "r31-p2-trials/r07/r07/G2/round-07.json",
+            "sha256": "42d61795cca9e31cde60357dac22a330c1ab18b7f2e685cbdfff8300116ffda6",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+          },
+          {
+            "item_uid": "p3-04-schema",
+            "record_ref": "r31-p2-trials/r07/r07/G2/round-07.json",
+            "sha256": "42d61795cca9e31cde60357dac22a330c1ab18b7f2e685cbdfff8300116ffda6",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\case-01\\model-evidence\\raw\\batch-G3\\02_a-simulated-G3_r1c1.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\case-01\\model-evidence\\raw\\batch-G3\\02_a-simulated-G3_r1c1.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\case-01\\model-evidence\\raw\\batch-H1\\01_a-simulated-H1_r1c1.json"
+          },
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\round-01.json"
+          },
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\case-01\\model-evidence\\raw\\batch-H1\\01_a-simulated-H1_r1c1.json"
+          },
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\round-01.json"
+          },
+          {
+            "item_uid": "p4-05-legal_plan",
+            "record_ref": "matched/B/r05/G3/round-05.json",
+            "sha256": "983c3b2906e8839c69154dc718ca37068b1c43968f0d54144172c3790860b382",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\G3\\case-05\\model-evidence\\raw\\batch-G3\\02_a-simulated-G3_r5c1.json"
+          },
+          {
+            "item_uid": "p4-05-legal_plan",
+            "record_ref": "matched/B/r05/G3/round-05.json",
+            "sha256": "983c3b2906e8839c69154dc718ca37068b1c43968f0d54144172c3790860b382",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\G3\\round-05.json"
+          }
+        ]
+      }
+    },
+    "sft/feedback_stop.jsonl": {
+      "records": 66,
+      "pass": true,
+      "errors": [],
+      "n_errors": 0,
+      "warnings": [
+        "行60: 无法解析 user 末尾的状态 JSON packet（仅做文本级检查）",
+        "行61: 无法解析 user 末尾的状态 JSON packet（仅做文本级检查）",
+        "行62: 无法解析 user 末尾的状态 JSON packet（仅做文本级检查）",
+        "行63: 无法解析 user 末尾的状态 JSON packet（仅做文本级检查）",
+        "行64: 无法解析 user 末尾的状态 JSON packet（仅做文本级检查）",
+        "行65: 无法解析 user 末尾的状态 JSON packet（仅做文本级检查）"
+      ],
+      "n_warnings": 6,
+      "label_kinds": {
+        "raw_fact": 60,
+        "curated_label": 6
+      },
+      "overlap": {
+        "rows": 66,
+        "overlap_rows": 30,
+        "overlap_items": [
+          "p3-01-metrics",
+          "p3-02-attribution",
+          "p3-03-attribution",
+          "p3-09-stop_cost",
+          "p4-02-legal_plan",
+          "p4-03-legal_plan",
+          "p4-06-legal_plan",
+          "p4-10-evidence_attribution",
+          "p4-13-evidence_attribution",
+          "p4-14-legal_plan",
+          "p4-16-evidence_attribution",
+          "p4-17-legal_plan",
+          "p4-18-feedback_revision",
+          "p4-21-legal_plan",
+          "p4-23-rule_attribution",
+          "p4-24-legal_plan",
+          "p4-25-legal_plan"
+        ],
+        "details_sample": [
+          {
+            "item_uid": "p3-03-attribution",
+            "record_ref": "r31-p2-contract/r10/r10/G3/round-10.json",
+            "sha256": "c00de8d8af0a5753139c4564eeceffaccaa884b1696fa80e0aa8972303d802d1",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r10\\r10\\G3\\round-10.json"
+          },
+          {
+            "item_uid": "p3-03-attribution",
+            "record_ref": "r31-p2-contract/r10/r10/G3/round-10.json",
+            "sha256": "c00de8d8af0a5753139c4564eeceffaccaa884b1696fa80e0aa8972303d802d1",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r10\\r10\\G3\\round-10.json"
+          },
+          {
+            "item_uid": "p3-01-metrics",
+            "record_ref": "r31-p2-exploration/r03/r03/G3/round-03.json",
+            "sha256": "aaa207a257a8fe75d5b50857a969e6fca55f0b86b5ac20470382fbf84878ba4a",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-exploration\\r03\\r03\\G3\\round-03.json"
+          },
+          {
+            "item_uid": "p3-01-metrics",
+            "record_ref": "r31-p2-exploration/r03/r03/G3/round-03.json",
+            "sha256": "aaa207a257a8fe75d5b50857a969e6fca55f0b86b5ac20470382fbf84878ba4a",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-exploration\\r03\\r03\\G3\\round-03.json"
+          },
+          {
+            "item_uid": "p3-02-attribution",
+            "record_ref": "r31-p2-exploration/r06/r06/G3/round-06.json",
+            "sha256": "d8c9aea30fb734003ee5715a4c9be4f50981ea2285612da79090b9ce2b127721",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-exploration\\r06\\r06\\G3\\round-06.json"
+          },
+          {
+            "item_uid": "p3-02-attribution",
+            "record_ref": "r31-p2-exploration/r06/r06/G3/round-06.json",
+            "sha256": "d8c9aea30fb734003ee5715a4c9be4f50981ea2285612da79090b9ce2b127721",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-exploration\\r06\\r06\\G3\\round-06.json"
+          },
+          {
+            "item_uid": "p3-09-stop_cost",
+            "record_ref": "r31-p2-grounded-sdk/r06/G3/round-06.json",
+            "sha256": "b24089eee052f7059953a46609ff061c93ca576ac2afc16928b11d584acfde2b",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-grounded-sdk\\r06\\G3\\round-06.json"
+          },
+          {
+            "item_uid": "p3-09-stop_cost",
+            "record_ref": "r31-p2-grounded-sdk/r06/G3/round-06.json",
+            "sha256": "b24089eee052f7059953a46609ff061c93ca576ac2afc16928b11d584acfde2b",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-grounded-sdk\\r06\\G3\\round-06.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\case-01\\model-evidence\\raw\\batch-G3\\03_a-simulated-G3_r1c2.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\case-01\\model-evidence\\raw\\batch-G3\\03_a-simulated-G3_r1c2.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\case-01\\model-evidence\\raw\\batch-H1\\02_a-simulated-H1_r1c2.json"
+          },
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\round-01.json"
+          },
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\case-01\\model-evidence\\raw\\batch-H1\\02_a-simulated-H1_r1c2.json"
+          },
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\round-01.json"
+          },
+          {
+            "item_uid": "p4-06-legal_plan",
+            "record_ref": "matched/B/r05/H1/round-05.json",
+            "sha256": "2124ffc870b70f9b65c37d0d4096fa3f5e64a6fcddb1ab552aa78850c3e5532f",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\H1\\case-05\\model-evidence\\raw\\batch-H1\\01_a-simulated-H1_r5c1.json"
+          },
+          {
+            "item_uid": "p4-06-legal_plan",
+            "record_ref": "matched/B/r05/H1/round-05.json",
+            "sha256": "2124ffc870b70f9b65c37d0d4096fa3f5e64a6fcddb1ab552aa78850c3e5532f",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\H1\\round-05.json"
+          },
+          {
+            "item_uid": "p4-06-legal_plan",
+            "record_ref": "matched/B/r05/H1/round-05.json",
+            "sha256": "2124ffc870b70f9b65c37d0d4096fa3f5e64a6fcddb1ab552aa78850c3e5532f",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\H1\\case-05\\model-evidence\\raw\\batch-H1\\01_a-simulated-H1_r5c1.json"
+          },
+          {
+            "item_uid": "p4-06-legal_plan",
+            "record_ref": "matched/B/r05/H1/round-05.json",
+            "sha256": "2124ffc870b70f9b65c37d0d4096fa3f5e64a6fcddb1ab552aa78850c3e5532f",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\H1\\round-05.json"
+          }
+        ]
+      }
+    },
+    "preference/pairs.jsonl": {
+      "records": 4,
+      "pass": true,
+      "errors": [],
+      "n_errors": 0,
+      "warnings": [],
+      "n_warnings": 0,
+      "label_kinds": {
+        "curated_label": 4
+      },
+      "overlap": {
+        "rows": 4,
+        "overlap_rows": 6,
+        "overlap_items": [
+          "p4-01-legal_plan",
+          "p4-02-legal_plan",
+          "p4-19-opportunity_cost",
+          "p4-21-legal_plan",
+          "p4-22-legal_plan",
+          "p4-23-rule_attribution"
+        ],
+        "details_sample": [
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-01-legal_plan",
+            "record_ref": "matched-retry/B/r01/G2/round-01.json",
+            "sha256": "5fcf130385823ce1b11146401c62d10f8542858665f3a2af32b697479774f9b9",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-01-legal_plan",
+            "record_ref": "matched-retry/B/r01/G2/round-01.json",
+            "sha256": "5fcf130385823ce1b11146401c62d10f8542858665f3a2af32b697479774f9b9",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+          },
+          {
+            "item_uid": "p4-19-opportunity_cost",
+            "record_ref": "opportunity/B/r05/O2/round-05.json",
+            "sha256": "12f1f91e931fe24fa03807d556e13a121b1e5059e28e1f6b7024f1dda530ff5c",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O2\\round-05.json"
+          },
+          {
+            "item_uid": "p4-19-opportunity_cost",
+            "record_ref": "opportunity/B/r05/O2/round-05.json",
+            "sha256": "12f1f91e931fe24fa03807d556e13a121b1e5059e28e1f6b7024f1dda530ff5c",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O2\\round-05.json"
+          },
+          {
+            "item_uid": "p4-22-legal_plan",
+            "record_ref": "opportunity/C/r04/O2/round-04.json",
+            "sha256": "b9fd28deda2b22d4d19c30a99f041789829aa4528541bf8008761bf64d0b1e36",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O2\\round-04.json"
+          },
+          {
+            "item_uid": "p4-22-legal_plan",
+            "record_ref": "opportunity/C/r04/O2/round-04.json",
+            "sha256": "b9fd28deda2b22d4d19c30a99f041789829aa4528541bf8008761bf64d0b1e36",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O2\\round-04.json"
+          },
+          {
+            "item_uid": "p4-23-rule_attribution",
+            "record_ref": "opportunity/C/r04/O3/round-04.json",
+            "sha256": "6c51767cf8a97e26d725bbfe0139b6c987c44f0a3eebbcfdaeead716d9914c3d",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\round-04.json"
+          },
+          {
+            "item_uid": "p4-21-legal_plan",
+            "record_ref": "opportunity/C/r04/O0/round-04.json",
+            "sha256": "cb656a32b08f37d6b7f6754d569df90bc6a7ca4473818ad9b7e7bf3dd9e17953",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O0\\round-04.json"
+          },
+          {
+            "item_uid": "p4-23-rule_attribution",
+            "record_ref": "opportunity/C/r04/O3/round-04.json",
+            "sha256": "6c51767cf8a97e26d725bbfe0139b6c987c44f0a3eebbcfdaeead716d9914c3d",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\round-04.json"
+          },
+          {
+            "item_uid": "p4-21-legal_plan",
+            "record_ref": "opportunity/C/r04/O0/round-04.json",
+            "sha256": "cb656a32b08f37d6b7f6754d569df90bc6a7ca4473818ad9b7e7bf3dd9e17953",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O0\\round-04.json"
+          }
+        ]
+      }
+    },
+    "preference/pair_validation.jsonl": {
+      "records": 4,
+      "pass": true,
+      "errors": [],
+      "n_errors": 0,
+      "warnings": [],
+      "n_warnings": 0,
+      "label_kinds": {},
+      "overlap": {
+        "rows": 4,
+        "overlap_rows": 0,
+        "overlap_items": [],
+        "details_sample": []
+      }
+    },
+    "reward/grpo_counterfactual.jsonl": {
+      "records": 49,
+      "pass": true,
+      "errors": [],
+      "n_errors": 0,
+      "warnings": [],
+      "n_warnings": 0,
+      "label_kinds": {
+        "curated_label": 13,
+        "raw_fact": 36
+      },
+      "overlap": {
+        "rows": 49,
+        "overlap_rows": 6,
+        "overlap_items": [
+          "p4-01-legal_plan",
+          "p4-02-legal_plan",
+          "p4-19-opportunity_cost",
+          "p4-21-legal_plan",
+          "p4-22-legal_plan",
+          "p4-23-rule_attribution"
+        ],
+        "details_sample": [
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-01-legal_plan",
+            "record_ref": "matched-retry/B/r01/G2/round-01.json",
+            "sha256": "5fcf130385823ce1b11146401c62d10f8542858665f3a2af32b697479774f9b9",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-01-legal_plan",
+            "record_ref": "matched-retry/B/r01/G2/round-01.json",
+            "sha256": "5fcf130385823ce1b11146401c62d10f8542858665f3a2af32b697479774f9b9",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+          },
+          {
+            "item_uid": "p4-19-opportunity_cost",
+            "record_ref": "opportunity/B/r05/O2/round-05.json",
+            "sha256": "12f1f91e931fe24fa03807d556e13a121b1e5059e28e1f6b7024f1dda530ff5c",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O2\\round-05.json"
+          },
+          {
+            "item_uid": "p4-19-opportunity_cost",
+            "record_ref": "opportunity/B/r05/O2/round-05.json",
+            "sha256": "12f1f91e931fe24fa03807d556e13a121b1e5059e28e1f6b7024f1dda530ff5c",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O2\\round-05.json"
+          },
+          {
+            "item_uid": "p4-22-legal_plan",
+            "record_ref": "opportunity/C/r04/O2/round-04.json",
+            "sha256": "b9fd28deda2b22d4d19c30a99f041789829aa4528541bf8008761bf64d0b1e36",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O2\\round-04.json"
+          },
+          {
+            "item_uid": "p4-22-legal_plan",
+            "record_ref": "opportunity/C/r04/O2/round-04.json",
+            "sha256": "b9fd28deda2b22d4d19c30a99f041789829aa4528541bf8008761bf64d0b1e36",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O2\\round-04.json"
+          },
+          {
+            "item_uid": "p4-23-rule_attribution",
+            "record_ref": "opportunity/C/r04/O3/round-04.json",
+            "sha256": "6c51767cf8a97e26d725bbfe0139b6c987c44f0a3eebbcfdaeead716d9914c3d",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\round-04.json"
+          },
+          {
+            "item_uid": "p4-21-legal_plan",
+            "record_ref": "opportunity/C/r04/O0/round-04.json",
+            "sha256": "cb656a32b08f37d6b7f6754d569df90bc6a7ca4473818ad9b7e7bf3dd9e17953",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O0\\round-04.json"
+          },
+          {
+            "item_uid": "p4-23-rule_attribution",
+            "record_ref": "opportunity/C/r04/O3/round-04.json",
+            "sha256": "6c51767cf8a97e26d725bbfe0139b6c987c44f0a3eebbcfdaeead716d9914c3d",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\round-04.json"
+          },
+          {
+            "item_uid": "p4-21-legal_plan",
+            "record_ref": "opportunity/C/r04/O0/round-04.json",
+            "sha256": "cb656a32b08f37d6b7f6754d569df90bc6a7ca4473818ad9b7e7bf3dd9e17953",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O0\\round-04.json"
+          }
+        ]
+      }
+    },
+    "eval/specialty_34.jsonl": {
+      "records": 34,
+      "pass": true,
+      "errors": [],
+      "n_errors": 0,
+      "warnings": [],
+      "n_warnings": 0,
+      "label_kinds": {},
+      "overlap": {
+        "rows": 34,
+        "overlap_rows": 34,
+        "overlap_items": [
+          "p3-01-metrics",
+          "p3-02-attribution",
+          "p3-03-attribution",
+          "p3-04-schema",
+          "p3-05-schema",
+          "p3-06-revision",
+          "p3-07-experience",
+          "p3-08-stop_opportunity",
+          "p3-09-stop_cost",
+          "p4-01-legal_plan",
+          "p4-02-legal_plan",
+          "p4-03-legal_plan",
+          "p4-04-legal_plan",
+          "p4-05-legal_plan",
+          "p4-06-legal_plan",
+          "p4-07-legal_plan",
+          "p4-08-legal_plan",
+          "p4-09-model_selection",
+          "p4-10-evidence_attribution",
+          "p4-11-legal_plan",
+          "p4-12-model_selection",
+          "p4-13-evidence_attribution",
+          "p4-14-legal_plan",
+          "p4-15-model_selection",
+          "p4-16-evidence_attribution",
+          "p4-17-legal_plan",
+          "p4-18-feedback_revision",
+          "p4-19-opportunity_cost",
+          "p4-20-legal_plan",
+          "p4-21-legal_plan",
+          "p4-22-legal_plan",
+          "p4-23-rule_attribution",
+          "p4-24-legal_plan",
+          "p4-25-legal_plan"
+        ],
+        "details_sample": [
+          {
+            "item_uid": "p3-01-metrics",
+            "record_ref": "r31-p2-exploration/r03/r03/G3/round-03.json",
+            "sha256": "aaa207a257a8fe75d5b50857a969e6fca55f0b86b5ac20470382fbf84878ba4a",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-exploration\\r03\\r03\\G3\\round-03.json"
+          },
+          {
+            "item_uid": "p3-02-attribution",
+            "record_ref": "r31-p2-exploration/r06/r06/G3/round-06.json",
+            "sha256": "d8c9aea30fb734003ee5715a4c9be4f50981ea2285612da79090b9ce2b127721",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-exploration\\r06\\r06\\G3\\round-06.json"
+          },
+          {
+            "item_uid": "p3-03-attribution",
+            "record_ref": "r31-p2-contract/r10/r10/G3/round-10.json",
+            "sha256": "c00de8d8af0a5753139c4564eeceffaccaa884b1696fa80e0aa8972303d802d1",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r10\\r10\\G3\\round-10.json"
+          },
+          {
+            "item_uid": "p3-04-schema",
+            "record_ref": "r31-p2-trials/r07/r07/G2/round-07.json",
+            "sha256": "42d61795cca9e31cde60357dac22a330c1ab18b7f2e685cbdfff8300116ffda6",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+          },
+          {
+            "item_uid": "p3-05-schema",
+            "record_ref": "r31-p2-trials/r08/r08/G3/round-08.json",
+            "sha256": "fbdf21b1611ca6852b3bd9f9ad443bc56fd8460b7abf1c72cad2da05cc35b905",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r08\\r08\\G3\\round-08.json"
+          },
+          {
+            "item_uid": "p3-06-revision",
+            "record_ref": "r31-p2-grounded/contract-full/r10/result.json",
+            "sha256": "2ef3fa4b2099f0f4708ee6ae5cebb5d11a90faae4e22ee62047774a070117c0e",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-grounded\\contract-full\\r10\\result.json"
+          },
+          {
+            "item_uid": "p3-07-experience",
+            "record_ref": "r31-p2-contract/r05/r05/H-similar/round-05.json",
+            "sha256": "c8689d865d6a86017c9bfbfb8857aa333b56ee163222582b42f7103d98700b68",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r05\\r05\\H-similar\\round-05.json"
+          },
+          {
+            "item_uid": "p3-08-stop_opportunity",
+            "record_ref": "r31-p2-grounded/contract-blind/r02/result.json",
+            "sha256": "954474f583febf41323790c6f86e89937af695cd6322de4b472ccf56e2281669",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-grounded\\contract-blind\\r02\\result.json"
+          },
+          {
+            "item_uid": "p3-09-stop_cost",
+            "record_ref": "r31-p2-grounded-sdk/r06/G3/round-06.json",
+            "sha256": "b24089eee052f7059953a46609ff061c93ca576ac2afc16928b11d584acfde2b",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-grounded-sdk\\r06\\G3\\round-06.json"
+          },
+          {
+            "item_uid": "p4-01-legal_plan",
+            "record_ref": "matched-retry/B/r01/G2/round-01.json",
+            "sha256": "5fcf130385823ce1b11146401c62d10f8542858665f3a2af32b697479774f9b9",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\round-01.json"
+          },
+          {
+            "item_uid": "p4-04-legal_plan",
+            "record_ref": "matched-retry/B/r05/G2/round-05.json",
+            "sha256": "568443067db28f8bb3481b26ed6fb50c3f5a9ef8fcd690a41b27dea0c220ac56",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r05\\G2\\round-05.json"
+          },
+          {
+            "item_uid": "p4-05-legal_plan",
+            "record_ref": "matched/B/r05/G3/round-05.json",
+            "sha256": "983c3b2906e8839c69154dc718ca37068b1c43968f0d54144172c3790860b382",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\G3\\round-05.json"
+          },
+          {
+            "item_uid": "p4-06-legal_plan",
+            "record_ref": "matched/B/r05/H1/round-05.json",
+            "sha256": "2124ffc870b70f9b65c37d0d4096fa3f5e64a6fcddb1ab552aa78850c3e5532f",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\H1\\round-05.json"
+          },
+          {
+            "item_uid": "p4-07-legal_plan",
+            "record_ref": "matched/B/r08/G2/round-08.json",
+            "sha256": "d00bd2b51d67b2b7b81e817a5d3c4a05732eb6acbb5621b61f6e2d922b3a12c1",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G2\\round-08.json"
+          },
+          {
+            "item_uid": "p4-08-legal_plan",
+            "record_ref": "matched/B/r08/G3/round-08.json",
+            "sha256": "e11aedb2fd110f6685b880e54fd52c2e6783233fb5cf0073edbac606e7a0dfb1",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G3\\round-08.json"
+          },
+          {
+            "item_uid": "p4-09-model_selection",
+            "record_ref": "matched/C/r01/G2/round-01.json",
+            "sha256": "f602edffba34ee7b48332959b12a8db53b4ca0e20595133d593d8f570d5c10fb",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\G2\\round-01.json"
+          },
+          {
+            "item_uid": "p4-10-evidence_attribution",
+            "record_ref": "matched/C/r01/G3/round-01.json",
+            "sha256": "3865fa6e5c126afc1df3ecbc4b95fbebb9d3e01e812b5053ab9049257b454844",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-11-legal_plan",
+            "record_ref": "matched/C/r01/H1/round-01.json",
+            "sha256": "3469628af9a180ad6da3920d5ad3f25c51704c1cfa76418923b25d4c6f3b9f27",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\H1\\round-01.json"
+          }
+        ]
+      }
+    },
+    "eval/candidates_extra.jsonl": {
+      "records": 14,
+      "pass": true,
+      "errors": [],
+      "n_errors": 0,
+      "warnings": [],
+      "n_warnings": 0,
+      "label_kinds": {},
+      "overlap": {
+        "rows": 14,
+        "overlap_rows": 5,
+        "overlap_items": [
+          "p4-01-legal_plan",
+          "p4-03-legal_plan",
+          "p4-07-legal_plan",
+          "p4-20-legal_plan",
+          "p4-22-legal_plan"
+        ],
+        "details_sample": [
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\round-01.json"
+          },
+          {
+            "item_uid": "p4-07-legal_plan",
+            "record_ref": "matched/B/r08/G2/round-08.json",
+            "sha256": "d00bd2b51d67b2b7b81e817a5d3c4a05732eb6acbb5621b61f6e2d922b3a12c1",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G2\\round-08.json"
+          },
+          {
+            "item_uid": "p4-22-legal_plan",
+            "record_ref": "opportunity/C/r04/O2/round-04.json",
+            "sha256": "b9fd28deda2b22d4d19c30a99f041789829aa4528541bf8008761bf64d0b1e36",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O2\\round-04.json"
+          },
+          {
+            "item_uid": "p4-20-legal_plan",
+            "record_ref": "opportunity/B/r05/O3/round-05.json",
+            "sha256": "a5f7bd001468e97d69498d9d04c8cf92387a0d12b549fa0c92e343e3e895a662",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O3\\round-05.json"
+          },
+          {
+            "item_uid": "p4-01-legal_plan",
+            "record_ref": "matched-retry/B/r01/G2/round-01.json",
+            "sha256": "5fcf130385823ce1b11146401c62d10f8542858665f3a2af32b697479774f9b9",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+          }
+        ]
+      }
+    }
+  },
+  "summary": {
+    "pass": true,
+    "n_errors": 0,
+    "n_warnings": 6,
+    "checks": {
+      "structure": true,
+      "traceability": true,
+      "temporal_leakage": true,
+      "terminal_isolation": true,
+      "eval_overlap_declared": true,
+      "pair_validation": true,
+      "eval_34_sha256": true
+    },
+    "overlap_matrix": {
+      "sft/industrial_facts.jsonl": {
+        "rows": 74,
+        "overlap_rows": 0,
+        "overlap_items": [],
+        "details_sample": []
+      },
+      "sft/diagnosis_planning.jsonl": {
+        "rows": 94,
+        "overlap_rows": 36,
+        "overlap_items": [
+          "p3-04-schema",
+          "p3-07-experience",
+          "p4-01-legal_plan",
+          "p4-02-legal_plan",
+          "p4-03-legal_plan",
+          "p4-04-legal_plan",
+          "p4-05-legal_plan",
+          "p4-07-legal_plan",
+          "p4-08-legal_plan",
+          "p4-09-model_selection",
+          "p4-10-evidence_attribution",
+          "p4-11-legal_plan",
+          "p4-12-model_selection",
+          "p4-13-evidence_attribution",
+          "p4-14-legal_plan",
+          "p4-15-model_selection",
+          "p4-16-evidence_attribution",
+          "p4-17-legal_plan"
+        ],
+        "details_sample": [
+          {
+            "item_uid": "p3-07-experience",
+            "record_ref": "r31-p2-contract/r05/r05/H-similar/round-05.json",
+            "sha256": "c8689d865d6a86017c9bfbfb8857aa333b56ee163222582b42f7103d98700b68",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r05\\r05\\H-similar\\round-05.json"
+          },
+          {
+            "item_uid": "p3-07-experience",
+            "record_ref": "r31-p2-contract/r05/r05/H-similar/round-05.json",
+            "sha256": "c8689d865d6a86017c9bfbfb8857aa333b56ee163222582b42f7103d98700b68",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r05\\r05\\H-similar\\round-05.json"
+          },
+          {
+            "item_uid": "p3-07-experience",
+            "record_ref": "r31-p2-contract/r05/r05/H-similar/round-05.json",
+            "sha256": "c8689d865d6a86017c9bfbfb8857aa333b56ee163222582b42f7103d98700b68",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r05\\r05\\H-similar\\round-05.json"
+          },
+          {
+            "item_uid": "p3-07-experience",
+            "record_ref": "r31-p2-contract/r05/r05/H-similar/round-05.json",
+            "sha256": "c8689d865d6a86017c9bfbfb8857aa333b56ee163222582b42f7103d98700b68",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r05\\r05\\H-similar\\round-05.json"
+          },
+          {
+            "item_uid": "p3-04-schema",
+            "record_ref": "r31-p2-trials/r07/r07/G2/round-07.json",
+            "sha256": "42d61795cca9e31cde60357dac22a330c1ab18b7f2e685cbdfff8300116ffda6",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+          },
+          {
+            "item_uid": "p3-04-schema",
+            "record_ref": "r31-p2-trials/r07/r07/G2/round-07.json",
+            "sha256": "42d61795cca9e31cde60357dac22a330c1ab18b7f2e685cbdfff8300116ffda6",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+          },
+          {
+            "item_uid": "p3-04-schema",
+            "record_ref": "r31-p2-trials/r07/r07/G2/round-07.json",
+            "sha256": "42d61795cca9e31cde60357dac22a330c1ab18b7f2e685cbdfff8300116ffda6",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+          },
+          {
+            "item_uid": "p3-04-schema",
+            "record_ref": "r31-p2-trials/r07/r07/G2/round-07.json",
+            "sha256": "42d61795cca9e31cde60357dac22a330c1ab18b7f2e685cbdfff8300116ffda6",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+          },
+          {
+            "item_uid": "p3-04-schema",
+            "record_ref": "r31-p2-trials/r07/r07/G2/round-07.json",
+            "sha256": "42d61795cca9e31cde60357dac22a330c1ab18b7f2e685cbdfff8300116ffda6",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+          },
+          {
+            "item_uid": "p3-04-schema",
+            "record_ref": "r31-p2-trials/r07/r07/G2/round-07.json",
+            "sha256": "42d61795cca9e31cde60357dac22a330c1ab18b7f2e685cbdfff8300116ffda6",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\case-01\\model-evidence\\raw\\batch-G3\\02_a-simulated-G3_r1c1.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\case-01\\model-evidence\\raw\\batch-G3\\02_a-simulated-G3_r1c1.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\case-01\\model-evidence\\raw\\batch-H1\\01_a-simulated-H1_r1c1.json"
+          },
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\round-01.json"
+          },
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\case-01\\model-evidence\\raw\\batch-H1\\01_a-simulated-H1_r1c1.json"
+          },
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\round-01.json"
+          },
+          {
+            "item_uid": "p4-05-legal_plan",
+            "record_ref": "matched/B/r05/G3/round-05.json",
+            "sha256": "983c3b2906e8839c69154dc718ca37068b1c43968f0d54144172c3790860b382",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\G3\\case-05\\model-evidence\\raw\\batch-G3\\02_a-simulated-G3_r5c1.json"
+          },
+          {
+            "item_uid": "p4-05-legal_plan",
+            "record_ref": "matched/B/r05/G3/round-05.json",
+            "sha256": "983c3b2906e8839c69154dc718ca37068b1c43968f0d54144172c3790860b382",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\G3\\round-05.json"
+          }
+        ]
+      },
+      "sft/feedback_stop.jsonl": {
+        "rows": 66,
+        "overlap_rows": 30,
+        "overlap_items": [
+          "p3-01-metrics",
+          "p3-02-attribution",
+          "p3-03-attribution",
+          "p3-09-stop_cost",
+          "p4-02-legal_plan",
+          "p4-03-legal_plan",
+          "p4-06-legal_plan",
+          "p4-10-evidence_attribution",
+          "p4-13-evidence_attribution",
+          "p4-14-legal_plan",
+          "p4-16-evidence_attribution",
+          "p4-17-legal_plan",
+          "p4-18-feedback_revision",
+          "p4-21-legal_plan",
+          "p4-23-rule_attribution",
+          "p4-24-legal_plan",
+          "p4-25-legal_plan"
+        ],
+        "details_sample": [
+          {
+            "item_uid": "p3-03-attribution",
+            "record_ref": "r31-p2-contract/r10/r10/G3/round-10.json",
+            "sha256": "c00de8d8af0a5753139c4564eeceffaccaa884b1696fa80e0aa8972303d802d1",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r10\\r10\\G3\\round-10.json"
+          },
+          {
+            "item_uid": "p3-03-attribution",
+            "record_ref": "r31-p2-contract/r10/r10/G3/round-10.json",
+            "sha256": "c00de8d8af0a5753139c4564eeceffaccaa884b1696fa80e0aa8972303d802d1",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r10\\r10\\G3\\round-10.json"
+          },
+          {
+            "item_uid": "p3-01-metrics",
+            "record_ref": "r31-p2-exploration/r03/r03/G3/round-03.json",
+            "sha256": "aaa207a257a8fe75d5b50857a969e6fca55f0b86b5ac20470382fbf84878ba4a",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-exploration\\r03\\r03\\G3\\round-03.json"
+          },
+          {
+            "item_uid": "p3-01-metrics",
+            "record_ref": "r31-p2-exploration/r03/r03/G3/round-03.json",
+            "sha256": "aaa207a257a8fe75d5b50857a969e6fca55f0b86b5ac20470382fbf84878ba4a",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-exploration\\r03\\r03\\G3\\round-03.json"
+          },
+          {
+            "item_uid": "p3-02-attribution",
+            "record_ref": "r31-p2-exploration/r06/r06/G3/round-06.json",
+            "sha256": "d8c9aea30fb734003ee5715a4c9be4f50981ea2285612da79090b9ce2b127721",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-exploration\\r06\\r06\\G3\\round-06.json"
+          },
+          {
+            "item_uid": "p3-02-attribution",
+            "record_ref": "r31-p2-exploration/r06/r06/G3/round-06.json",
+            "sha256": "d8c9aea30fb734003ee5715a4c9be4f50981ea2285612da79090b9ce2b127721",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-exploration\\r06\\r06\\G3\\round-06.json"
+          },
+          {
+            "item_uid": "p3-09-stop_cost",
+            "record_ref": "r31-p2-grounded-sdk/r06/G3/round-06.json",
+            "sha256": "b24089eee052f7059953a46609ff061c93ca576ac2afc16928b11d584acfde2b",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-grounded-sdk\\r06\\G3\\round-06.json"
+          },
+          {
+            "item_uid": "p3-09-stop_cost",
+            "record_ref": "r31-p2-grounded-sdk/r06/G3/round-06.json",
+            "sha256": "b24089eee052f7059953a46609ff061c93ca576ac2afc16928b11d584acfde2b",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-grounded-sdk\\r06\\G3\\round-06.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\case-01\\model-evidence\\raw\\batch-G3\\03_a-simulated-G3_r1c2.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\case-01\\model-evidence\\raw\\batch-G3\\03_a-simulated-G3_r1c2.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\case-01\\model-evidence\\raw\\batch-H1\\02_a-simulated-H1_r1c2.json"
+          },
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\round-01.json"
+          },
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\case-01\\model-evidence\\raw\\batch-H1\\02_a-simulated-H1_r1c2.json"
+          },
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\round-01.json"
+          },
+          {
+            "item_uid": "p4-06-legal_plan",
+            "record_ref": "matched/B/r05/H1/round-05.json",
+            "sha256": "2124ffc870b70f9b65c37d0d4096fa3f5e64a6fcddb1ab552aa78850c3e5532f",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\H1\\case-05\\model-evidence\\raw\\batch-H1\\01_a-simulated-H1_r5c1.json"
+          },
+          {
+            "item_uid": "p4-06-legal_plan",
+            "record_ref": "matched/B/r05/H1/round-05.json",
+            "sha256": "2124ffc870b70f9b65c37d0d4096fa3f5e64a6fcddb1ab552aa78850c3e5532f",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\H1\\round-05.json"
+          },
+          {
+            "item_uid": "p4-06-legal_plan",
+            "record_ref": "matched/B/r05/H1/round-05.json",
+            "sha256": "2124ffc870b70f9b65c37d0d4096fa3f5e64a6fcddb1ab552aa78850c3e5532f",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\H1\\case-05\\model-evidence\\raw\\batch-H1\\01_a-simulated-H1_r5c1.json"
+          },
+          {
+            "item_uid": "p4-06-legal_plan",
+            "record_ref": "matched/B/r05/H1/round-05.json",
+            "sha256": "2124ffc870b70f9b65c37d0d4096fa3f5e64a6fcddb1ab552aa78850c3e5532f",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\H1\\round-05.json"
+          }
+        ]
+      },
+      "preference/pairs.jsonl": {
+        "rows": 4,
+        "overlap_rows": 6,
+        "overlap_items": [
+          "p4-01-legal_plan",
+          "p4-02-legal_plan",
+          "p4-19-opportunity_cost",
+          "p4-21-legal_plan",
+          "p4-22-legal_plan",
+          "p4-23-rule_attribution"
+        ],
+        "details_sample": [
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-01-legal_plan",
+            "record_ref": "matched-retry/B/r01/G2/round-01.json",
+            "sha256": "5fcf130385823ce1b11146401c62d10f8542858665f3a2af32b697479774f9b9",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-01-legal_plan",
+            "record_ref": "matched-retry/B/r01/G2/round-01.json",
+            "sha256": "5fcf130385823ce1b11146401c62d10f8542858665f3a2af32b697479774f9b9",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+          },
+          {
+            "item_uid": "p4-19-opportunity_cost",
+            "record_ref": "opportunity/B/r05/O2/round-05.json",
+            "sha256": "12f1f91e931fe24fa03807d556e13a121b1e5059e28e1f6b7024f1dda530ff5c",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O2\\round-05.json"
+          },
+          {
+            "item_uid": "p4-19-opportunity_cost",
+            "record_ref": "opportunity/B/r05/O2/round-05.json",
+            "sha256": "12f1f91e931fe24fa03807d556e13a121b1e5059e28e1f6b7024f1dda530ff5c",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O2\\round-05.json"
+          },
+          {
+            "item_uid": "p4-22-legal_plan",
+            "record_ref": "opportunity/C/r04/O2/round-04.json",
+            "sha256": "b9fd28deda2b22d4d19c30a99f041789829aa4528541bf8008761bf64d0b1e36",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O2\\round-04.json"
+          },
+          {
+            "item_uid": "p4-22-legal_plan",
+            "record_ref": "opportunity/C/r04/O2/round-04.json",
+            "sha256": "b9fd28deda2b22d4d19c30a99f041789829aa4528541bf8008761bf64d0b1e36",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O2\\round-04.json"
+          },
+          {
+            "item_uid": "p4-23-rule_attribution",
+            "record_ref": "opportunity/C/r04/O3/round-04.json",
+            "sha256": "6c51767cf8a97e26d725bbfe0139b6c987c44f0a3eebbcfdaeead716d9914c3d",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\round-04.json"
+          },
+          {
+            "item_uid": "p4-21-legal_plan",
+            "record_ref": "opportunity/C/r04/O0/round-04.json",
+            "sha256": "cb656a32b08f37d6b7f6754d569df90bc6a7ca4473818ad9b7e7bf3dd9e17953",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O0\\round-04.json"
+          },
+          {
+            "item_uid": "p4-23-rule_attribution",
+            "record_ref": "opportunity/C/r04/O3/round-04.json",
+            "sha256": "6c51767cf8a97e26d725bbfe0139b6c987c44f0a3eebbcfdaeead716d9914c3d",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\round-04.json"
+          },
+          {
+            "item_uid": "p4-21-legal_plan",
+            "record_ref": "opportunity/C/r04/O0/round-04.json",
+            "sha256": "cb656a32b08f37d6b7f6754d569df90bc6a7ca4473818ad9b7e7bf3dd9e17953",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O0\\round-04.json"
+          }
+        ]
+      },
+      "preference/pair_validation.jsonl": {
+        "rows": 4,
+        "overlap_rows": 0,
+        "overlap_items": [],
+        "details_sample": []
+      },
+      "reward/grpo_counterfactual.jsonl": {
+        "rows": 49,
+        "overlap_rows": 6,
+        "overlap_items": [
+          "p4-01-legal_plan",
+          "p4-02-legal_plan",
+          "p4-19-opportunity_cost",
+          "p4-21-legal_plan",
+          "p4-22-legal_plan",
+          "p4-23-rule_attribution"
+        ],
+        "details_sample": [
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-01-legal_plan",
+            "record_ref": "matched-retry/B/r01/G2/round-01.json",
+            "sha256": "5fcf130385823ce1b11146401c62d10f8542858665f3a2af32b697479774f9b9",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-01-legal_plan",
+            "record_ref": "matched-retry/B/r01/G2/round-01.json",
+            "sha256": "5fcf130385823ce1b11146401c62d10f8542858665f3a2af32b697479774f9b9",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+          },
+          {
+            "item_uid": "p4-19-opportunity_cost",
+            "record_ref": "opportunity/B/r05/O2/round-05.json",
+            "sha256": "12f1f91e931fe24fa03807d556e13a121b1e5059e28e1f6b7024f1dda530ff5c",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O2\\round-05.json"
+          },
+          {
+            "item_uid": "p4-19-opportunity_cost",
+            "record_ref": "opportunity/B/r05/O2/round-05.json",
+            "sha256": "12f1f91e931fe24fa03807d556e13a121b1e5059e28e1f6b7024f1dda530ff5c",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O2\\round-05.json"
+          },
+          {
+            "item_uid": "p4-22-legal_plan",
+            "record_ref": "opportunity/C/r04/O2/round-04.json",
+            "sha256": "b9fd28deda2b22d4d19c30a99f041789829aa4528541bf8008761bf64d0b1e36",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O2\\round-04.json"
+          },
+          {
+            "item_uid": "p4-22-legal_plan",
+            "record_ref": "opportunity/C/r04/O2/round-04.json",
+            "sha256": "b9fd28deda2b22d4d19c30a99f041789829aa4528541bf8008761bf64d0b1e36",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O2\\round-04.json"
+          },
+          {
+            "item_uid": "p4-23-rule_attribution",
+            "record_ref": "opportunity/C/r04/O3/round-04.json",
+            "sha256": "6c51767cf8a97e26d725bbfe0139b6c987c44f0a3eebbcfdaeead716d9914c3d",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\round-04.json"
+          },
+          {
+            "item_uid": "p4-21-legal_plan",
+            "record_ref": "opportunity/C/r04/O0/round-04.json",
+            "sha256": "cb656a32b08f37d6b7f6754d569df90bc6a7ca4473818ad9b7e7bf3dd9e17953",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O0\\round-04.json"
+          },
+          {
+            "item_uid": "p4-23-rule_attribution",
+            "record_ref": "opportunity/C/r04/O3/round-04.json",
+            "sha256": "6c51767cf8a97e26d725bbfe0139b6c987c44f0a3eebbcfdaeead716d9914c3d",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\round-04.json"
+          },
+          {
+            "item_uid": "p4-21-legal_plan",
+            "record_ref": "opportunity/C/r04/O0/round-04.json",
+            "sha256": "cb656a32b08f37d6b7f6754d569df90bc6a7ca4473818ad9b7e7bf3dd9e17953",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O0\\round-04.json"
+          }
+        ]
+      },
+      "eval/specialty_34.jsonl": {
+        "rows": 34,
+        "overlap_rows": 34,
+        "overlap_items": [
+          "p3-01-metrics",
+          "p3-02-attribution",
+          "p3-03-attribution",
+          "p3-04-schema",
+          "p3-05-schema",
+          "p3-06-revision",
+          "p3-07-experience",
+          "p3-08-stop_opportunity",
+          "p3-09-stop_cost",
+          "p4-01-legal_plan",
+          "p4-02-legal_plan",
+          "p4-03-legal_plan",
+          "p4-04-legal_plan",
+          "p4-05-legal_plan",
+          "p4-06-legal_plan",
+          "p4-07-legal_plan",
+          "p4-08-legal_plan",
+          "p4-09-model_selection",
+          "p4-10-evidence_attribution",
+          "p4-11-legal_plan",
+          "p4-12-model_selection",
+          "p4-13-evidence_attribution",
+          "p4-14-legal_plan",
+          "p4-15-model_selection",
+          "p4-16-evidence_attribution",
+          "p4-17-legal_plan",
+          "p4-18-feedback_revision",
+          "p4-19-opportunity_cost",
+          "p4-20-legal_plan",
+          "p4-21-legal_plan",
+          "p4-22-legal_plan",
+          "p4-23-rule_attribution",
+          "p4-24-legal_plan",
+          "p4-25-legal_plan"
+        ],
+        "details_sample": [
+          {
+            "item_uid": "p3-01-metrics",
+            "record_ref": "r31-p2-exploration/r03/r03/G3/round-03.json",
+            "sha256": "aaa207a257a8fe75d5b50857a969e6fca55f0b86b5ac20470382fbf84878ba4a",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-exploration\\r03\\r03\\G3\\round-03.json"
+          },
+          {
+            "item_uid": "p3-02-attribution",
+            "record_ref": "r31-p2-exploration/r06/r06/G3/round-06.json",
+            "sha256": "d8c9aea30fb734003ee5715a4c9be4f50981ea2285612da79090b9ce2b127721",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-exploration\\r06\\r06\\G3\\round-06.json"
+          },
+          {
+            "item_uid": "p3-03-attribution",
+            "record_ref": "r31-p2-contract/r10/r10/G3/round-10.json",
+            "sha256": "c00de8d8af0a5753139c4564eeceffaccaa884b1696fa80e0aa8972303d802d1",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r10\\r10\\G3\\round-10.json"
+          },
+          {
+            "item_uid": "p3-04-schema",
+            "record_ref": "r31-p2-trials/r07/r07/G2/round-07.json",
+            "sha256": "42d61795cca9e31cde60357dac22a330c1ab18b7f2e685cbdfff8300116ffda6",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r07\\r07\\G2\\round-07.json"
+          },
+          {
+            "item_uid": "p3-05-schema",
+            "record_ref": "r31-p2-trials/r08/r08/G3/round-08.json",
+            "sha256": "fbdf21b1611ca6852b3bd9f9ad443bc56fd8460b7abf1c72cad2da05cc35b905",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-trials\\r08\\r08\\G3\\round-08.json"
+          },
+          {
+            "item_uid": "p3-06-revision",
+            "record_ref": "r31-p2-grounded/contract-full/r10/result.json",
+            "sha256": "2ef3fa4b2099f0f4708ee6ae5cebb5d11a90faae4e22ee62047774a070117c0e",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-grounded\\contract-full\\r10\\result.json"
+          },
+          {
+            "item_uid": "p3-07-experience",
+            "record_ref": "r31-p2-contract/r05/r05/H-similar/round-05.json",
+            "sha256": "c8689d865d6a86017c9bfbfb8857aa333b56ee163222582b42f7103d98700b68",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-contract\\r05\\r05\\H-similar\\round-05.json"
+          },
+          {
+            "item_uid": "p3-08-stop_opportunity",
+            "record_ref": "r31-p2-grounded/contract-blind/r02/result.json",
+            "sha256": "954474f583febf41323790c6f86e89937af695cd6322de4b472ccf56e2281669",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-grounded\\contract-blind\\r02\\result.json"
+          },
+          {
+            "item_uid": "p3-09-stop_cost",
+            "record_ref": "r31-p2-grounded-sdk/r06/G3/round-06.json",
+            "sha256": "b24089eee052f7059953a46609ff061c93ca576ac2afc16928b11d584acfde2b",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p2-grounded-sdk\\r06\\G3\\round-06.json"
+          },
+          {
+            "item_uid": "p4-01-legal_plan",
+            "record_ref": "matched-retry/B/r01/G2/round-01.json",
+            "sha256": "5fcf130385823ce1b11146401c62d10f8542858665f3a2af32b697479774f9b9",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+          },
+          {
+            "item_uid": "p4-02-legal_plan",
+            "record_ref": "matched/B/r01/G3/round-01.json",
+            "sha256": "afc39de5d350dca8bf438294cf3714a7085b7fceb1f4b9c4e6c416400906c7b4",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\round-01.json"
+          },
+          {
+            "item_uid": "p4-04-legal_plan",
+            "record_ref": "matched-retry/B/r05/G2/round-05.json",
+            "sha256": "568443067db28f8bb3481b26ed6fb50c3f5a9ef8fcd690a41b27dea0c220ac56",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r05\\G2\\round-05.json"
+          },
+          {
+            "item_uid": "p4-05-legal_plan",
+            "record_ref": "matched/B/r05/G3/round-05.json",
+            "sha256": "983c3b2906e8839c69154dc718ca37068b1c43968f0d54144172c3790860b382",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\G3\\round-05.json"
+          },
+          {
+            "item_uid": "p4-06-legal_plan",
+            "record_ref": "matched/B/r05/H1/round-05.json",
+            "sha256": "2124ffc870b70f9b65c37d0d4096fa3f5e64a6fcddb1ab552aa78850c3e5532f",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r05\\H1\\round-05.json"
+          },
+          {
+            "item_uid": "p4-07-legal_plan",
+            "record_ref": "matched/B/r08/G2/round-08.json",
+            "sha256": "d00bd2b51d67b2b7b81e817a5d3c4a05732eb6acbb5621b61f6e2d922b3a12c1",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G2\\round-08.json"
+          },
+          {
+            "item_uid": "p4-08-legal_plan",
+            "record_ref": "matched/B/r08/G3/round-08.json",
+            "sha256": "e11aedb2fd110f6685b880e54fd52c2e6783233fb5cf0073edbac606e7a0dfb1",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G3\\round-08.json"
+          },
+          {
+            "item_uid": "p4-09-model_selection",
+            "record_ref": "matched/C/r01/G2/round-01.json",
+            "sha256": "f602edffba34ee7b48332959b12a8db53b4ca0e20595133d593d8f570d5c10fb",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\G2\\round-01.json"
+          },
+          {
+            "item_uid": "p4-10-evidence_attribution",
+            "record_ref": "matched/C/r01/G3/round-01.json",
+            "sha256": "3865fa6e5c126afc1df3ecbc4b95fbebb9d3e01e812b5053ab9049257b454844",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\G3\\round-01.json"
+          },
+          {
+            "item_uid": "p4-11-legal_plan",
+            "record_ref": "matched/C/r01/H1/round-01.json",
+            "sha256": "3469628af9a180ad6da3920d5ad3f25c51704c1cfa76418923b25d4c6f3b9f27",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\C\\r01\\H1\\round-01.json"
+          }
+        ]
+      },
+      "eval/candidates_extra.jsonl": {
+        "rows": 14,
+        "overlap_rows": 5,
+        "overlap_items": [
+          "p4-01-legal_plan",
+          "p4-03-legal_plan",
+          "p4-07-legal_plan",
+          "p4-20-legal_plan",
+          "p4-22-legal_plan"
+        ],
+        "details_sample": [
+          {
+            "item_uid": "p4-03-legal_plan",
+            "record_ref": "matched/B/r01/H1/round-01.json",
+            "sha256": "fd0bd5a0712ec337ab8a995a9a1b0ad6d7c9d9c44a63bad7333ca1a6f3345521",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r01\\H1\\round-01.json"
+          },
+          {
+            "item_uid": "p4-07-legal_plan",
+            "record_ref": "matched/B/r08/G2/round-08.json",
+            "sha256": "d00bd2b51d67b2b7b81e817a5d3c4a05732eb6acbb5621b61f6e2d922b3a12c1",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched\\B\\r08\\G2\\round-08.json"
+          },
+          {
+            "item_uid": "p4-22-legal_plan",
+            "record_ref": "opportunity/C/r04/O2/round-04.json",
+            "sha256": "b9fd28deda2b22d4d19c30a99f041789829aa4528541bf8008761bf64d0b1e36",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O2\\round-04.json"
+          },
+          {
+            "item_uid": "p4-20-legal_plan",
+            "record_ref": "opportunity/B/r05/O3/round-05.json",
+            "sha256": "a5f7bd001468e97d69498d9d04c8cf92387a0d12b549fa0c92e343e3e895a662",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\B\\r05\\O3\\round-05.json"
+          },
+          {
+            "item_uid": "p4-01-legal_plan",
+            "record_ref": "matched-retry/B/r01/G2/round-01.json",
+            "sha256": "5fcf130385823ce1b11146401c62d10f8542858665f3a2af32b697479774f9b9",
+            "evidence_path": "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\matched-retry\\B\\r01\\G2\\round-01.json"
+          }
+        ]
+      }
+    },
+    "temporal_matrix": {
+      "samples_with_packet": 154,
+      "experience_rounds_checked": 154,
+      "details_sample": [
+        {
+          "record_id": "r32p0:sft:diag:b35412924c5ba8df",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:f2c533950968e34d",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": 6
+        },
+        {
+          "record_id": "r32p0:sft:diag:9d46596be3a992ee",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:a0a6703ec14ec59e",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": 1
+        },
+        {
+          "record_id": "r32p0:sft:diag:2a307f8e3f406f1e",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:b2ff5d150b6f011b",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:1a4cbccfe219c0f6",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:3f5e4239f759938c",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": 2
+        },
+        {
+          "record_id": "r32p0:sft:diag:cbeb78d3cb6b1000",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:48339543c66be96c",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:51791246ba8ddb82",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:c1e1681b2c722a74",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": 3
+        },
+        {
+          "record_id": "r32p0:sft:diag:675a5d9fa815ec0c",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:84e9f352c38a589f",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": 5
+        },
+        {
+          "record_id": "r32p0:sft:diag:49955caa0c87e660",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:75864e7e2513dfeb",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:708122062e43d7ff",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [
+            3,
+            1
+          ],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:9b9e0615cb6d5e69",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:8743938a798f983e",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [
+            1
+          ],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:4bc4e2a78ccfc6c3",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:c9a83fadb02cb5df",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [
+            3,
+            1
+          ],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:2d950d52bd1eb332",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [
+            3,
+            1
+          ],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:c64cbfc6d4fb8ab1",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [
+            3,
+            1
+          ],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:e802bc37410706a0",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:a1b68b833d7617da",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [
+            5,
+            3,
+            1
+          ],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:e62dd5fddaaf33bd",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [
+            5,
+            3,
+            1
+          ],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:670f662b57707d0a",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [
+            5,
+            3,
+            1
+          ],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:3b262776ee05697e",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:6502b69836e99bd6",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [
+            9,
+            8,
+            7
+          ],
+          "packet_round": null
+        },
+        {
+          "record_id": "r32p0:sft:diag:81d0e6fc6edcb7ea",
+          "dataset": "diagnosis_planning",
+          "experience_rounds": [],
+          "packet_round": null
+        }
+      ]
+    },
+    "label_kind_distribution": {
+      "raw_fact": 240,
+      "curated_label": 47
+    },
+    "quality_grade_distribution": {
+      "A": 128,
+      "B": 105,
+      "C": 1
+    },
+    "record_id_count": 339,
+    "notes": [
+      "与 34 题重叠不是致命错误，但必须显式声明并在训练前隔离；未声明才是错误。",
+      "warnings 不阻塞 PASS，但需在 DATA_CARD/summary 中披露。"
+    ]
+  }
+}

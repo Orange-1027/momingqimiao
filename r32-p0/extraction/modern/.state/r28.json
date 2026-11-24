@@ -1,0 +1,40 @@
+{
+  "family": "r28",
+  "counts": {
+    "containers": 36,
+    "experiments": 30,
+    "steps": 1950,
+    "candidates": 567,
+    "lineage": 270,
+    "missing": 0
+  },
+  "roots": [
+    {
+      "root": "r28-b",
+      "found": true,
+      "units": 8
+    },
+    {
+      "root": "r28-c",
+      "found": true,
+      "units": 7
+    },
+    {
+      "root": "r28-final-20261124",
+      "found": true,
+      "units": 3
+    },
+    {
+      "root": "r28-repro",
+      "found": true,
+      "units": 11
+    },
+    {
+      "root": "r28-preflight",
+      "found": true,
+      "units": 1
+    }
+  ],
+  "derived_at": "2026-11-24T15:21:57+08:00",
+  "derivation": "extract_modern.py:v1"
+}

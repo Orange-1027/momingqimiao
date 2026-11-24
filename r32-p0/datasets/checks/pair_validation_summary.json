@@ -1,0 +1,47 @@
+{
+  "validator": "validate_pairs.py:v1",
+  "schema_version": "r32p0-datasets-v1",
+  "total": 4,
+  "valid": 4,
+  "invalid": 0,
+  "valid_without_eval_overlap": 0,
+  "valid_with_eval_overlap": 4,
+  "by_pair_kind": {
+    "equal_budget_action_pair": {
+      "total": 1,
+      "valid": 1
+    },
+    "stop_vs_continue_counterfactual": {
+      "total": 2,
+      "valid": 2
+    },
+    "feedback_revision_action_pair": {
+      "total": 1,
+      "valid": 1
+    }
+  },
+  "failure_counts": {},
+  "invalid_pair_ids": [],
+  "valid_pair_ids": [
+    "B-r01-device_balanced-vs-natural",
+    "B-r05-stop-vs-continue",
+    "C-r04-stop-vs-continue",
+    "C-r04-revision-hgb-vs-overestimate_mlp"
+  ],
+  "policy": {
+    "hard_checks": [
+      "same_parent",
+      "same_projection",
+      "same_opportunity",
+      "same_budget",
+      "real_outcome_chosen",
+      "real_outcome_rejected",
+      "risk_gate_recorded",
+      "outcome_direction_consistent",
+      "no_future_info",
+      "eval_overlap_declared",
+      "independent_locked_terminal"
+    ],
+    "note": "valid 表示通过同父/同投影/同合法机会/同预算（或同预算包）/真实结果/风险门控/方向/时序/锁定终检/重叠声明全部硬校验；overlap_with_specialty_eval 非空的对需在训练前与 34 题隔离。"
+  }
+}

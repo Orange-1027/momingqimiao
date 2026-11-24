@@ -1,0 +1,78 @@
+{
+  "fingerprint": {
+    "builder": "efeaf7d4b26305446403b5e0d4a9a27ce6235fb6fb616136d5b0259f8601a03e",
+    "inputs": {
+      "D:\\zhixun-engine\\outputs\\r32-p0-worktree\\r32-p0\\data\\r32p0_experiments.sqlite": [
+        138981376,
+        1795505502
+      ],
+      "D:\\zhixun-engine\\outputs\\r32-p0-worktree\\r32-p0\\extraction\\swanlab_qwen\\qwen_calls.jsonl": [
+        2495738,
+        1795504807
+      ],
+      "D:\\zhixun-engine\\outputs\\r32-p0-worktree\\r32-p0\\extraction\\swanlab_qwen\\eval_items.jsonl": [
+        182760,
+        1795504808
+      ],
+      "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\audited-trajectories.json": [
+        6748734,
+        1795500182
+      ],
+      "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\aggregate-audit.json": [
+        50216,
+        1795500182
+      ],
+      "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\preregistered.json": [
+        1062,
+        1795499466
+      ],
+      "D:\\zhixun-engine\\configs\\data_protocol.json": [
+        29159,
+        1794339400
+      ],
+      "D:\\zhixun-engine\\configs\\data_splits\\gas.json": [
+        23018,
+        1794339445
+      ],
+      "D:\\zhixun-engine\\configs\\data_splits\\bearing.json": [
+        23768,
+        1794339445
+      ],
+      "D:\\zhixun-engine\\configs\\data_splits\\rul.json": [
+        35691,
+        1794339445
+      ],
+      "D:\\zhixun-engine\\configs\\data_protocols\\r20-frozen-v2\\r20_data_protocol.json": [
+        231349,
+        1795366210
+      ],
+      "D:\\zhixun-engine\\outputs\\r31-p4-worktree\\platform_sdk\\trial2-gas-risk.json": [
+        9260,
+        1795498824
+      ],
+      "#round_files": [
+        252,
+        "D:\\zhixun-engine\\outputs\\experiments\\r31-p4\\opportunity\\C\\r04\\O3\\round-04.json"
+      ],
+      "D:\\Users\\1713810750\\北京市“人工智能+”创新赛\\配套材料\\项目工作资料\\2026-11-24_R31-P4\\R31-P4-report.md": [
+        17530,
+        1795500264
+      ],
+      "D:\\Users\\1713810750\\北京市“人工智能+”创新赛\\配套材料\\项目工作资料\\2026-11-24_R31-P3\\R31-P3-report.md": [
+        12162,
+        1795489851
+      ]
+    }
+  },
+  "built_at": "2026-11-24T15:47:51+08:00",
+  "outputs": {
+    "sft/industrial_facts.jsonl": "770ce031652ec3044493510b18a361ca0d4ef7c517a8d90f15c24174c83a7de5",
+    "sft/diagnosis_planning.jsonl": "64e4ce02d9c7d7d7fa09fe03a707af8299c2355ca7a101dce067f4aeeab8d39c",
+    "sft/feedback_stop.jsonl": "8a8c00c4e36f833b8828361362d2ae5e85c24765d86278d773f8c26f72160eef",
+    "preference/pairs.jsonl": "3cda54e4097e8ee103cc3b380c3676dadbb10287ce4f18367c1e9bf0a4103cbb",
+    "preference/pair_validation.jsonl": "c00d0174a3489a05d8c16084792f050d3b83a783493d700dfd7cfcfd8975da5e",
+    "reward/grpo_counterfactual.jsonl": "d7641333bcf8ec5ef162d3227ca316b52197395db702ea3e44ce94753431892d",
+    "eval/specialty_34.jsonl": "f83070d7c9192c32c53ba7b6fa8986c5ca99e5e540113a3b570acf0a663a4aa2",
+    "eval/candidates_extra.jsonl": "46270b686211c411b17e48e43ccceab64ce7fa9cf30df86f0f5a869905ac5d4c"
+  }
+}

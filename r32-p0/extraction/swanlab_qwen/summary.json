@@ -1,0 +1,191 @@
+{
+  "agent": "agent-swan",
+  "task": "task-2",
+  "generated_at": "2026-11-24T15:20:18+08:00",
+  "derivation": {
+    "swanlab": "export_swanlab.py:v1 + enrich_swanlab_series.py:v1 + build_swanlab_runs.py:v1",
+    "qwen": "build_qwen_assets.py:v1",
+    "qa": "qa_selfcheck.py:v1"
+  },
+  "swanlab": {
+    "projects": [
+      "zhixun-momingqimiao-2026/zhixun-engine-pre",
+      "zhixun-momingqimiao-2026/zhixun-engine"
+    ],
+    "runs_total": 99,
+    "runs_by_project": {
+      "zhixun-momingqimiao-2026/zhixun-engine-pre": 14,
+      "zhixun-momingqimiao-2026/zhixun-engine": 85
+    },
+    "api_run_counts": {
+      "zhixun-momingqimiao-2026/zhixun-engine-pre": 14,
+      "zhixun-momingqimiao-2026/zhixun-engine": 85
+    },
+    "runs_by_kind": {
+      "training": 34,
+      "connectivity-only": 2,
+      "system": 5,
+      "qwen": 1,
+      "summary": 12,
+      "archive": 45
+    },
+    "link_status": {
+      "local_name_match": 67,
+      "run_dir_recorded_missing": 2,
+      "unmatched": 9,
+      "run_dir_exists": 5,
+      "receipt_only_no_local_path": 4,
+      "source_report": 11,
+      "receipt_source_file": 1
+    },
+    "linked_runs": 90,
+    "note": "SwanLab run != real industrial training; kinds classified explicitly"
+  },
+  "qwen_calls": {
+    "total": 700,
+    "gateway_real": 547,
+    "local_mock_not_counted": 153,
+    "gateway_failures": 47,
+    "gateway_timeout": 30,
+    "gateway_error": 17,
+    "tokens_in": 1260609,
+    "tokens_out": 134233,
+    "tokens_total": 1394842,
+    "latency_total_seconds": 11155.555,
+    "models": {
+      "Qwen/Qwen3.8-27B": 561,
+      "Qwen/Qwen3.5-4B": 81
+    },
+    "request_sha_recorded_compared": 246,
+    "request_sha_match": 246,
+    "response_sha_checked": 438,
+    "response_sha_match": 438,
+    "response_sha_mismatch": 0,
+    "unique_gateway_request_response": 412,
+    "identity_duplicate_calls_kept": 136,
+    "source_counts": {
+      "s1_r31_model_evidence": 216,
+      "s2_r25_r28_records": 364,
+      "s3_d5_harness_calls": 43,
+      "s4_r17_ledger": 30,
+      "s5_native_provider_audit": 47
+    },
+    "rounds": {
+      "D4": 7,
+      "D5": 2,
+      "D5R5": 6,
+      "D5R6": 3,
+      "D5R7": 3,
+      "R14": 35,
+      "R17": 39,
+      "R18": 7,
+      "R19": 15,
+      "R23": 3,
+      "R25": 124,
+      "R26": 150,
+      "R27": 30,
+      "R28": 60,
+      "R31-P12": 18,
+      "R31-P2": 91,
+      "R31-P3": 57,
+      "R31-P4": 50
+    }
+  },
+  "qwen_round_records": {
+    "n_steps": 557,
+    "step_kinds": {
+      "decision": 557
+    },
+    "decided_by": {
+      "qwen": 404,
+      "none": 153
+    },
+    "rounds": {
+      "D4": 7,
+      "D5": 2,
+      "D5R5": 6,
+      "D5R6": 1,
+      "D5R7": 1,
+      "R14": 35,
+      "R17": 31,
+      "R18": 2,
+      "R19": 5,
+      "R23": 3,
+      "R25": 124,
+      "R26": 150,
+      "R27": 30,
+      "R28": 60,
+      "R31-P12": 4,
+      "R31-P2": 22,
+      "R31-P3": 45,
+      "R31-P4": 29
+    }
+  },
+  "eval_items": {
+    "n_items": 34,
+    "n_p3": 9,
+    "n_p4": 25,
+    "sha256_verified": 34,
+    "p4_raw_evidence_checked": 40,
+    "p4_raw_evidence_sha_match": 40,
+    "all_sha_ok": true,
+    "abilities": [
+      "attribution",
+      "evidence_attribution",
+      "experience",
+      "feedback_revision",
+      "legal_plan",
+      "metrics",
+      "model_selection",
+      "opportunity_cost",
+      "revision",
+      "rule_attribution",
+      "schema",
+      "stop_cost",
+      "stop_opportunity"
+    ],
+    "standard_invariant_34": true
+  },
+  "dataset_seeds": {
+    "n_seeds": 60,
+    "n_usable": 31,
+    "by_kind": {
+      "raw": 42,
+      "sft": 15,
+      "eval": 3
+    },
+    "by_round": {
+      "R31-P4": 5,
+      "R27": 2,
+      "R31-P2": 13,
+      "R31-P3": 2,
+      "R17": 1,
+      "R31-P12": 4,
+      "R26": 6,
+      "R14": 12,
+      "D5R5": 2,
+      "D5": 1,
+      "R28": 2,
+      "R25": 4
+    }
+  },
+  "missing_assets": {
+    "n": 28,
+    "by_reason": {
+      "never_saved": 16,
+      "external_only": 1,
+      "overwritten": 2,
+      "unknown": 9
+    }
+  },
+  "selfcheck": {
+    "ok": true,
+    "file": "D:\\zhixun-engine\\outputs\\r32-p0-worktree\\r32-p0\\extraction\\swanlab_qwen\\selfcheck.json"
+  },
+  "notes": [
+    "real gateway calls counted by endpoint_kind=gateway; local mock/dry-run receipts kept but excluded from real call/token statistics",
+    "34 specialty eval items sha256-verified against original record files (P3 file sha, P4 source + 40 raw call evidence files)",
+    "no SwanLab writes: read-only Api.runs_get/series/summary calls only",
+    "credentials never written to deliverables; secret scan clean"
+  ]
+}

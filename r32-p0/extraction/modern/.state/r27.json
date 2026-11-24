@@ -1,0 +1,25 @@
+{
+  "family": "r27",
+  "counts": {
+    "containers": 13,
+    "experiments": 10,
+    "steps": 650,
+    "candidates": 192,
+    "lineage": 90,
+    "missing": 0
+  },
+  "roots": [
+    {
+      "root": "r27-runs",
+      "found": true,
+      "units": 1
+    },
+    {
+      "root": "r27-final-20261123",
+      "found": true,
+      "units": 9
+    }
+  ],
+  "derived_at": "2026-11-24T15:21:53+08:00",
+  "derivation": "extract_modern.py:v1"
+}

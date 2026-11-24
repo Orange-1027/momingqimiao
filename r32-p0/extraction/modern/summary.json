@@ -1,0 +1,596 @@
+{
+  "generated_at": "2026-11-24T15:23:08+08:00",
+  "derivation": "extract_modern.py:v1",
+  "families": {
+    "r25-runs": {
+      "experiments": 26,
+      "real_training": 26,
+      "steps": 1690,
+      "candidates": 520,
+      "containers": 27,
+      "quality": {
+        "Q3": 26
+      }
+    },
+    "r25-final-20261123": {
+      "experiments": 9,
+      "real_training": 9,
+      "steps": 585,
+      "candidates": 141,
+      "containers": 10,
+      "quality": {
+        "Q3": 9
+      }
+    },
+    "r25-analysis": {
+      "experiments": 6,
+      "real_training": 0,
+      "steps": 0,
+      "candidates": 0,
+      "containers": 1,
+      "quality": {
+        "Q1": 6
+      }
+    },
+    "r25-smoke": {
+      "experiments": 1,
+      "real_training": 0,
+      "steps": 65,
+      "candidates": 20,
+      "containers": 2,
+      "quality": {
+        "Q2": 1
+      }
+    },
+    "r26-runs": {
+      "experiments": 14,
+      "real_training": 14,
+      "steps": 910,
+      "candidates": 280,
+      "containers": 15,
+      "quality": {
+        "Q3": 14
+      }
+    },
+    "r26-final-20261123": {
+      "experiments": 9,
+      "real_training": 9,
+      "steps": 585,
+      "candidates": 141,
+      "containers": 10,
+      "quality": {
+        "Q3": 9
+      }
+    },
+    "r27-runs": {
+      "experiments": 1,
+      "real_training": 0,
+      "steps": 65,
+      "candidates": 20,
+      "containers": 2,
+      "quality": {
+        "Q2": 1
+      }
+    },
+    "r27-final-20261123": {
+      "experiments": 9,
+      "real_training": 9,
+      "steps": 585,
+      "candidates": 172,
+      "containers": 10,
+      "quality": {
+        "Q3": 9
+      }
+    },
+    "r27-family": {
+      "experiments": 1,
+      "real_training": 0,
+      "steps": 0,
+      "candidates": 0,
+      "containers": 1,
+      "quality": {
+        "Q1": 1
+      }
+    },
+    "r27-screening": {
+      "experiments": 1,
+      "real_training": 0,
+      "steps": 0,
+      "candidates": 0,
+      "containers": 1,
+      "quality": {
+        "Q1": 1
+      }
+    },
+    "r28-b": {
+      "experiments": 8,
+      "real_training": 8,
+      "steps": 520,
+      "candidates": 152,
+      "containers": 9,
+      "quality": {
+        "Q3": 8
+      }
+    },
+    "r28-c": {
+      "experiments": 7,
+      "real_training": 7,
+      "steps": 455,
+      "candidates": 135,
+      "containers": 8,
+      "quality": {
+        "Q3": 7
+      }
+    },
+    "r28-final-20261124": {
+      "experiments": 3,
+      "real_training": 3,
+      "steps": 195,
+      "candidates": 60,
+      "containers": 4,
+      "quality": {
+        "Q3": 3
+      }
+    },
+    "r28-repro": {
+      "experiments": 11,
+      "real_training": 11,
+      "steps": 715,
+      "candidates": 200,
+      "containers": 12,
+      "quality": {
+        "Q3": 11
+      }
+    },
+    "r28-preflight": {
+      "experiments": 1,
+      "real_training": 0,
+      "steps": 65,
+      "candidates": 20,
+      "containers": 2,
+      "quality": {
+        "Q2": 1
+      }
+    },
+    "r29-a-on-demand-20261124": {
+      "experiments": 2,
+      "real_training": 2,
+      "steps": 20,
+      "candidates": 20,
+      "containers": 3,
+      "quality": {
+        "Q3": 2
+      }
+    },
+    "r29-b-on-demand-20261124": {
+      "experiments": 3,
+      "real_training": 3,
+      "steps": 24,
+      "candidates": 24,
+      "containers": 4,
+      "quality": {
+        "Q3": 3
+      }
+    },
+    "r29-c-on-demand-20261124": {
+      "experiments": 1,
+      "real_training": 1,
+      "steps": 10,
+      "candidates": 10,
+      "containers": 1,
+      "quality": {
+        "Q3": 1
+      }
+    },
+    "r29-c-full-replay-20261124": {
+      "experiments": 2,
+      "real_training": 2,
+      "steps": 20,
+      "candidates": 20,
+      "containers": 3,
+      "quality": {
+        "Q3": 2
+      }
+    },
+    "r29-c-epoch-paired-20261124": {
+      "experiments": 9,
+      "real_training": 9,
+      "steps": 26,
+      "candidates": 9,
+      "containers": 10,
+      "quality": {
+        "Q3": 9
+      }
+    },
+    "r30-on-demand-20261124": {
+      "experiments": 6,
+      "real_training": 6,
+      "steps": 60,
+      "candidates": 60,
+      "containers": 7,
+      "quality": {
+        "Q3": 6
+      }
+    },
+    "r31-p12-format-check": {
+      "experiments": 4,
+      "real_training": 4,
+      "steps": 4,
+      "candidates": 4,
+      "containers": 4,
+      "quality": {
+        "Q3": 4
+      }
+    },
+    "r31-p12-matrix": {
+      "experiments": 6,
+      "real_training": 6,
+      "steps": 6,
+      "candidates": 6,
+      "containers": 6,
+      "quality": {
+        "Q3": 6
+      }
+    },
+    "r31-p12-r02-check": {
+      "experiments": 3,
+      "real_training": 3,
+      "steps": 3,
+      "candidates": 3,
+      "containers": 3,
+      "quality": {
+        "Q3": 3
+      }
+    },
+    "r31-p12-states": {
+      "experiments": 8,
+      "real_training": 8,
+      "steps": 8,
+      "candidates": 8,
+      "containers": 8,
+      "quality": {
+        "Q3": 8
+      }
+    },
+    "r31-p2-acceptance": {
+      "experiments": 3,
+      "real_training": 1,
+      "steps": 3,
+      "candidates": 1,
+      "containers": 4,
+      "quality": {
+        "Q3": 3
+      }
+    },
+    "r31-p2-contract": {
+      "experiments": 20,
+      "real_training": 20,
+      "steps": 20,
+      "candidates": 22,
+      "containers": 21,
+      "quality": {
+        "Q3": 20
+      }
+    },
+    "r31-p2-exploration": {
+      "experiments": 6,
+      "real_training": 6,
+      "steps": 6,
+      "candidates": 8,
+      "containers": 7,
+      "quality": {
+        "Q3": 6
+      }
+    },
+    "r31-p2-final": {
+      "experiments": 4,
+      "real_training": 3,
+      "steps": 4,
+      "candidates": 3,
+      "containers": 5,
+      "quality": {
+        "Q3": 4
+      }
+    },
+    "r31-p2-grounded-sdk": {
+      "experiments": 2,
+      "real_training": 2,
+      "steps": 2,
+      "candidates": 3,
+      "containers": 3,
+      "quality": {
+        "Q3": 2
+      }
+    },
+    "r31-p2-live": {
+      "experiments": 1,
+      "real_training": 1,
+      "steps": 1,
+      "candidates": 1,
+      "containers": 2,
+      "quality": {
+        "Q3": 1
+      }
+    },
+    "r31-p2-trials": {
+      "experiments": 24,
+      "real_training": 24,
+      "steps": 24,
+      "candidates": 24,
+      "containers": 25,
+      "quality": {
+        "Q3": 24
+      }
+    },
+    "r31-p3": {
+      "experiments": 35,
+      "real_training": 35,
+      "steps": 80,
+      "candidates": 34,
+      "containers": 36,
+      "quality": {
+        "Q2": 1,
+        "Q3": 34
+      }
+    },
+    "r31-p4": {
+      "experiments": 55,
+      "real_training": 52,
+      "steps": 91,
+      "candidates": 56,
+      "containers": 56,
+      "quality": {
+        "Q2": 5,
+        "Q3": 50
+      }
+    },
+    "r25-qwen": {
+      "experiments": 0,
+      "real_training": 0,
+      "steps": 0,
+      "candidates": 0,
+      "containers": 1,
+      "quality": {}
+    },
+    "r26-qwen": {
+      "experiments": 0,
+      "real_training": 0,
+      "steps": 0,
+      "candidates": 0,
+      "containers": 1,
+      "quality": {}
+    },
+    "r27-qwen": {
+      "experiments": 0,
+      "real_training": 0,
+      "steps": 0,
+      "candidates": 0,
+      "containers": 1,
+      "quality": {}
+    },
+    "r27-contract": {
+      "experiments": 0,
+      "real_training": 0,
+      "steps": 0,
+      "candidates": 0,
+      "containers": 1,
+      "quality": {}
+    },
+    "r28-qwen": {
+      "experiments": 0,
+      "real_training": 0,
+      "steps": 0,
+      "candidates": 0,
+      "containers": 1,
+      "quality": {}
+    },
+    "r28-efficiency-20261123": {
+      "experiments": 0,
+      "real_training": 0,
+      "steps": 0,
+      "candidates": 0,
+      "containers": 1,
+      "quality": {}
+    },
+    "r28-trial-fix-20261123": {
+      "experiments": 0,
+      "real_training": 0,
+      "steps": 0,
+      "candidates": 0,
+      "containers": 1,
+      "quality": {}
+    }
+  },
+  "totals": {
+    "run_containers": 329,
+    "experiments": 301,
+    "steps": 6847,
+    "candidates": 2177,
+    "lineage": 1020,
+    "missing_assets": 5,
+    "real_industrial_training_experiments": 284
+  },
+  "experiment_kinds": {
+    "industrial_training_run": 128,
+    "candidate_experiment": 11,
+    "mock_run": 3,
+    "sdk_round": 159
+  },
+  "promotion_result": {
+    "rejected": 155,
+    "promoted": 92,
+    "held": 19,
+    "unknown": 35
+  },
+  "failure_and_rejection": {
+    "failed": 0,
+    "rejected": 155,
+    "stopped": 0,
+    "held": 19,
+    "unknown": 35
+  },
+  "real_industrial_training_by_family": {
+    "r25-runs": 26,
+    "r25-final-20261123": 9,
+    "r26-runs": 14,
+    "r26-final-20261123": 9,
+    "r27-final-20261123": 9,
+    "r28-b": 8,
+    "r28-c": 7,
+    "r28-final-20261124": 3,
+    "r28-repro": 11,
+    "r29-a-on-demand-20261124": 2,
+    "r29-b-on-demand-20261124": 3,
+    "r29-c-on-demand-20261124": 1,
+    "r29-c-full-replay-20261124": 2,
+    "r29-c-epoch-paired-20261124": 9,
+    "r30-on-demand-20261124": 6,
+    "r31-p12-format-check": 4,
+    "r31-p12-matrix": 6,
+    "r31-p12-r02-check": 3,
+    "r31-p12-states": 8,
+    "r31-p2-acceptance": 1,
+    "r31-p2-contract": 20,
+    "r31-p2-exploration": 6,
+    "r31-p2-final": 3,
+    "r31-p2-grounded-sdk": 2,
+    "r31-p2-live": 1,
+    "r31-p2-trials": 24,
+    "r31-p3": 35,
+    "r31-p4": 52
+  },
+  "quality_grade": {
+    "Q3": 284,
+    "Q1": 8,
+    "Q2": 9
+  },
+  "merge": {
+    "containers": {
+      "file": "run_containers.jsonl",
+      "rows": 329,
+      "duplicates_removed": 0,
+      "by_family": {
+        "r25": 41,
+        "r25-analysis": 1,
+        "r25-smoke": 2,
+        "r26": 26,
+        "r27": 16,
+        "r27-bench": 0,
+        "r28": 38,
+        "r28-eff": 1,
+        "r29": 21,
+        "r30": 7,
+        "r31-p12": 21,
+        "r31-p2": 67,
+        "r31-p3": 36,
+        "r31-p4": 56
+      }
+    },
+    "experiments": {
+      "file": "experiments.jsonl",
+      "rows": 301,
+      "duplicates_removed": 0,
+      "by_family": {
+        "r25": 42,
+        "r25-analysis": 6,
+        "r25-smoke": 1,
+        "r26": 23,
+        "r27": 12,
+        "r27-bench": 0,
+        "r28": 30,
+        "r28-eff": 0,
+        "r29": 17,
+        "r30": 6,
+        "r31-p12": 21,
+        "r31-p2": 60,
+        "r31-p3": 35,
+        "r31-p4": 55
+      }
+    },
+    "steps": {
+      "file": "steps.jsonl",
+      "rows": 6847,
+      "duplicates_removed": 0,
+      "by_family": {
+        "r25": 2340,
+        "r25-analysis": 0,
+        "r25-smoke": 65,
+        "r26": 1495,
+        "r27": 650,
+        "r27-bench": 0,
+        "r28": 1950,
+        "r28-eff": 0,
+        "r29": 100,
+        "r30": 60,
+        "r31-p12": 21,
+        "r31-p2": 60,
+        "r31-p3": 80,
+        "r31-p4": 91
+      }
+    },
+    "candidates": {
+      "file": "candidates.jsonl",
+      "rows": 2177,
+      "duplicates_removed": 0,
+      "by_family": {
+        "r25": 681,
+        "r25-analysis": 0,
+        "r25-smoke": 20,
+        "r26": 421,
+        "r27": 192,
+        "r27-bench": 0,
+        "r28": 567,
+        "r28-eff": 0,
+        "r29": 83,
+        "r30": 60,
+        "r31-p12": 21,
+        "r31-p2": 62,
+        "r31-p3": 34,
+        "r31-p4": 56
+      }
+    },
+    "lineage": {
+      "file": "lineage.jsonl",
+      "rows": 1020,
+      "duplicates_removed": 0,
+      "by_family": {
+        "r25": 0,
+        "r25-analysis": 0,
+        "r25-smoke": 0,
+        "r26": 0,
+        "r27": 0,
+        "r27-bench": 0,
+        "r28": 0,
+        "r28-eff": 0,
+        "r29": 0,
+        "r30": 0,
+        "r31-p12": 0,
+        "r31-p2": 0,
+        "r31-p3": 0,
+        "r31-p4": 0
+      }
+    },
+    "missing": {
+      "file": "missing_assets.jsonl",
+      "rows": 5,
+      "duplicates_removed": 0,
+      "by_family": {
+        "r25": 3,
+        "r25-analysis": 3,
+        "r25-smoke": 0,
+        "r26": 0,
+        "r27": 1,
+        "r27-bench": 1,
+        "r28": 0,
+        "r28-eff": 0,
+        "r29": 1,
+        "r30": 0,
+        "r31-p12": 0,
+        "r31-p2": 0,
+        "r31-p3": 0,
+        "r31-p4": 0
+      }
+    }
+  },
+  "scope_note": "R25-R28: 1 arm/container = 1 experiment with rounds.jsonl as steps; R29/R30: 1 on-demand/fixed chain = 1 experiment, round-NN = steps; R31: 1 sdk-* single-round run = 1 experiment, plus 1 chain_arm aggregate experiment per chain/<task>/<arm> (chain members link via lineage kind=chain_member, so summing both double-counts; use extra.unit to separate)."
+}
