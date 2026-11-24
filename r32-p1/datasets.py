@@ -2,7 +2,7 @@
 from collections import Counter, defaultdict
 import re
 
-from build import METRICS, PROTOCOL, canonical, digest, lines, numeric, real_hash, sha, source_ref, write, get_hash
+from build import METRICS, PROTOCOL, canonical, digest, lines, load, numeric, real_hash, sha, source_ref, write, get_hash
 from studies import studies
 
 SYSTEM = "你负责复核本地工业实验。依据所给阶段的实测证据，区分候选、风险门控和已生效模型。"
@@ -51,15 +51,37 @@ def released_groups(frozen, task, number):
     return sorted({group for prior in rounds[:number] for group in prior["new_fit_groups"]})
 
 
-def eval_keys(records, rounds, events, frozen):
+def eval_source(item, historical):
+    raw = (item.get("provenance") or {}).get("record_path") or item.get("record_ref") or ""
+    relative = re.split(r"[/\\]experiments[/\\]", raw, maxsplit=1, flags=re.IGNORECASE)[-1].replace("\\", "/")
+    actual = historical / relative
+    known_replay = relative.lower().startswith("r31-p2-grounded/") and actual.name == "result.json"
+    if (not actual.resolve().is_relative_to(historical.resolve())
+            or not (actual.name.startswith("round-") or known_replay)
+            or not actual.is_file() or digest(actual) != item.get("sha256")):
+        return None
+    return actual
+
+
+def eval_keys(records, rounds, events, frozen, historical):
     held = {"refs": set(), "digests": set(), "parents": set(), "val": set(), "fit": set(), "groups": set()}
+    round_by_digest = {record[-1]: record for record in rounds.values()}
     for item in records:
         path = source_ref((item.get("provenance") or {}).get("record_path") or item.get("record_ref"))
         held["refs"].add(path)
         if item.get("sha256"):
             held["digests"].add(item["sha256"])
-        if path in rounds:
-            row, proof, task, parent, _ = rounds[path]
+        supported = rounds.get(path)
+        if supported is None:
+            source = eval_source(item, historical)
+            if source and source.name == "result.json":
+                replay = load(source)
+                anchor = (replay.get("anchor_source") or {}).get("sha256")
+                supported = round_by_digest.get(anchor)
+                if anchor:
+                    held["digests"].add(anchor)
+        if supported is not None:
+            _, proof, task, parent, _ = supported
             held["parents"].add((task, parent))
             held["val"].add((task, get_hash(proof.get("validation_file_sha256"))))
             held["fit"].add((task, get_hash(proof.get("train_file_sha256"))))
@@ -251,7 +273,7 @@ def audit_pair(row, rounds):
 def rebuild(p0, output, historical, events, rounds, calls, frozen):
     source = p0 / "datasets"
     evals = lines(source / "eval/specialty_34.jsonl") + lines(source / "eval/candidates_extra.jsonl")
-    held = eval_keys(evals, rounds, events, frozen)
+    held = eval_keys(evals, rounds, events, frozen, historical)
     round_call = {c["source"]: c for c in calls}
     reviewed, corrected, original_audits = [], [], []
     for file in sorted((source / "sft").glob("*.jsonl")):
@@ -303,12 +325,8 @@ def rebuild(p0, output, historical, events, rounds, calls, frozen):
         path = source_ref((row.get("provenance") or {}).get("record_path") or row.get("record_ref"))
         link = rounds.get(path)
         row["p1_use"] = "development_eval"
-        raw = (row.get("provenance") or {}).get("record_path") or row.get("record_ref") or ""
-        relative = re.split(r"[/\\]experiments[/\\]", raw, maxsplit=1, flags=re.IGNORECASE)[-1].replace("\\", "/")
-        actual = historical / relative
-        raw_verified = (actual.resolve().is_relative_to(historical.resolve()) and actual.name.startswith("round-")
-                        and actual.is_file() and digest(actual) == row.get("sha256"))
-        row["p1_source_verified"] = bool((link and row.get("sha256") == link[-1]) or raw_verified)
+        row["p1_source_verified"] = bool((link and row.get("sha256") == link[-1])
+                                         or eval_source(row, historical))
     for name, rows in (("sft_review", reviewed), ("expert_demonstrations", evidence + corrected),
                        ("preference_review", pairs), ("reward_review", reward), ("specialty_eval", evals)):
         write(output / (name + ".jsonl"), rows)
