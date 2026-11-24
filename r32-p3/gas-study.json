@@ -1,0 +1,82 @@
+{
+  "source": "r32-p3-a-feature-family",
+  "scope": "A_SIMULATED",
+  "states": {
+    "A:5": {
+      "partition": "development",
+      "research_key": "A-tree-complementarity",
+      "state": "Known public R20 release and frozen R30 parent. Incumbent class support and recall will be measured and recorded before a candidate is fitted.",
+      "diagnosis": "Acetaldehyde under-recall is a supported opportunity in prior gas diagnostics. A challenger must still preserve paired recall of the other gases.",
+      "arms": {
+        "quota": {
+          "control": true,
+          "hypothesis": "A five-epoch boundary-focused continuation will improve fixed-six Macro-F1 while satisfying the paired recall gate.",
+          "rationale": "Use the previously effective same-family mechanism and the same declared first-candidate work.",
+          "intervention": {
+            "kind": "fixed_candidate",
+            "family": "mlp",
+            "sampling": "boundary_quota",
+            "epochs": 5,
+            "learning_rate": 0.001
+          }
+        },
+        "tree": {
+          "hypothesis": "An ExtraTrees auxiliary can provide complementary errors under the same five-work-unit envelope and pass all current gates.",
+          "rationale": "Use one MLP epoch plus four auxiliary work units. Compare architecture packages on the same approved data and selected predictor.",
+          "intervention": {
+            "kind": "fixed_candidate",
+            "family": "extra_trees",
+            "sampling": "boundary_quota",
+            "epochs": 1,
+            "learning_rate": 0.001
+          }
+        },
+        "rule": {
+          "hypothesis": "The frozen two-candidate rule offers a strong reference for the same overall round envelope.",
+          "rationale": "Measure deployment ceiling and resource tradeoffs separately from the equal-first-allowance comparison.",
+          "intervention": {
+            "kind": "frozen_rules"
+          }
+        }
+      }
+    },
+    "A:6": {
+      "partition": "development",
+      "research_key": "A-tree-complementarity",
+      "state": "Known public R20 release and frozen R30 parent. Incumbent class support and recall will be measured and recorded before a candidate is fitted.",
+      "diagnosis": "Acetaldehyde under-recall is a supported opportunity in prior gas diagnostics. A challenger must still preserve paired recall of the other gases.",
+      "arms": {
+        "quota": {
+          "control": true,
+          "hypothesis": "A five-epoch boundary-focused continuation will improve fixed-six Macro-F1 while satisfying the paired recall gate.",
+          "rationale": "Use the previously effective same-family mechanism and the same declared first-candidate work.",
+          "intervention": {
+            "kind": "fixed_candidate",
+            "family": "mlp",
+            "sampling": "boundary_quota",
+            "epochs": 5,
+            "learning_rate": 0.001
+          }
+        },
+        "tree": {
+          "hypothesis": "An ExtraTrees auxiliary can provide complementary errors under the same five-work-unit envelope and pass all current gates.",
+          "rationale": "Use one MLP epoch plus four auxiliary work units. Compare architecture packages on the same approved data and selected predictor.",
+          "intervention": {
+            "kind": "fixed_candidate",
+            "family": "extra_trees",
+            "sampling": "boundary_quota",
+            "epochs": 1,
+            "learning_rate": 0.001
+          }
+        },
+        "rule": {
+          "hypothesis": "The frozen two-candidate rule offers a strong reference for the same overall round envelope.",
+          "rationale": "Measure deployment ceiling and resource tradeoffs separately from the equal-first-allowance comparison.",
+          "intervention": {
+            "kind": "frozen_rules"
+          }
+        }
+      }
+    }
+  }
+}
