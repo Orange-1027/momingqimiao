@@ -237,8 +237,14 @@ def verify_bundle(path):
 
 
 def connect(target, source):
+    if source:
+        require(target.resolve() != source.resolve(), "The imported DB must be a separate copy")
     con = sqlite3.connect(target, timeout=30)
-    if source and not con.execute("SELECT name FROM sqlite_master LIMIT 1").fetchone():
+    existing = {name for (name,) in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if existing and "p3_experiments" not in existing:
+        con.close()
+        raise ValueError("Write to a new DB initialized from the frozen source")
+    if source and not existing:
         with closing(sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True)) as old:
             old.backup(con)
     con.executescript("""

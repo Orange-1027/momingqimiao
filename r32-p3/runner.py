@@ -62,19 +62,17 @@ def prepare_context(directory, cap, evidence):
 
 
 def save_artifacts(directory, native, receipt):
-    candidates = []
-    # Only declared model code or weights are considered here. Host state and projections stay local.
-    for entry in (receipt.get("selected_metrics") or {}).get("files", []):
-        if isinstance(entry, dict) and {"path", "sha256"} <= entry.keys():
-            candidates.append(entry)
-    chosen = receipt.get("selected_artifact_id")
-    candidates_path = native / "artifacts" / (chosen or "_none")
-    if candidates_path.is_dir():
-        for file in sorted(candidates_path.iterdir()):
-            if file.is_file() and file.suffix.lower() in {".npz", ".json", ".joblib", ".py", ".pkl"}:
-                candidates.append({"path": file.relative_to(directory).as_posix(), "sha256": l.digest(file),
-                                   "bytes": file.stat().st_size, "transfer": "approval_required"})
-    return candidates
+    identities = {receipt.get("selected_artifact_id"), receipt.get("candidate_artifact_id")}
+    roots = [native / "artifacts" / name for name in sorted(x for x in identities if x)]
+    roots.extend(native.glob("case-*/work-*/sdk-*/training-*"))
+    paths = set()
+    for root in roots:
+        if root.is_dir():
+            paths.update(file for file in root.iterdir() if file.is_file() and (
+                file.suffix.lower() in {".npz", ".joblib", ".py", ".pkl"}
+                or file.name == "aux_r27.json"))
+    return [{"path": file.relative_to(directory).as_posix(), "sha256": l.digest(file),
+             "bytes": file.stat().st_size, "transfer": "approval_required"} for file in sorted(paths)]
 
 
 def run(args):
