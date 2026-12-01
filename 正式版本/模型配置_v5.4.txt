@@ -1,0 +1,32 @@
+================================================================
+智训引擎（ZhiXun Engine）模型配置与版本说明（v5.4 正式提交版）
+================================================================
+1. 基本信息
+- 版本号: v5.4 (Final Formal Release)
+- 镜像标签 (Image Tag): zhixun-v54:final-20261130
+- 镜像归档大小: 136,389,120 bytes (130.07 MiB)
+- 镜像包 SHA-256: 0e17e2afeacaf883d9b17714846633ed9c4dded59f629c0d642063439862d3d3
+- 协议与 SDK: contest.harness.workspace.v2 / contest_harness 1.0.5
+- 入口模块: CONTEST_SUBMISSION=p9_c_stage3_submission
+- 运行模式: CONTEST_STAGE31_MODE=combined-fast-io
+
+2. 分任务方法配置
+- 任务 A · 气体传感器漂移识别 (gas_v50_drift_adaptive):
+  * 冷启动小样本阶段（< 800 样本）：256 维 l2_row + z-score 漂移不变特征 + RBF-SVC / Cosine-KNN / LogReg 集成；
+  * 多批次漂移阶段（>= 800 样本）：464 维阵列漂移不变特征 + 到达顺序近因加权（recency_power=2.8, floor=0.35, SVC C=10.0）
+    + 高分饱和区安全漂移适应放行与高权重优先选择。
+
+- 任务 B · 轴承剩余寿命预测 (bearing_v50_phys_sqrt_ens):
+  * 严格无源元数据（NO-META）设计，仅依据授权训练集内目标倒计时特征识别新增轴承退化片段；
+  * 在 sqrt 目标空间融合 75% 双深度 102D 物理特征 HGB 与 25% 标准化截断（[-6, 6]）102D 物理特征 MLP (96, 48)，
+    对新增轴承片段施加 2.0x 近因权重，锁定辅助融合权重 1.00，并启用 delta_fit >= 30 漂移适应放行。
+
+- 任务 C · 发动机剩余寿命预测 (engine_v50_verified_lin_ssm):
+  * 单槽 AUX_ONLY 执行，采用纯线性 RMSE 目标（identity / raw 融合）与 100k 近期分层采样（45% 最新样本 + 55% 历史样本）；
+  * 以 Physics-v2 104D 无状态线性 HGB + Ridge-RFF 为底座，结合三重 Cycle-1 因果物理安全门控
+    （start_rul_lo=125.0, smooth_maha_hi=2.9, smooth_dh_hi=0.19）控制线性状态空间滤波激活，兼顾有序序列精度与非标准流稳健性。
+
+3. 容器验证与合规说明
+- 验证规格: --cpus=2 --memory=4g --network=none --read-only
+- 验证项: describe 协议校验、A/B/C 训练与 N=1 流式推理校验、极端离群输入稳健性校验全部通过；
+- 合规项: 零外部训练数据、严格继承官方 /previous/checkpoint.npz（SHA-256 校验）、每轮真实调用宿主机 rnd.model()、无硬编码密钥。
