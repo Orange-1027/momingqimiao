@@ -1,0 +1,81 @@
+{
+  "schema": "zhixun.p7-kb/1",
+  "protocol": "8156c71a36c6582cd5e03da5bfd2623e6113ac63043606cf17aa121f2e778857",
+  "methods": [
+    {
+      "id": "p7-method-01",
+      "task": "A",
+      "topic": "representation",
+      "polarity": "positive",
+      "statement": "When fit_rows >= 1800, 16x8 array drift-invariant fingerprints + Ridge-LDA discriminant subspace (gas_array_lda_hgb_cal) or gas_hetero_cond_cal neutralize batch drift and boost Acetaldehyde/Toluene recall; when fit_rows < 1800 (e.g. R02), gas_hgb_cal is stronger.",
+      "condition": "budget >= 5; validate supported-class recall.",
+      "family": "gas_array_lda_hgb_cal",
+      "min_event": 1
+    },
+    {
+      "id": "p7-method-02",
+      "task": "A",
+      "topic": "memory_reset",
+      "polarity": "boundary",
+      "statement": "Never carry failed aux-family blacklists across rounds where delta_fit_rows > 0; new FIT batches restore strong aux tree generalization cleanly after earlier stagnation.",
+      "condition": "delta_fit_rows > 0 after prior non-promoted round.",
+      "family": "gas_hetero_cond_cal",
+      "min_event": 1
+    },
+    {
+      "id": "p7-method-03",
+      "task": "B",
+      "topic": "device_guard_recovery",
+      "polarity": "positive",
+      "statement": "Under strict 1.10x per-device guards, pair bearing_ood_device_fusion_fast or bearing_cond_hgb_fusion (natural, ep=1) with bearing_hgb_bal (device_balanced, ep=1) as orthogonal Slot 2 anchor; if Slot 1 fails per_device_degradation, immediately pivot to device_balanced + ep=1.",
+      "condition": "FIT has >= 3 distinct bearing groups or >= 900 rows and remaining_work >= 5.",
+      "family": "bearing_ood_device_fusion_fast",
+      "min_event": 1
+    },
+    {
+      "id": "p7-method-04",
+      "task": "B",
+      "topic": "risk",
+      "polarity": "negative",
+      "statement": "Do NOT repeat failed natural-sampled aux combos on Bearing without shifting to device_balanced, and never spend >1 epoch with device_balanced when parent already holds an aux head.",
+      "condition": "Prior per_device_degradation or parent_has_aux=true.",
+      "family": "bearing_hgb_bal",
+      "min_event": 1
+    },
+    {
+      "id": "p7-method-05",
+      "task": "C",
+      "topic": "representation",
+      "polarity": "positive",
+      "statement": "True C layout puts sensors in [0:21] and operating settings in [21:24]. Combine engine_regime_stage_resid_hgb (fast stage-hinged OOF residual + quantile guard) with engine_true_regime_hetero_stack / engine_true_regime_asym_hgb and fd_balanced or stage_balanced sampling when delta_fit_rows > 0.",
+      "condition": "budget >= 5 and delta_fit_rows > 0.",
+      "family": "engine_regime_stage_resid_hgb",
+      "min_event": 1
+    },
+    {
+      "id": "p7-method-06",
+      "task": "common",
+      "topic": "efficiency",
+      "polarity": "boundary",
+      "statement": "On zero-new-FIT rounds (delta_fit_rows == 0) where the incumbent already holds an attached aux family and shows no drift drop, avoid redundant multi-slot retraining of already-failed combos; WAIT early to save CPU and budget.",
+      "condition": "delta_fit_rows == 0 and prior attempts on same (parent_sha, fit_rows) failed without drift.",
+      "family": "",
+      "min_event": 1
+    }
+  ],
+  "regime_guidance": {
+    "A": [
+      "fit_rows < 1800: gas_hgb_cal first; fit_rows >= 1800: gas_array_lda_hgb_cal + gas_hetero_cond_cal (boundary_quota, ep=1) and reset failures whenever delta_fit_rows > 0."
+    ],
+    "B_early_lt3_bearings": [
+      "FIT < 3 bearings: conservative MLP (ep=1..2, lr=0.0002) or bearing_hgb_bal (device_balanced, ep=1) if fit_rows >= 900."
+    ],
+    "B_multi_ge3_bearings": [
+      "FIT >= 3 bearings: bearing_ood_device_fusion_fast / bearing_cond_hgb_fusion (natural, ep=1) + orthogonal bearing_hgb_bal (device_balanced, ep=1) in Stage 2."
+    ],
+    "C": [
+      "delta_fit_rows > 0: challenge with engine_regime_stage_resid_hgb and engine_true_regime_hetero_stack (fd_balanced/natural, ep=1, lr=0.0002); delta_fit_rows == 0: avoid wasteful MLP loops."
+    ]
+  },
+  "scope_note": "Strictly prior-round audited R32-P7 knowledge; zero terminal or leaked teammate rules."
+}

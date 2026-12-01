@@ -1,0 +1,52 @@
+{
+  "version": "v5.4-final",
+  "image_tag": "zhixun-v54:final-20261130",
+  "tar_sha256": "0e17e2afeacaf883d9b17714846633ed9c4dded59f629c0d642063439862d3d3",
+  "project_url": "https://swanlab.cn/@ly5432528/zhixun-engine",
+  "A": {
+    "url": "https://swanlab.cn/@ly5432528/zhixun-engine/runs/nhr3javt",
+    "stage/S1_b23_macro_f1": 0.7001219369989764,
+    "stage/S1_b23_gain": 0.14561297182420213,
+    "stage/S2_b45_macro_f1": 0.9233469815997914,
+    "stage/S2_b45_gain": 0.8418138634517058,
+    "stage/S3_b6_macro_f1": 0.6251300655746675,
+    "stage/S3_b6_gain": 0.4464747439442755,
+    "stage/S4_b7_macro_f1": 0.890790685088485,
+    "stage/S4_b7_gain": 0.8378035483707004,
+    "stage/S5_b89_macro_f1": 0.7956015893614602,
+    "stage/S5_b89_gain": 0.7298253971071241,
+    "stage/S6_b10_macro_f1": 0.9928438243958709,
+    "stage/S6_b10_gain": 0.9887901894734457,
+    "summary/mean_stage_gain": 0.6650534523619089,
+    "summary/min_stage_gain": 0.14561297182420213,
+    "summary/total_wall_s": 142.66,
+    "summary/total_cpu_s": 152.66
+  },
+  "B": {
+    "url": "https://swanlab.cn/@ly5432528/zhixun-engine/runs/s6ptgao1",
+    "summary/final_val_rmse": 445.80759726785783,
+    "summary/final_b35_rmse": 16.44734720184826,
+    "summary/final_all5_rmse": 28.933760853338633,
+    "summary/total_wall_s": 111.3,
+    "summary/total_cpu_s": 119.02
+  },
+  "C": {
+    "url": "https://swanlab.cn/@ly5432528/zhixun-engine/runs/tyrlfzmf",
+    "stress/FullOrd_rmse": 54.6957170408812,
+    "stress/FullOrd_gain_pct": 16.87587482409192,
+    "stress/2ndHalf_rmse": 51.133082669938894,
+    "stress/2ndHalf_gain_pct": 1.8261361263437959,
+    "stress/Sub5_rmse": 63.31553653365989,
+    "stress/Sub5_gain_pct": 5.025444556293016,
+    "stress/RevOrd_rmse": 60.876161288959615,
+    "stress/RevOrd_gain_pct": 7.4831097391035675,
+    "stress/Shuf_rmse": 60.81796251908081,
+    "stress/Shuf_gain_pct": 7.571557648633193,
+    "stress/EndOnly_rmse": 38.954066381059285,
+    "stress/EndOnly_gain_pct": 12.569245472942074,
+    "summary/min_stress_gain_pct": 1.8261361263437959,
+    "summary/n1_vs_batch_max_diff": 8.669161957186589e-07,
+    "summary/total_wall_s": 1191.37,
+    "summary/total_cpu_s": 1242.86
+  }
+}

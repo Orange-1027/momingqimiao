@@ -1,0 +1,25 @@
+{
+  "schema": "zhixun.stage3.reviewed-experience/1",
+  "cards": [
+    {
+      "id": "review-c-interleave",
+      "dataset": "C",
+      "review_status": "approved_for_decision",
+      "source_class": "pre_run_method_without_projection_outcomes",
+      "terminal_data": "excluded",
+      "available_from_round": 1,
+      "source": "R32-P9-C Stage 3 T8/T9 lifecycle and interleave review",
+      "method": "Stateful models are useful when device streams are coherent. Use verified interleave protection. Treat cross-device mixing and resets as safety risks and consider a stateless alternative when temporal continuity is unreliable."
+    },
+    {
+      "id": "review-c-paired-gate",
+      "dataset": "C",
+      "review_status": "approved_for_decision",
+      "source_class": "pre_run_method_without_projection_outcomes",
+      "terminal_data": "excluded",
+      "available_from_round": 1,
+      "source": "R20 public projection protocol and Stage 3 candidate guard review",
+      "method": "Compare each candidate against the same parent and public validator. Account for RMSE, asymmetric NASA loss, worst group and fit opportunity. Consider a stateless second slot only after rejection and while the round has budget."
+    }
+  ]
+}

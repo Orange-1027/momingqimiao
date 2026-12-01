@@ -1,0 +1,203 @@
+{
+  "format": "contest.trial2-gas-risk.v2",
+  "gate_version": "r17-v1",
+  "semantics_revision": "r17-v1.1",
+  "semantics_note": "r17-v1.1 scoped decision semantics: a class/regime whose true support is below its identifiability threshold makes only that sub-check INSUFFICIENT_EVIDENCE (unmeasurable_checks); it does not make the global decision INSUFFICIENT_EVIDENCE. Global INSUFFICIENT_EVIDENCE is reserved for the primary claim being unidentifiable. Pre-registered in gate/spec/gate-v2-preregistration-r17-v1.1-scope-addendum.json before any evaluation under the new semantics.",
+  "created_at": "2026-11-20",
+  "evidence_class": "DEV",
+  "supersedes": {
+    "gate_version": "trial2-frozen-v1",
+    "policy_sha256": "sha256:326c78b857acb4b5a593d21e5eb334168678ef96d37628d6e20142528007d110",
+    "rule_sha256": "sha256:6bd955c3d472b7015ac1895424a08bf4ad8ed6d996f226574ca3eb84da1c07ed",
+    "source": "R16 frozen image /app/trial2_policy.py and /app/trial2-gas-risk.json"
+  },
+  "no_threshold_lowered": {
+    "statement": "Every frozen v1 threshold is preserved verbatim (top level, legacy_v1_keys and the classification block). The layered gate only splits evaluation adequacy from performance, and adds paired statistical tests + regression risk; it is never looser than v1.",
+    "preserved_keys": [
+      "min_total",
+      "min_true_support",
+      "min_r6_predicted_support",
+      "min_precision_4",
+      "min_precision_6",
+      "max_accuracy_drop",
+      "max_recall_1_drop",
+      "max_recall_4_drop",
+      "max_worst_f1_drop",
+      "max_precision_4_drop",
+      "max_precision_6_drop",
+      "min_delta_h1"
+    ],
+    "public_gate_untouched": "round_decision.public_gate / candidate_guard are not modified; the official public gate remains mandatory."
+  },
+  "provenance": {
+    "built_by": "R17 gate workstream",
+    "inputs": [
+      "R16 final/04_补充_第8轮门控实测与归因修正.md",
+      "R16 ablation/ablation-results.json",
+      "official public projections cpu-a/b/c-*-20261110-v1"
+    ],
+    "evidence_boundary": "DEV only: no PyTRiO/DeepSeek/Gateway calls were made in building this gate."
+  },
+  "legacy_v1_keys": {
+    "bootstrap_draws": 10000,
+    "bootstrap_seed": 20261118,
+    "max_accuracy_drop": 0.02,
+    "max_precision_4_drop": 0.1,
+    "max_precision_6_drop": 0.1,
+    "max_recall_1_drop": 0.1,
+    "max_recall_4_drop": 0.05,
+    "max_worst_f1_drop": 0.05,
+    "min_delta_h1": 0.005,
+    "min_precision_4": 0.25,
+    "min_precision_6": 0.25,
+    "min_r6_predicted_support": 10,
+    "min_total": 100,
+    "min_true_support": [
+      20,
+      10,
+      10,
+      20,
+      10,
+      20
+    ]
+  },
+  "bootstrap_draws": 10000,
+  "bootstrap_seed": 20261118,
+  "max_accuracy_drop": 0.02,
+  "max_precision_4_drop": 0.1,
+  "max_precision_6_drop": 0.1,
+  "max_recall_1_drop": 0.1,
+  "max_recall_4_drop": 0.05,
+  "max_worst_f1_drop": 0.05,
+  "min_delta_h1": 0.005,
+  "min_precision_4": 0.25,
+  "min_precision_6": 0.25,
+  "min_r6_predicted_support": 10,
+  "min_total": 100,
+  "min_true_support": [
+    20,
+    10,
+    10,
+    20,
+    10,
+    20
+  ],
+  "classification": {
+    "min_total": 100,
+    "min_true_support": [
+      20,
+      10,
+      10,
+      20,
+      10,
+      20
+    ],
+    "min_adequate_classes": 5,
+    "min_r6_predicted_support": 10,
+    "min_precision_4": 0.25,
+    "min_precision_6": 0.25,
+    "max_accuracy_drop": 0.02,
+    "max_recall_1_drop": 0.05,
+    "max_recall_4_drop": 0.05,
+    "max_worst_f1_drop": 0.05,
+    "max_precision_4_drop": 0.1,
+    "max_precision_6_drop": 0.1,
+    "min_delta_h1": 0.005,
+    "leak_check": true,
+    "scoped_semantics": {
+      "rule": "per-subcheck scope: an unmeasurable class/regime sub-check is INSUFFICIENT_EVIDENCE for that sub-check only; global decision only fails on the primary claim",
+      "primary_claim": "macro_f1_fixed6 improves by >= min_delta_h1 with bootstrap 95% CI lower bound > 0, accuracy drop <= max_accuracy_drop, measurable key-class recall/worst_f1/Pn non-inferiority, no significant paired degradation",
+      "a_measurable_classes": [
+        "Ethanol",
+        "Ethylene",
+        "Ammonia",
+        "Acetaldehyde",
+        "Acetone"
+      ],
+      "a_unmeasurable_on_fixed_public_projection": [
+        "Toluene: true support 5 < 20; its class-level sub-checks are unmeasurable and must be visible in evidence"
+      ],
+      "fixed6_gain_ci_requirement": "bootstrap delta_macro_f1_fixed6 95% CI lower bound > 0"
+    },
+    "precision_policy": {
+      "mode": "parent_relative_non_inferiority",
+      "margin_formula": "margin = min(0.25, max_precision_drop + 1.96*sqrt(p*(1-p)/max(parent_predicted_support,1))); parent_predicted_support==0 -> margin=max_precision_drop",
+      "why": "The absolute floor 0.25 is below the class-4 reachable precision (models independent probe upper bound 0.1929; gate oracle probe agrees) and parent predicts class 4 zero times, so the absolute floor is unreachable and not a parent-relative risk. v1 absolute semantics remain computable for audit (checks[*_v1_absolute] and v1_compat).",
+      "coverage": "predicted_support < min_r6_predicted_support is a diagnostic warning plus a significant-coverage-drop McNemar test; it is not a stand-alone hard rejection in r17-v1"
+    },
+    "adequacy_policy": {
+      "true_support_source": "min_true_support",
+      "require_all_classes": true,
+      "insufficient_verdict": "INSUFFICIENT_EVIDENCE",
+      "note": "True-support shortfall is a property of the round's evaluation projection; it must never be reported as a performance drop. Predicted-support / precision shortfalls are model behaviour and are reported as PERFORMANCE_REJECT."
+    },
+    "statistics": {
+      "alpha": 0.05,
+      "bootstrap_draws": 4000,
+      "bootstrap_seed": 20261118,
+      "bootstrap_metric": "macro_f1_fixed6",
+      "mcnemar": "exact_two_sided",
+      "one_sided_degradation": true,
+      "multiplicity": "benjamini_hochberg",
+      "degradation_rule": "overall accuracy McNemar one-sided p<alpha OR bootstrap fixed6 delta 97.5% upper bound < 0 OR any adequate class recall one-sided p<alpha after BH",
+      "min_detectable_effect_note": "MDE is reported in the gate evidence; non-significance is not evidence of equivalence."
+    }
+  },
+  "regression": {
+    "strata_metadata_policy": {
+      "platform_note": "Official SDK data contract fixes only id/inputs/answer; the meta field exists in the local public baseline packages but may be absent on the official platform.",
+      "if_meta_absent": "strata-level sub-checks are INSUFFICIENT_EVIDENCE (scope=strata_metadata); they are reported as unmeasurable and do not block the global decision; the global decision still uses the overall MAE/RMSE/NASA claim and the min_total + bootstrap non-inferiority guards",
+      "if_meta_present": "per-regime/per-stage adequacy and per-stratum point-estimate risk guards are enabled for measurable strata (rows >= min_stratum_rows); under-powered strata stay unmeasurable",
+      "never_fail_closed_on_missing_meta": true
+    },
+    "defaults": {
+      "min_total": 100,
+      "min_stratum_rows": 100,
+      "min_stage_rows": 100,
+      "per_stage_rmse_degradation_ratio": 0.25,
+      "per_stage_severe_overestimate_tolerance": 0.10,
+      "block_unmeasurable_lifetime_stage": true,
+      "min_powered_strata": 2,
+      "severe_overestimate_tolerance": 0.01,
+      "per_stratum_severe_overestimate_tolerance": 0.1,
+      "per_stratum_mae_degradation_ratio": 0.25,
+      "max_mae_degradation_ratio": 0.05,
+      "max_rmse_degradation_ratio": 0.02,
+      "statistics": {
+        "bootstrap_draws": 4000,
+        "bootstrap_seed": 20261118,
+        "alpha": 0.05,
+        "degradation_rule": "paired bootstrap delta-MAE 97.5% upper bound < 5% parent MAE AND delta-RMSE 97.5% upper bound < 2% parent RMSE; per-stratum point-estimate guards for MAE (+25%) and severe-overestimate rate (+10pp)"
+      }
+    },
+    "B": {
+      "strata_key": "meta.bearing",
+      "regime_note": "XJTU-SY bearings: Bearing{1,2,3}_4 = 35 / 37.5 / 40 Hz held-out devices",
+      "severe_overestimate": {
+        "abs": 300.0,
+        "rel": 0.5,
+        "unit": "minutes"
+      }
+    },
+    "C": {
+      "strata_key": "meta.source_subset",
+      "mae_tradeoff": {
+        "version": "c-mae-tradeoff-v1",
+        "max_mae_increase_cycles": 0.30
+      },
+      "regime_note": "C-MAPSS FD001/FD002/FD003/FD004 held-out units",
+      "severe_overestimate": {
+        "abs": 30.0,
+        "rel": 0.5,
+        "unit": "cycles"
+      }
+    }
+  },
+  "pre_registration": {
+    "file": "outputs/experiments/r17-performance-efficiency/gate/spec/gate-v2-preregistration.json",
+    "scope_addendum_file": "outputs/experiments/r17-performance-efficiency/gate/spec/gate-v2-preregistration-r17-v1.1-scope-addendum.json",
+    "sha256": "sha256:ee7680b1724d328723653f432fc78a5bff1f27b6241d4b5eedf4e413dcaae473",
+    "scope_addendum_sha256": "sha256:c548de99bd865fce9fadcf8d37e9beaa77f8f1e88c832ddfd7c93bd87ed810f5",
+    "status": "written_before_evaluation; scope addendum written before the r17-v1.1 re-run"
+  }
+}

@@ -1,0 +1,10 @@
+FROM zhixun-r32-p9-c-stage31:trial-20261129-final
+
+COPY v50_families.py aux_family.py r27_aux.py round_decision.py \
+     p7_runtime.py p7_submission.py p9_c_stage3_harness.py \
+     stage3_qwen_advisor.py /app/
+
+ENV CONTEST_SUBMISSION=p9_c_stage3_submission \
+    CONTEST_STAGE31_MODE=combined-fast-io \
+    ZHIXUN_P7_HYBRID=1 \
+    CONTEST_P7_MAX_SLOTS=2
